@@ -1,0 +1,90 @@
+{
+  "name": "walzer",
+  "version": "0.1.0",
+  "description": "The three.js of audio: write songs in a few lines of JavaScript in a live editor, then play them in any app with a small Rust/WASM engine. AI-first. Walzer's own code is MIT; third-party parts carry their notices.",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist-lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/index.d.ts",
+      "default": "./dist-lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist-lib",
+    "public/engine",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.txt",
+    "public/THIRD_PARTY_NOTICES.txt"
+  ],
+  "license": "MIT",
+  "author": "Dominik Scholz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DominikScholz/walzer.git"
+  },
+  "homepage": "https://dominikscholz.github.io/walzer/",
+  "bugs": {
+    "url": "https://github.com/DominikScholz/walzer/issues"
+  },
+  "keywords": [
+    "music",
+    "live-coding",
+    "pattern",
+    "audio",
+    "web-audio",
+    "rust",
+    "wasm",
+    "game-audio",
+    "ai",
+    "llm",
+    "embedded-audio"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "build:lib": "node scripts/build-lib.mjs",
+    "prepare": "node scripts/build-parser.mjs",
+    "prepack": "npm run build:lib",
+    "prepublishOnly": "npm run build:lib",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --import ./tests/packs.ts --test --test-concurrency=1 tests/*.test.ts",
+    "samples": "node scripts/samples.mjs",
+    "examples": "tsx scripts/compile-examples.ts",
+    "native:build": "bash scripts/cargo.sh build --release -j 2",
+    "wasm:build": "bash scripts/build-wasm.sh",
+    "render": "tsx scripts/render.ts",
+    "verify:audio": "tsx scripts/verify-audio.ts",
+    "test:browser": "playwright test",
+    "native:test": "bash scripts/cargo.sh test --release --features firewheel -j 2",
+    "licenses": "node scripts/licenses.mjs",
+    "format": "prettier --write src web scripts tests examples *.ts *.json *.html *.md docs/*.md public/engine/worklet.js",
+    "format:check": "prettier --check src web scripts tests examples *.ts *.json *.html *.md docs/*.md public/engine/worklet.js"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/javascript": "1.5.6",
+    "@phosphor-icons/core": "^2.1.1",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "prettier": "3.9.10",
+    "rolldown": "1.2.15",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

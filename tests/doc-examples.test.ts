@@ -1,0 +1,260 @@
+// Every song in the user documentation compiles: the ```js blocks of README.md and
+// docs/API.md must evaluate and compile
+// into a valid Score v2 without warnings.
+//
+// Shipped material selects only sounds with a verified licence: the example songs, the
+// embed page's song (web/embed.ts), the snippets of the editor's help (web/main.ts) and the
+// documentation's songs resolve no sound from Dirt-Samples, the drum machines pack or a
+// source without a known licence, and no sound is unknown or missing.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { evaluate } from "../src/pattern/evaluate.ts";
+import { compileProgram, validateScore } from "../src/score/index.ts";
+import { isUnverifiedSource } from "../src/score/opt-in.ts";
+import { describeSound, findBank } from "../src/score/samples.ts";
+
+const DOCS = ["README.md", "docs/API.md"];
+
+function blocks(file: string): { lang: string; code: string; line: number }[] {
+  const text = readFileSync(file, "utf8");
+  const found: { lang: string; code: string; line: number }[] = [];
+  const fence = /^([ \t]*)```(\w+)\n([\s\S]*?)^\1```$/gm;
+  for (const m of text.matchAll(fence)) {
+    const indent = m[1]!.length;
+    const code = m[3]!
+      .split("\n")
+      .map((l) => l.slice(Math.min(indent, l.search(/\S|$/))))
+      .join("\n");
+    found.push({
+      lang: m[2]!,
+      code,
+      line: text.slice(0, m.index).split("\n").length,
+    });
+  }
+  return found;
+}
+
+for (const file of DOCS) {
+  const songs = blocks(file).filter((b) => b.lang === "js");
+
+  test(`${file} has song examples`, () => {
+    assert.ok(songs.length > 0);
+  });
+
+  for (const { code, line } of songs)
+    test(`${file}:${line} compiles`, () => {
+      const program = evaluate(code);
+      const { score, warnings } = compileProgram(program);
+      assert.deepEqual(program.warnings, []);
+      assert.deepEqual(warnings, []);
+      assert.deepEqual(validateScore(score), []);
+      assert.ok(score.events.length > 0, "plays something");
+    });
+}
+
+test("the chord symbols the reference names are voiced", () => {
+  for (const symbol of [
+    "Cm",
+    "C7",
+    "C^7",
+    "Cmaj7",
+    "Cm7",
+    "Cm9",
+    "Csus4",
+    "Cadd9",
+    "Co",
+    "Ch7",
+    "C13",
+    "D/F#",
+    "C3:m7",
+  ]) {
+    const program = evaluate(`chord("${symbol}").voicing()`);
+    const { score, warnings } = compileProgram(program);
+    assert.deepEqual(warnings, [], symbol);
+    assert.ok(score.events.length >= 3, `${symbol} has notes`);
+  }
+});
+
+// ---------------------------------------------------------------------------------------
+// Shipped material plays only sounds with a verified licence
+
+/**
+ * The song of web/embed.ts as a module: its library imports and every statement between
+ * them and the page code (`const $ = …`), so a samples() call anywhere in the song's
+ * setup counts. Only the line that exposes the player to the console is left out.
+ */
+function embedSong(): string {
+  const text = readFileSync("web/embed.ts", "utf8");
+  const imported = /import \{([^}]*)\} from "\.\.\/src\/index\.ts";\n/.exec(
+    text,
+  )!;
+  const start = imported.index + imported[0].length;
+  const end = text.indexOf("const $ =");
+  assert.ok(end > start, "web/embed.ts has its song before the page code");
+  const body = text
+    .slice(start, end)
+    .replace(/^Object\.assign\(window,[^\n]*\n/m, "");
+  assert.doesNotMatch(body, /\bwindow\b|document\./, "only the song");
+  const song = /const (\w+) = song\(/.exec(body)?.[1];
+  assert.ok(song, "web/embed.ts names its song");
+  const names = imported[1]!
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name && !["Player", "play"].includes(name));
+  return `import { ${names.join(", ")} } from "walzer";\n${body}\nexport default ${song};\n`;
+}
+
+/** A name a help example uses, and where it is used. */
+type HelpName = { use: "sound" | "ir" | "bank"; name: string };
+
+/**
+ * The names in help text's examples, each in its own context: sound names of `s(…)`,
+ * `sound(…)`, impulse responses of `ir(…)`, banks of `bank(…)`, and
+ * the value column of the control table (`s | "bd sd" | …`). Any quote counts, escaped
+ * or not.
+ */
+function helpExampleNames(text: string): HelpName[] {
+  const found: HelpName[] = [];
+  const add = (use: string, value: string) => {
+    const kind =
+      use === "s" || use === "sound" ? "sound" : (use as "ir" | "bank");
+    // Whole mini-notation atoms (`808bd:3*2` names `808bd`), digits included.
+    for (const word of value.split(/[\s[\]<>{}(),|.~]+/)) {
+      const atom = word.split(/[:*/!@?%^]/)[0]!;
+      if (atom) found.push({ use: kind, name: atom });
+    }
+  };
+  for (const m of text.matchAll(
+    /\b(s|sound|ir|bank)\s*\(\s*\\?["'`]([^"'`\\$]*)/g,
+  ))
+    add(m[1]!, m[2]!);
+  for (const m of text.matchAll(/^(s|sound|ir|bank) \| (.*?) \|/gm))
+    for (const value of m[2]!.matchAll(/"([^"]*)"/g)) add(m[1]!, value[1]!);
+  return found;
+}
+
+/** The names of help examples that only an opt-in pack supplies. */
+function optInExampleNames(text: string): string[] {
+  return helpExampleNames(text)
+    .filter(({ use, name }) =>
+      use === "bank"
+        ? findBank(name) !== undefined
+        : describeSound(name)?.optIn !== undefined,
+    )
+    .map(({ use, name }) => `${use} ${name}`);
+}
+
+/** The code snippets of the editor's help (the <pre><code> blocks of web/main.ts). */
+function helpSnippets(): { name: string; code: string }[] {
+  const text = readFileSync("web/main.ts", "utf8");
+  const entities: Record<string, string> = {
+    "&lt;": "<",
+    "&gt;": ">",
+    "&amp;": "&",
+    "&quot;": '"',
+  };
+  return [...text.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(
+    (m, i) => {
+      const plain = m[1]!
+        .replace(/<[^>]+>/g, "")
+        .replace(/&\w+;/g, (e) => entities[e] ?? e);
+      // A chain of controls is shown without its pattern; one-line examples stand alone.
+      const lines = plain.split("\n").map((l) => l.replace(/\s*\/\/.*$/, ""));
+      const code = plain.startsWith(".")
+        ? `$: note("c3 e3")${plain}`
+        : /^(\w+:|\$:|_\w+:|d\d|setcpm|song)/m.test(plain)
+          ? plain
+          : lines.map((l) => `$: ${l}`).join("\n");
+      return { name: `help snippet ${i + 1}`, code };
+    },
+  );
+}
+
+const SHIPPED = [
+  ...readdirSync("examples")
+    .filter((f) => f.endsWith(".music.js"))
+    .sort()
+    .map((f) => ({
+      name: `examples/${f}`,
+      code: readFileSync(`examples/${f}`, "utf8"),
+    })),
+  { name: "web/embed.ts", code: embedSong() },
+  ...helpSnippets(),
+  ...DOCS.flatMap((file) =>
+    blocks(file)
+      .filter((b) => b.lang === "js")
+      .map((b) => ({ name: `${file}:${b.line}`, code: b.code })),
+  ),
+];
+
+test("the shipped material is found", () => {
+  const names = SHIPPED.map((s) => s.name);
+  assert.ok(names.filter((n) => n.startsWith("examples/")).length >= 18);
+  assert.ok(names.includes("web/embed.ts"));
+  assert.ok(names.filter((n) => n.startsWith("help snippet")).length >= 5);
+  assert.ok(names.filter((n) => n.startsWith("docs/API.md")).length >= 4);
+});
+
+test("the help tables' examples name no sound or bank of an opt-in pack", () => {
+  const names: HelpName[] = [];
+  for (const file of readdirSync("src/ui/help")) {
+    const text = readFileSync(`src/ui/help/${file}`, "utf8");
+    names.push(...helpExampleNames(text));
+    assert.deepEqual(optInExampleNames(text), [], file);
+  }
+  for (const use of ["sound", "ir", "bank"])
+    assert.ok(
+      names.some((n) => n.use === use),
+      `the ${use} examples are found`,
+    );
+});
+
+test("the editor's quick reference names no sound or bank of an opt-in pack", () => {
+  // Inline examples too, not only the <pre><code> blocks that are compiled below.
+  const text = readFileSync("web/main.ts", "utf8");
+  const spans = [...text.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) =>
+    m[1]!.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"'),
+  );
+  assert.ok(spans.length >= 20, "the inline examples are found");
+  for (const span of spans) assert.deepEqual(optInExampleNames(span), [], span);
+});
+
+test("the help-example check catches each form of an opt-in name", () => {
+  for (const [row, expected] of [
+    [`  example: "s('arpy')",`, "sound arpy"],
+    [`  example: 'room(0.5).ir("arpy")',`, "ir arpy"],
+    [`  example: 's("bd").bank("tr909")',`, "bank tr909"],
+    [`s | "arpy" | The sound.`, "sound arpy"],
+    [`  example: 's("808")',`, "sound 808"],
+    [`  example: 's("<bd 808bd:3*2>")',`, "sound 808bd"],
+    [`  example: 'ir("808bd")',`, "ir 808bd"],
+  ] as const)
+    assert.deepEqual(optInExampleNames(row), [expected], row);
+});
+
+for (const { name, code } of SHIPPED)
+  test(`${name} selects only sounds with a verified licence`, () => {
+    const program = evaluate(code);
+    assert.deepEqual(program.warnings, []);
+    const { score, warnings, sources, needsOptIn } = compileProgram(program);
+    assert.ok(score.events.length > 0, "plays something");
+    assert.equal(needsOptIn, undefined, "needs no opt-in pack");
+    assert.deepEqual(
+      warnings.filter((w) => /unknown|no sound|samples\(/i.test(w)),
+      [],
+      "no unknown or missing sound",
+    );
+    for (const [id, source] of Object.entries(sources)) {
+      assert.doesNotMatch(
+        id,
+        /^(dirt|tdm)\//,
+        `${id} comes from an opt-in pack`,
+      );
+      assert.ok(
+        !isUnverifiedSource(source, id),
+        `${id} has a verified licence`,
+      );
+    }
+  });

@@ -1,0 +1,14 @@
+[workspace]
+members = ["native"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# The engine the browser downloads: stripped of symbol names, linked as one unit.
+[profile.wasm]
+inherits = "release"
+lto = "fat"
+strip = true

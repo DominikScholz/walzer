@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a pattern function, instrument, effect or workflow
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to write or hear?
+      description: A short composition sketch of the syntax you wish existed helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?

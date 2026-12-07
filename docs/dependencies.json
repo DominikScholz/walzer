@@ -1,0 +1,906 @@
+[
+  {
+    "name": "@codemirror/autocomplete",
+    "version": "6.20.4",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/autocomplete/v/6.20.4",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/commands",
+    "version": "6.11.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/commands/v/6.11.1",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/lang-javascript",
+    "version": "6.2.5",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/lang-javascript/v/6.2.5",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/language",
+    "version": "6.13.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/language/v/6.13.1",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/lint",
+    "version": "6.9.7",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/lint/v/6.9.7",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/search",
+    "version": "6.7.2",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/search/v/6.7.2",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/state",
+    "version": "6.7.6",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/state/v/6.7.6",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/streamparser",
+    "version": "6.0.0",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/streamparser/v/6.0.0",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@codemirror/view",
+    "version": "6.43.15",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@codemirror/view/v/6.43.15",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@lezer/common",
+    "version": "1.5.4",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@lezer/common/v/1.5.4",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@lezer/highlight",
+    "version": "1.2.5",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@lezer/highlight/v/1.2.5",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@lezer/javascript",
+    "version": "1.5.6",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@lezer/javascript/v/1.5.6",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@lezer/lr",
+    "version": "1.4.11",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@lezer/lr/v/1.4.11",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@marijn/find-cluster-break",
+    "version": "1.0.4",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@marijn/find-cluster-break/v/1.0.4",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@phosphor-icons/core",
+    "version": "2.1.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@phosphor-icons/core/v/2.1.1",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "crelt",
+    "version": "1.0.7",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/crelt/v/1.0.7",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "style-mod",
+    "version": "4.1.4",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/style-mod/v/4.1.4",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "w3c-keyname",
+    "version": "2.2.8",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/w3c-keyname/v/2.2.8",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "arrayvec",
+    "version": "0.7.8",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/arrayvec/0.7.8",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "audio-codec-algorithms",
+    "version": "0.8.1",
+    "license": "0BSD OR Apache-2.0",
+    "source": "https://crates.io/crates/audio-codec-algorithms/0.8.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "audioadapter",
+    "version": "5.0.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/audioadapter/5.0.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "audioadapter-buffers",
+    "version": "5.2.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/audioadapter-buffers/5.2.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "audioadapter-sample",
+    "version": "5.2.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/audioadapter-sample/5.2.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "bevy_macro_utils",
+    "version": "0.19.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/bevy_macro_utils/0.19.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "bevy_platform",
+    "version": "0.19.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/bevy_platform/0.19.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "crossbeam-utils",
+    "version": "0.8.23",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/crossbeam-utils/0.8.23",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "firewheel",
+    "version": "0.14.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/firewheel/0.14.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "firewheel-core",
+    "version": "0.14.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/firewheel-core/0.14.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "firewheel-graph",
+    "version": "0.14.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/firewheel-graph/0.14.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "firewheel-macros",
+    "version": "0.14.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/firewheel-macros/0.14.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "firewheel-nodes",
+    "version": "0.14.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/firewheel-nodes/0.14.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "hashbrown",
+    "version": "0.17.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/hashbrown/0.17.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "indexmap",
+    "version": "2.14.2",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/indexmap/2.14.2",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "portable-atomic",
+    "version": "1.15.0",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/portable-atomic/1.15.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "portable-atomic-util",
+    "version": "0.2.8",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/portable-atomic-util/0.2.8",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "ringbuf",
+    "version": "0.5.3",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/ringbuf/0.5.3",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "smallvec",
+    "version": "1.16.4",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/smallvec/1.16.4",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "spin",
+    "version": "0.10.1",
+    "license": "MIT",
+    "source": "https://crates.io/crates/spin/0.10.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "thunderdome",
+    "version": "0.6.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/thunderdome/0.6.1",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "toml_datetime",
+    "version": "0.7.5+spec-1.1.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/toml_datetime/0.7.5+spec-1.1.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "toml_datetime",
+    "version": "1.1.2+spec-1.1.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/toml_datetime/1.1.2+spec-1.1.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "toml_edit",
+    "version": "0.23.10+spec-1.0.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/toml_edit/0.23.10+spec-1.0.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "toml_edit",
+    "version": "0.25.17+spec-1.1.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/toml_edit/0.25.17+spec-1.1.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "toml_parser",
+    "version": "1.1.5+spec-1.1.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/toml_parser/1.1.5+spec-1.1.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "triple_buffer",
+    "version": "9.0.0",
+    "license": "MPL-2.0",
+    "source": "https://crates.io/crates/triple_buffer/9.0.0",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "winnow",
+    "version": "0.7.15",
+    "license": "MIT",
+    "source": "https://crates.io/crates/winnow/0.7.15",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "winnow",
+    "version": "1.0.4",
+    "license": "MIT",
+    "source": "https://crates.io/crates/winnow/1.0.4",
+    "scope": "Optional Firewheel",
+    "web": false
+  },
+  {
+    "name": "@tonaljs/scale-type",
+    "version": "4.10.3",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3",
+    "scope": "Pattern library (scale data)",
+    "web": true
+  },
+  {
+    "name": "ZzFX",
+    "version": "unversioned",
+    "license": "MIT",
+    "source": "https://github.com/KilledByAPixel/ZzFX",
+    "scope": "Rust/WASM (adapted source code)",
+    "web": true
+  },
+  {
+    "name": "ahash",
+    "version": "0.8.12",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/ahash/0.8.12",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "allocator-api2",
+    "version": "0.2.21",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/allocator-api2/0.2.21",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "autocfg",
+    "version": "1.5.1",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/autocfg/1.5.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "bitflags",
+    "version": "2.13.2",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/bitflags/2.13.2",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "bytemuck",
+    "version": "1.25.2",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/bytemuck/1.25.2",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "cfg-if",
+    "version": "1.0.5",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/cfg-if/1.0.5",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "dyn-clone",
+    "version": "1.0.20",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/dyn-clone/1.0.20",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "equivalent",
+    "version": "1.0.3",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/equivalent/1.0.3",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "fastrand",
+    "version": "2.5.0",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/fastrand/2.5.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "fft-convolver",
+    "version": "0.4.0",
+    "license": "MIT",
+    "source": "https://crates.io/crates/fft-convolver/0.4.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "foldhash",
+    "version": "0.2.0",
+    "license": "Zlib",
+    "source": "https://crates.io/crates/foldhash/0.2.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "fundsp",
+    "version": "0.23.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/fundsp/0.23.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "funutd",
+    "version": "0.16.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/funutd/0.16.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "generic-array",
+    "version": "1.4.5",
+    "license": "MIT",
+    "source": "https://crates.io/crates/generic-array/1.4.5",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "getrandom",
+    "version": "0.4.3",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/getrandom/0.4.3",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "glam",
+    "version": "0.28.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/glam/0.28.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "hashbrown",
+    "version": "0.14.5",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/hashbrown/0.14.5",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "hashbrown",
+    "version": "0.16.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/hashbrown/0.16.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "itoa",
+    "version": "1.0.18",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/itoa/1.0.18",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "libc",
+    "version": "0.2.191",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/libc/0.2.191",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "libm",
+    "version": "0.2.16",
+    "license": "MIT",
+    "source": "https://crates.io/crates/libm/0.2.16",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "linux-raw-sys",
+    "version": "0.12.1",
+    "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/linux-raw-sys/0.12.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "memchr",
+    "version": "2.8.3",
+    "license": "Unlicense OR MIT",
+    "source": "https://crates.io/crates/memchr/2.8.3",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "microfft",
+    "version": "0.6.0",
+    "license": "MIT",
+    "source": "https://crates.io/crates/microfft/0.6.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "num_cpus",
+    "version": "1.17.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/num_cpus/1.17.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "num-complex",
+    "version": "0.4.6",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/num-complex/0.4.6",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "num-integer",
+    "version": "0.1.47",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/num-integer/0.1.47",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "num-traits",
+    "version": "0.2.19",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/num-traits/0.2.19",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "numeric-array",
+    "version": "0.6.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/numeric-array/0.6.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "once_cell",
+    "version": "1.21.4",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/once_cell/1.21.4",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "pin-project",
+    "version": "1.1.13",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/pin-project/1.1.13",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "pin-project-internal",
+    "version": "1.1.13",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/pin-project-internal/1.1.13",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "primal-check",
+    "version": "0.3.4",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/primal-check/0.3.4",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "proc-macro2",
+    "version": "1.0.107",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/proc-macro2/1.0.107",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "quote",
+    "version": "1.0.47",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/quote/1.0.47",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "realfft",
+    "version": "3.5.1",
+    "license": "MIT",
+    "source": "https://crates.io/crates/realfft/3.5.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "resampler",
+    "version": "0.4.1",
+    "license": "Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/resampler/0.4.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "rtsan-standalone",
+    "version": "0.3.0",
+    "license": "Apache-2.0",
+    "source": "https://crates.io/crates/rtsan-standalone/0.3.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "rtsan-standalone-macros",
+    "version": "0.3.0",
+    "license": "Apache-2.0",
+    "source": "https://crates.io/crates/rtsan-standalone-macros/0.3.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "rtsan-standalone-sys",
+    "version": "0.3.0",
+    "license": "Apache-2.0",
+    "source": "https://crates.io/crates/rtsan-standalone-sys/0.3.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "rustfft",
+    "version": "6.4.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/rustfft/6.4.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "rustix",
+    "version": "1.1.6",
+    "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/rustix/1.1.6",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "rustversion",
+    "version": "1.0.23",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/rustversion/1.0.23",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "safe_arch",
+    "version": "1.2.0",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/safe_arch/1.2.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "serde",
+    "version": "1.0.229",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/serde/1.0.229",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "serde_core",
+    "version": "1.0.229",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/serde_core/1.0.229",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "serde_derive",
+    "version": "1.0.229",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/serde_derive/1.0.229",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "serde_json",
+    "version": "1.0.154",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/serde_json/1.0.154",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "static_assertions",
+    "version": "1.1.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/static_assertions/1.1.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "strength_reduce",
+    "version": "0.2.4",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/strength_reduce/0.2.4",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "syn",
+    "version": "2.0.119",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/syn/2.0.119",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "syn",
+    "version": "3.0.9",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/syn/3.0.9",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "tempfile",
+    "version": "3.27.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/tempfile/3.27.0",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "thingbuf",
+    "version": "0.1.6",
+    "license": "MIT",
+    "source": "https://crates.io/crates/thingbuf/0.1.6",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "thiserror",
+    "version": "2.0.21",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/thiserror/2.0.21",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "thiserror-impl",
+    "version": "2.0.21",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/thiserror-impl/2.0.21",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "tinyvec",
+    "version": "1.13.3",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/tinyvec/1.13.3",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "transpose",
+    "version": "0.2.3",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/transpose/0.2.3",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "typenum",
+    "version": "1.20.1",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/typenum/1.20.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "unicode-ident",
+    "version": "1.0.27",
+    "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+    "source": "https://crates.io/crates/unicode-ident/1.0.27",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "version_check",
+    "version": "0.9.5",
+    "license": "MIT/Apache-2.0",
+    "source": "https://crates.io/crates/version_check/0.9.5",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": false
+  },
+  {
+    "name": "wide",
+    "version": "1.7.1",
+    "license": "Zlib OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/wide/1.7.1",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "zerocopy",
+    "version": "0.8.63",
+    "license": "BSD-2-Clause OR Apache-2.0 OR MIT",
+    "source": "https://crates.io/crates/zerocopy/0.8.63",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  },
+  {
+    "name": "zmij",
+    "version": "1.0.23",
+    "license": "MIT",
+    "source": "https://crates.io/crates/zmij/1.0.23",
+    "scope": "Rust/WASM (includes build dependencies)",
+    "web": true
+  }
+]

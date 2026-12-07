@@ -1,0 +1,32 @@
+name: Bug report
+description: Something sounds, renders or behaves wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: composition
+    attributes:
+      label: Smallest composition that shows it
+      description: Paste the code from the editor, trimmed down as far as you can.
+      render: js
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Browser, Rust / WASM backend
+        - Browser, Tone.js backend
+        - npm run render (WASM)
+        - Native engine / C ABI
+        - Editor or timeline UI
+  - type: input
+    id: env
+    attributes:
+      label: Browser / OS / Node or Rust version

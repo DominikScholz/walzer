@@ -1,0 +1,234 @@
+{
+  "warmPad": [
+    {
+      "sample": "font-40e8b82b2e013b3f",
+      "low": 0.0,
+      "high": 108.0,
+      "root": 84.0,
+      "loopStart": 0.8307936507936508,
+      "loopEnd": 1.1613151927437642
+    },
+    {
+      "sample": "font-2fe6a2f906831c49",
+      "low": 0.0,
+      "high": 108.0,
+      "root": 84.0,
+      "loopStart": 1.5638095238095238,
+      "loopEnd": 2.1517460317460317
+    }
+  ],
+  "brassChord": [
+    {
+      "sample": "font-f1aac9fa80ee4391",
+      "low": 0.0,
+      "high": 60.0,
+      "root": 60.0,
+      "loopStart": 1.28172,
+      "loopEnd": 2.44564
+    },
+    {
+      "sample": "font-008e00c12e35c0d8",
+      "low": 61.0,
+      "high": 72.0,
+      "root": 72.0,
+      "loopStart": 1.2414,
+      "loopEnd": 2.92788
+    },
+    {
+      "sample": "font-b504991368e0732c",
+      "low": 73.0,
+      "high": 127.0,
+      "root": 84.0,
+      "loopStart": 1.50604,
+      "loopEnd": 2.91992
+    }
+  ],
+  "brassLead": [
+    {
+      "sample": "font-f1aac9fa80ee4391",
+      "low": 0.0,
+      "high": 60.0,
+      "root": 59.97,
+      "loopStart": 1.28172,
+      "loopEnd": 2.44564
+    },
+    {
+      "sample": "font-008e00c12e35c0d8",
+      "low": 61.0,
+      "high": 72.0,
+      "root": 71.97,
+      "loopStart": 1.2414,
+      "loopEnd": 2.92788
+    },
+    {
+      "sample": "font-b504991368e0732c",
+      "low": 73.0,
+      "high": 127.0,
+      "root": 83.97,
+      "loopStart": 1.50604,
+      "loopEnd": 2.91992
+    }
+  ],
+  "piano": [
+    {
+      "sample": "font-d2c7a34d9ea66c66",
+      "low": 0.0,
+      "high": 26.0,
+      "root": 26.0,
+      "loopStart": 5.34040625,
+      "loopEnd": 6.85934375
+    },
+    {
+      "sample": "font-ac5d53fcd214658e",
+      "low": 27.0,
+      "high": 30.0,
+      "root": 30.0,
+      "loopStart": 5.00353125,
+      "loopEnd": 6.10146875
+    },
+    {
+      "sample": "font-adc8e3995e2517ac",
+      "low": 31.0,
+      "high": 34.0,
+      "root": 34.0,
+      "loopStart": 4.0454375,
+      "loopEnd": 5.15765625
+    },
+    {
+      "sample": "font-cb4091d7587645fd",
+      "low": 35.0,
+      "high": 38.0,
+      "root": 38.0,
+      "loopStart": 4.96709375,
+      "loopEnd": 6.03471875
+    },
+    {
+      "sample": "font-4022b2ac8ea9362e",
+      "low": 39.0,
+      "high": 42.0,
+      "root": 42.0,
+      "loopStart": 3.7653125,
+      "loopEnd": 4.8625625
+    },
+    {
+      "sample": "font-248bf879159911fb",
+      "low": 43.0,
+      "high": 46.0,
+      "root": 46.0,
+      "loopStart": 3.411,
+      "loopEnd": 4.40946875
+    },
+    {
+      "sample": "font-9450a65a8ee64bbb",
+      "low": 47.0,
+      "high": 50.0,
+      "root": 50.0,
+      "loopStart": 2.41775,
+      "loopEnd": 3.42321875
+    },
+    {
+      "sample": "font-2efef329e5d725aa",
+      "low": 51.0,
+      "high": 54.0,
+      "root": 54.0,
+      "loopStart": 1.71934375,
+      "loopEnd": 2.64
+    },
+    {
+      "sample": "font-dd8df46e4a8bce8d",
+      "low": 55.0,
+      "high": 58.0,
+      "root": 58.0,
+      "loopStart": 1.6464375,
+      "loopEnd": 2.7356875
+    },
+    {
+      "sample": "font-894f31c8fe202561",
+      "low": 59.0,
+      "high": 62.0,
+      "root": 62.0,
+      "loopStart": 2.2821875,
+      "loopEnd": 3.24640625
+    },
+    {
+      "sample": "font-3d371f9db4d2a74c",
+      "low": 63.0,
+      "high": 66.0,
+      "root": 66.0,
+      "loopStart": 1.94940625,
+      "loopEnd": 2.7633125
+    },
+    {
+      "sample": "font-6107de2bca19fc99",
+      "low": 67.0,
+      "high": 70.0,
+      "root": 70.0,
+      "loopStart": 1.60846875,
+      "loopEnd": 2.2215
+    },
+    {
+      "sample": "font-f8e0f7681e94331a",
+      "low": 71.0,
+      "high": 74.0,
+      "root": 74.0,
+      "loopStart": 1.38015625,
+      "loopEnd": 2.09521875
+    },
+    {
+      "sample": "font-1cb518e7880615e8",
+      "low": 75.0,
+      "high": 78.0,
+      "root": 78.0,
+      "loopStart": 1.48459375,
+      "loopEnd": 2.3661875
+    },
+    {
+      "sample": "font-b4806802c7f3c8da",
+      "low": 79.0,
+      "high": 84.0,
+      "root": 84.0,
+      "loopStart": 1.37121875,
+      "loopEnd": 1.45421875
+    },
+    {
+      "sample": "font-8ef40a3a51ddf2d9",
+      "low": 85.0,
+      "high": 90.0,
+      "root": 90.0,
+      "loopStart": 1.25878125,
+      "loopEnd": 1.88525
+    },
+    {
+      "sample": "font-dfa4ac9eea51b7de",
+      "low": 91.0,
+      "high": 94.0,
+      "root": 94.0,
+      "loopStart": 1.2571875,
+      "loopEnd": 1.29728125
+    },
+    {
+      "sample": "font-9b92041d2b6f3b01",
+      "low": 95.0,
+      "high": 99.0,
+      "root": 99.0,
+      "loopStart": 0.556875,
+      "loopEnd": 0.56603125
+    },
+    {
+      "sample": "font-bdbebb0af5228c59",
+      "low": 100.0,
+      "high": 104.0,
+      "root": 104.0,
+      "loopStart": 0.42796875,
+      "loopEnd": 0.44075
+    },
+    {
+      "sample": "font-c1c0fda79aa3d451",
+      "low": 105.0,
+      "high": 108.0,
+      "root": 108.0,
+      "loopStart": 0.3765,
+      "loopEnd": 0.39790625
+    }
+  ]
+}

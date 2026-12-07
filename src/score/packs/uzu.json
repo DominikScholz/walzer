@@ -1,0 +1,277 @@
+{
+ "repo": "tidalcycles/uzu-drumkit",
+ "revision": "2f3e05c70ab4d73ad053a1467adec89bd27377a0",
+ "license": "Unlicense",
+ "sounds": {
+  "bd": [
+   {
+    "asset": "uzu-bd-0",
+    "sampleRate": 48000,
+    "channels": 2,
+    "frames": 13507
+   },
+   {
+    "asset": "uzu-bd-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 6683
+   },
+   {
+    "asset": "uzu-bd-2",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 13093
+   },
+   {
+    "asset": "uzu-bd-3",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 19352
+   },
+   {
+    "asset": "uzu-bd-4",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 14648
+   },
+   {
+    "asset": "uzu-bd-5",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 14383
+   },
+   {
+    "asset": "uzu-bd-6",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 8546
+   },
+   {
+    "asset": "uzu-bd-7",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 96955
+   }
+  ],
+  "cb": [
+   {
+    "asset": "uzu-cb-0",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 10296
+   }
+  ],
+  "cp": [
+   {
+    "asset": "uzu-cp-0",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 20162
+   },
+   {
+    "asset": "uzu-cp-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 5194
+   }
+  ],
+  "cr": [
+   {
+    "asset": "uzu-cr-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 37867
+   },
+   {
+    "asset": "uzu-cr-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 88200
+   }
+  ],
+  "hh": [
+   {
+    "asset": "uzu-hh-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 15439
+   },
+   {
+    "asset": "uzu-hh-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 1550
+   },
+   {
+    "asset": "uzu-hh-2",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 5196
+   },
+   {
+    "asset": "uzu-hh-3",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 3886
+   },
+   {
+    "asset": "uzu-hh-4",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 22811
+   }
+  ],
+  "ht": [
+   {
+    "asset": "uzu-ht-0",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 18207
+   }
+  ],
+  "lt": [
+   {
+    "asset": "uzu-lt-0",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 39059
+   }
+  ],
+  "misc": [
+   {
+    "asset": "uzu-misc-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 5397
+   },
+   {
+    "asset": "uzu-misc-1",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 1188
+   },
+   {
+    "asset": "uzu-misc-2",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 9567
+   },
+   {
+    "asset": "uzu-misc-3",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 13629
+   },
+   {
+    "asset": "uzu-misc-4",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 3863
+   }
+  ],
+  "mt": [
+   {
+    "asset": "uzu-mt-0",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 20387
+   }
+  ],
+  "oh": [
+   {
+    "asset": "uzu-oh-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 68256
+   },
+   {
+    "asset": "uzu-oh-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 19257
+   },
+   {
+    "asset": "uzu-oh-2",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 16502
+   },
+   {
+    "asset": "uzu-oh-3",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 20479
+   }
+  ],
+  "rd": [
+   {
+    "asset": "uzu-rd-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 40957
+   }
+  ],
+  "rim": [
+   {
+    "asset": "uzu-rim-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 5427
+   },
+   {
+    "asset": "uzu-rim-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 815
+   }
+  ],
+  "sd": [
+   {
+    "asset": "uzu-sd-0",
+    "sampleRate": 48000,
+    "channels": 2,
+    "frames": 20657
+   },
+   {
+    "asset": "uzu-sd-1",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 6350
+   },
+   {
+    "asset": "uzu-sd-2",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 3353
+   },
+   {
+    "asset": "uzu-sd-3",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 9782
+   },
+   {
+    "asset": "uzu-sd-4",
+    "sampleRate": 44100,
+    "channels": 2,
+    "frames": 7305
+   }
+  ],
+  "sh": [
+   {
+    "asset": "uzu-sh-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 1408
+   }
+  ],
+  "tb": [
+   {
+    "asset": "uzu-tb-0",
+    "sampleRate": 44100,
+    "channels": 1,
+    "frames": 20280
+   }
+  ]
+ }
+}

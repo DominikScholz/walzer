@@ -1,0 +1,52 @@
+[
+  {
+    "instrument": "gm_pad_warm",
+    "requestedIndex": 6,
+    "availableVariants": 7,
+    "resolvedIndex": 6,
+    "file": "0891_FluidR3_GM_sf2_file.js",
+    "url": "https://felixroos.github.io/webaudiofontdata/sound/0891_FluidR3_GM_sf2_file.js",
+    "bytes": 80106,
+    "sha256": "44dc8032c7bd64e884d067d3b94e8b978cdf5e499d108789d8090ab92cfe5a63",
+    "id": "warmPad"
+  },
+  {
+    "instrument": "gm_synth_brass_1",
+    "requestedIndex": 3,
+    "availableVariants": 4,
+    "resolvedIndex": 3,
+    "file": "0621_FluidR3_GM_sf2_file.js",
+    "url": "https://felixroos.github.io/webaudiofontdata/sound/0621_FluidR3_GM_sf2_file.js",
+    "bytes": 96320,
+    "sha256": "ae3ae15dbb2ec397365d5dd23f6193f85fd4caefc64b1454d48136cd46ae859c",
+    "id": "brassChord"
+  },
+  {
+    "instrument": "gm_synth_brass_2",
+    "requestedIndex": 4,
+    "availableVariants": 7,
+    "resolvedIndex": 4,
+    "file": "0631_FluidR3_GM_sf2_file.js",
+    "url": "https://felixroos.github.io/webaudiofontdata/sound/0631_FluidR3_GM_sf2_file.js",
+    "bytes": 96317,
+    "sha256": "4699e2485489851dd0bbacd66f374237b9f95834aa0f2a59fe288e126b0fade9",
+    "id": "brassLead"
+  },
+  {
+    "instrument": "bd",
+    "requestedIndex": 6,
+    "file": "16_bd_switchangel.wav",
+    "url": "https://raw.githubusercontent.com/tidalcycles/uzu-drumkit/2f3e05c70ab4d73ad053a1467adec89bd27377a0/bd/16_bd_switchangel.wav",
+    "bytes": 34262,
+    "sha256": "d26bede0c7bf89cd6d2462fe4c72480f701969c7326dcec2f8003f47722e2c9b",
+    "id": "pulseKick"
+  },
+  {
+    "instrument": "gm_piano",
+    "file": "0000_FluidR3_GM_sf2_file.js",
+    "url": "https://felixroos.github.io/webaudiofontdata/sound/0000_FluidR3_GM_sf2_file.js",
+    "bytes": 1238332,
+    "sha256": "d50ed8e9fe511fe5016841a5355120a903a090374a6624d0a4179bcfda3b3cf5",
+    "id": "piano"
+  }
+]

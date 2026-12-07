@@ -1,0 +1,10 @@
+package-lock.json
+public/engine/music-engine.wasm
+artifacts/
+target/
+.tools/
+docs/dependencies.json
+examples/
+tests/fixtures/
+src/score/packs/
+src/pattern/javascript-parser.js
