@@ -8,7 +8,7 @@
 // with the app (`audio` option, or VITE_WALZER_AUDIO=local for the editor).
 
 /** The commit whose public/audio/ holds every bundled sample the index names. */
-export const AUDIO_REVISION = "3038748c7a2b2372b4e74e58d80c2e5ce752db6b";
+export const AUDIO_REVISION = "135afedcc963101e930bc98655f4ef3db8e713a0";
 
 export const AUDIO_REPOSITORY = "DominikScholz/walzer";
 
