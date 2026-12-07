@@ -1,6 +1,6 @@
 // Plays a song in a web page or game: the library's counterpart of the editor's transport.
 //
-//   import { play } from "walzer";
+//   import { play } from "walzerjs";
 //   import song from "./melange-fable.music.js";
 //
 //   button.onclick = async () => {

@@ -337,13 +337,13 @@ for `clip`, `.reverb(send, { size, lowpass })` for `room`/`size`/`roomlp`, and
 A song can be written in two styles that play the same. In the **label style** above
 each labeled line is a track. It needs the editor (or `evaluate()`) to run, since
 a label is not a variable in JavaScript and a quoted string is a pattern only to Walzer's
-transpiler. The **module style** is plain JavaScript that runs wherever `walzer` is installed:
+transpiler. The **module style** is plain JavaScript that runs wherever `walzerjs` is installed:
 the tracks are constants, `song()` lists them under their intensity, and the module exports
 the song.
 
 <!-- prettier-ignore -->
 ```js
-import { chord, note, s, setcpm, song } from "walzer";
+import { chord, note, s, setcpm, song } from "walzerjs";
 
 setcpm(104 / 4);
 
@@ -377,7 +377,7 @@ looping seamlessly. Call it from a click or key handler: browsers start sound on
 user has interacted with the page.
 
 ```ts
-import { play } from "walzer";
+import { play } from "walzerjs";
 import song from "./my-song.music.js";
 
 startButton.onclick = async () => {

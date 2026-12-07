@@ -29,7 +29,7 @@ Tracks named by a label (`kick: …`), `.p("kick")` or a `song()` key can be edi
 
 ## Labels or a module
 
-The **Labels / Module** switch above the code converts between label style and a plain JavaScript module that imports `walzer` and exports the song ([Labels or a module](API.md#labels-or-a-module)). Each switch is one undo step. Unconvertible code stays unchanged with a reason in the status bar.
+The **Labels / Module** switch above the code converts between label style and a plain JavaScript module that imports `walzerjs` and exports the song ([Labels or a module](API.md#labels-or-a-module)). Each switch is one undo step. Unconvertible code stays unchanged with a reason in the status bar.
 
 ## Hover help and completion
 

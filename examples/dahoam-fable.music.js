@@ -1,6 +1,6 @@
 // Dahoam (Fable): G major hometown theme (0-8 marimba tune, 8-16 flute answer).
 // Intensity: harp and bass, then the marimba, the percussion, the flute.
-import { all, note, rand, s, setcpm, song, stack } from "walzer";
+import { all, note, rand, s, setcpm, song, stack } from "walzerjs";
 
 setcpm(108 / 4);
 // Humanize: a light eighth-note lilt, loose timing and uneven levels.

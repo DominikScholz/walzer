@@ -43,7 +43,7 @@ test("the Labels / Module switch rewrites the song, which still plays and edits"
   await module.click();
   await expect
     .poll(() => code(page))
-    .toContain('import { note, s, setcpm, song } from "walzer";');
+    .toContain('import { note, s, setcpm, song } from "walzerjs";');
   expect(await code(page)).toContain(
     "export default song({ bars: 8 }, { kick, 0.5: { bass } });",
   );

@@ -1,5 +1,5 @@
 // Wolkerl (Astra) | bars 1-8 take flight, 9-10 hang still, 11-16 rise again.
-import { note, rand, s, setcpm, sine, song, stack, velocity } from "walzer";
+import { note, rand, s, setcpm, sine, song, stack, velocity } from "walzerjs";
 
 setcpm(146 / 4);
 const flight = "0-8 10-16";

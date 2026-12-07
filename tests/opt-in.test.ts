@@ -112,51 +112,54 @@ test("help describes overlapping names as the compiler resolves them", () => {
 });
 
 test("module style: after the walzer import declaration, which gains samples", () => {
-  const code = `import { s, song } from "walzer";\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`;
+  const code = `import { s, song } from "walzerjs";\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`;
   const { text, result } = paste(code);
   assert.equal(
     text,
-    `import { samples, s, song } from "walzer";\n${DIRT_LINE}\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`,
+    `import { samples, s, song } from "walzerjs";\n${DIRT_LINE}\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`,
   );
   assert.equal(result.needsOptIn, undefined);
-  const multiline = `import {\n  s,\n  samples,\n  song,\n} from "walzer";\nexport default song({}, { d: s("arpy") });`;
+  const multiline = `import {\n  s,\n  samples,\n  song,\n} from "walzerjs";\nexport default song({}, { d: s("arpy") });`;
   assert.equal(
     paste(multiline).text,
-    multiline.replace(`} from "walzer";\n`, `} from "walzer";\n${DIRT_LINE}\n`),
+    multiline.replace(
+      `} from "walzerjs";\n`,
+      `} from "walzerjs";\n${DIRT_LINE}\n`,
+    ),
   );
   // An import and the song on one line: the line goes between them, not after the song.
-  const oneLine = `import { s, song } from "walzer"; export default song({}, { d: s("arpy") });`;
+  const oneLine = `import { s, song } from "walzerjs"; export default song({}, { d: s("arpy") });`;
   const pasted = paste(oneLine);
   assert.equal(
     pasted.text,
-    `import { samples, s, song } from "walzer";\n${DIRT_LINE}\nexport default song({}, { d: s("arpy") });`,
+    `import { samples, s, song } from "walzerjs";\n${DIRT_LINE}\nexport default song({}, { d: s("arpy") });`,
   );
   assert.equal(pasted.result.needsOptIn, undefined);
   // A comment after the import stays on its line.
   assert.equal(
     applyOptIn(
-      `import { s } from "walzer"; // kit\ns("arpy")`,
-      optInEdits(`import { s } from "walzer"; // kit\ns("arpy")`, ["dirt"]),
+      `import { s } from "walzerjs"; // kit\ns("arpy")`,
+      optInEdits(`import { s } from "walzerjs"; // kit\ns("arpy")`, ["dirt"]),
     ),
-    `import { samples, s } from "walzer"; // kit\n${DIRT_LINE}\ns("arpy")`,
+    `import { samples, s } from "walzerjs"; // kit\n${DIRT_LINE}\ns("arpy")`,
   );
 });
 
 test("module style: an aliased samples and a namespace import are used as they are", () => {
-  const aliased = `import { s, samples as load } from "walzer";\ns("arpy")`;
+  const aliased = `import { s, samples as load } from "walzerjs";\ns("arpy")`;
   assert.equal(
     applyOptIn(aliased, optInEdits(aliased, ["dirt"])),
     aliased.replace(
-      `"walzer";\n`,
-      `"walzer";\n${DIRT_LINE.replace("samples(", "load(")}\n`,
+      `"walzerjs";\n`,
+      `"walzerjs";\n${DIRT_LINE.replace("samples(", "load(")}\n`,
     ),
   );
-  const namespace = `import * as w from "walzer";\nw.s("arpy")`;
+  const namespace = `import * as w from "walzerjs";\nw.s("arpy")`;
   assert.equal(
     applyOptIn(namespace, optInEdits(namespace, ["dirt"])),
     namespace.replace(
-      `"walzer";\n`,
-      `"walzer";\n${DIRT_LINE.replace("samples(", "w.samples(")}\n`,
+      `"walzerjs";\n`,
+      `"walzerjs";\n${DIRT_LINE.replace("samples(", "w.samples(")}\n`,
     ),
   );
 });

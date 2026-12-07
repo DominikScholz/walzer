@@ -1,5 +1,5 @@
 // The two styles of a song (src/pattern/convert.ts): labels, and a plain
-// JavaScript module that imports walzer. Every example must convert both ways without
+// JavaScript module that imports walzerjs. Every example must convert both ways without
 // changing a character of the original, and play the same in both styles: in the editor's
 // evaluator and as a real ES module importing the library.
 
@@ -50,7 +50,7 @@ for (const file of examples) {
   test(`${file}: module and labels style play the same and convert back exactly`, async () => {
     const source = readFileSync(`examples/${file}`, "utf8");
     assert.equal(codeStyle(source), "module");
-    assert.match(source, /^import \{[^}]*\bsong\b[^}]*\} from "walzer";$/m);
+    assert.match(source, /^import \{[^}]*\bsong\b[^}]*\} from "walzerjs";$/m);
     assert.match(source, /^export default song\(/m);
     const labels = toLabels(source);
     assert.equal(codeStyle(labels), "labels");
@@ -129,7 +129,7 @@ test("strings used as patterns are parsed with m() in plain JavaScript", async (
 });
 
 test("module code written by hand converts to labels", () => {
-  const module = `import { s, note, song } from "walzer";
+  const module = `import { s, note, song } from "walzerjs";
 
 const drums = s("bd sd");
 const shared = note("c3 e3");
@@ -163,7 +163,7 @@ test("conversion explains what it cannot rewrite", () => {
   assert.throws(() => toModule('kick: s("bd"\n'), ConvertError);
   assert.throws(
     () => toLabels(`import x from "lodash";\nexport default song({}, {});`),
-    /only import from walzer/,
+    /only import from walzerjs;/,
   );
   assert.throws(
     () => toLabels(`const t = {};\nexport default song({}, t);`),
@@ -171,7 +171,7 @@ test("conversion explains what it cannot rewrite", () => {
   );
   assert.throws(
     () => evaluate(`import { pick } from "lodash";\n$: s("bd");`),
-    /Line 1: Only walzer can be imported here, not "lodash"/,
+    /Line 1: Only walzerjs can be imported here, not "lodash"/,
   );
 });
 

@@ -1,5 +1,5 @@
 // Wolkerl (Neon): D major future bass (0-8 cloud hook, 8-15 lift, 15 break).
-import { note, rand, s, setcpm, sine, song, stack, velocity } from "walzer";
+import { note, rand, s, setcpm, sine, song, stack, velocity } from "walzerjs";
 
 setcpm(140 / 4);
 const groove = "0-15";

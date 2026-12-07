@@ -42,12 +42,12 @@ Walzer is **AI-first**. Its design assumes an agent will write many of the track
 To write and play songs in your app, install the library:
 
 ```sh
-npm install walzer
+npm install walzerjs
 ```
 
 <!-- prettier-ignore -->
 ```js
-import { chord, note, s, setcpm, song } from "walzer";
+import { chord, note, s, setcpm, song } from "walzerjs";
 
 setcpm(104 / 4);
 

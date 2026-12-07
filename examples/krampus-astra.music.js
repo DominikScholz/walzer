@@ -1,5 +1,5 @@
 // Krampus (Astra). Bootsteps, a bell call in the snow, then the drop.
-import { note, rand, s, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(150 / 4);
 const stomp = "0-4 8-15.75";

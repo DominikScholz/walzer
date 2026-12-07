@@ -1,5 +1,5 @@
 // Melange (Neon): D major house (0-8 hook, 8-16 break & build, 16-24 drop).
-import { note, rand, s, saw, setcpm, song, stack } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack } from "walzerjs";
 
 setcpm(128 / 4);
 const g = "0-8 16-24", b = "12-16", d = "16-24";

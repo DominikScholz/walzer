@@ -1,5 +1,5 @@
 // Krampus (Neon): 150 bpm hardstyle (0-8 intro, 8-16 break, 16-32 drop).
-import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(150 / 4);
 const feel = (p, t, v, o, d) => p.nudge(rand.early(o).range(0, t))

@@ -1,6 +1,6 @@
 // A song played the way an app plays one: written as a module with the library's
 // functions, started with play() from a click, its intensity driven by the app.
-// In an app the import is `from "walzer"`; Walzer's public/engine/ folder is copied into
+// In an app the import is `from "walzerjs"`; Walzer's public/engine/ folder is copied into
 // the app's static files and `base` points at it. Samples come from Walzer's repository
 // (AUDIO_URL) unless `audio` names another folder.
 

@@ -8,10 +8,10 @@
 //   keys: chord("<Cm7 Ab^7>").voicing().s("keys").intensity(0.5);
 //   song({ title: "Eight bars", bars: 8 });
 //
-// The module style is plain JavaScript that runs anywhere once `walzer` is installed:
+// The module style is plain JavaScript that runs anywhere once `walzerjs` is installed:
 // tracks are constants, and `song()` lists them, grouped by the intensity they enter at.
 //
-//   import { chord, s, setcpm, song } from "walzer";
+//   import { chord, s, setcpm, song } from "walzerjs";
 //
 //   setcpm(104 / 4);
 //   const kick = s("bd*4");
@@ -29,7 +29,7 @@ import { parser, type SyntaxNode } from "./javascript-parser.js";
 export type CodeStyle = "labels" | "module";
 
 export interface ConvertOptions {
-  /** The module the converted song imports from (default "walzer"). */
+  /** The module the converted song imports from (default "walzerjs"). */
   from?: string;
 }
 
@@ -100,7 +100,7 @@ const BUILTINS = new Set([
   "undefined",
 ]);
 
-/** Which style the code is written in: a module once it imports walzer or lists tracks in song(). */
+/** Which style the code is written in: a module once it imports walzerjs or lists tracks in song(). */
 export function codeStyle(source: string): CodeStyle {
   const code = new Code(source);
   return code.imports.length ||
@@ -248,7 +248,7 @@ export function moduleEdits(
   edits.push({
     from: at,
     to: at,
-    insert: `${importLine(names, options.from ?? "walzer")}\n\n`,
+    insert: `${importLine(names, options.from ?? "walzerjs")}\n\n`,
   });
   return sorted(edits);
 }
@@ -263,7 +263,7 @@ export function labelEdits(
   if (codeStyle(source) === "labels") return [];
   if (code.foreign.length)
     throw new ConvertError(
-      "The label style can only import from walzer; move other imports into your app.",
+      "The label style can only import from walzerjs; move other imports into your app.",
     );
   const edits: Edit[] = code.imports.map((node) => code.importRemoval(node));
   const song = code.song;
@@ -378,7 +378,7 @@ class Code {
   readonly statements: SyntaxNode[] = [];
   readonly labels: { name: string; statement: SyntaxNode; expr: SyntaxNode }[] =
     [];
-  /** Imports of walzer (or the module the song was converted for). */
+  /** Imports of walzerjs (or the module the song was converted for). */
   readonly imports: SyntaxNode[] = [];
   readonly foreign: SyntaxNode[] = [];
   readonly exports: SyntaxNode[] = [];
@@ -406,7 +406,7 @@ class Code {
       } else if (stmt.name === "ImportDeclaration") {
         const string = stmt.getChild("String");
         const specifier = this.slice(string).slice(1, -1);
-        if (/^walzer(?:\/|$)/.test(specifier) || specifier === from)
+        if (/^walzerjs(?:\/|$)/.test(specifier) || specifier === from)
           this.imports.push(stmt);
         else this.foreign.push(stmt);
       } else if (stmt.name === "ExportDeclaration") this.exports.push(stmt);

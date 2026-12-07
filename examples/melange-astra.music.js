@@ -1,5 +1,5 @@
 // Melange (Astra). Piano reel, snare lift, then a whistle over the drop.
-import { note, rand, s, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(126 / 4);
 const feel = (p, t, v, o) => p.nudge(rand.early(o).range(0, t))

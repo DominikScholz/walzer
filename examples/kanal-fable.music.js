@@ -1,7 +1,7 @@
 // Kanal (Fable): B minor analog score (0-8 the tunnel, 8-16 drums and a lead,
 // 16-24 everything, with the filter wide open). Chords: Bm Gmaj7 Em9 F#7.
 // Intensity: sub and pad, then the sequence, the drums, the lead and bell.
-import { all, note, rand, s, saw, setcpm, sine, song, stack } from "walzer";
+import { all, note, rand, s, saw, setcpm, sine, song, stack } from "walzerjs";
 
 setcpm(104 / 4);
 const feel = (p, t, v, o) => p.nudge(rand.early(o).range(0, t))

@@ -103,7 +103,7 @@ function embedSong(): string {
     .split(",")
     .map((name) => name.trim())
     .filter((name) => name && !["Player", "play"].includes(name));
-  return `import { ${names.join(", ")} } from "walzer";\n${body}\nexport default ${song};\n`;
+  return `import { ${names.join(", ")} } from "walzerjs";\n${body}\nexport default ${song};\n`;
 }
 
 /** A name a help example uses, and where it is used. */

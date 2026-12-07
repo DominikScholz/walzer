@@ -173,7 +173,7 @@ export interface Transpiled {
   code: string;
   /** Top-level labels, in order. */
   labels: { name: string; from: number; to: number }[];
-  /** Imports of anything but walzer, which the editor cannot load. */
+  /** Imports of anything but walzerjs, which the editor cannot load. */
   foreign: { specifier: string; at: number }[];
 }
 
@@ -204,7 +204,7 @@ export function transpile(source: string): Transpiled {
       span: to - from,
     });
   for (let stmt = top.firstChild; stmt; stmt = stmt.nextSibling) {
-    // The module form of a song (src/pattern/convert.ts): imports from walzer name what
+    // The module form of a song (src/pattern/convert.ts): imports from walzerjs name what
     // is already in scope, and `export` only marks what a host app imports.
     if (stmt.name === "ImportDeclaration") {
       const from = stmt.getChild("String");
@@ -300,9 +300,9 @@ export function transpile(source: string): Transpiled {
   return { code, labels, foreign };
 }
 
-/** `walzer` and its subpaths: the modules a song's imports may name. */
+/** `walzerjs` (the npm package) and its subpaths: the modules a song's imports may name. */
 export function isWalzerModule(specifier: string): boolean {
-  return /^walzer(?:\/|$)/.test(specifier);
+  return /^walzerjs(?:\/|$)/.test(specifier);
 }
 
 function opening(node: SyntaxNode, text: string): Edit {
@@ -1047,7 +1047,7 @@ export function evaluate(
     const { specifier, at } = foreign[0]!;
     const where = lineColumn(source, at);
     throw new EvaluationError(
-      `Only walzer can be imported here, not "${specifier}".`,
+      `Only walzerjs can be imported here, not "${specifier}".`,
       where.line,
       where.column,
       at,

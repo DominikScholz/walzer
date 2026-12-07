@@ -1,7 +1,7 @@
 // Servus (Fable): a console boot ident, played once (0-2 swell out of silence,
 // 2 the boom and power-on, 2-6 glass chimes bloom, 6-8 held C major).
 // Intensity: swell and pad, then the boom, the glass chimes, the bells.
-import { note, rand, s, setcpm, song, stack } from "walzer";
+import { note, rand, s, setcpm, song, stack } from "walzerjs";
 
 setcpm(64 / 4);
 // One huge dark hall for everything; the chimes also share a dotted echo.

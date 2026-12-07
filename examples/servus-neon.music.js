@@ -1,5 +1,5 @@
 // Servus (Neon): 90s console boot-up in E (0-2 swell, 2-6 bloom, 6-8 home).
-import { all, note, rand, s, setcpm, sine, song, stack } from "walzer";
+import { all, note, rand, s, setcpm, sine, song, stack } from "walzerjs";
 
 setcpm(80 / 4); // 3 s/bar: 8 bars (24 s) + 8 s natural cathedral tail
 const feel = (p, t, v, o) => p.nudge(rand.early(o).range(0, t))

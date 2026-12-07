@@ -1,6 +1,6 @@
 // Melange (Fable): E major progressive house (0-8 hook, 7 roll, 8-16 the drop).
 // Intensity: stabs and hook, then kick and bass, the drums, lead and arp.
-import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(126 / 4);
 const feel = (p, t, v, o) => p.nudge(rand.early(o).range(0, t))

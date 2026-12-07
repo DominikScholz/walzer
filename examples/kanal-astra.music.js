@@ -1,5 +1,5 @@
 // Kanal (Astra). Descent, footsteps, pursuit, then the tunnel empties.
-import { note, rand, s, setcpm, song, stack, tri, velocity } from "walzer";
+import { note, rand, s, setcpm, song, stack, tri, velocity } from "walzerjs";
 
 setcpm(104 / 4);
 const feel = (p, offset) => p.nudge(rand.early(offset).range(0, .003))

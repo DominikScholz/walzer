@@ -12,15 +12,15 @@ export interface OptInEdit {
 }
 
 /**
- * `import { … } from "walzer"` or `import * as w from "walzer"` at the start of a line, up
+ * `import { … } from "walzerjs"` or `import * as w from "walzerjs"` at the start of a line, up
  * to its closing quote and optional semicolon.
  */
 const WALZER_IMPORT =
-  /^import\s*(?:\{([^}]*)\}|\*\s*as\s+([A-Za-z_$][\w$]*))\s*from\s*(["'])walzer\3[ \t]*;?/m;
+  /^import\s*(?:\{([^}]*)\}|\*\s*as\s+([A-Za-z_$][\w$]*))\s*from\s*(["'])walzerjs\3[ \t]*;?/m;
 
 /**
  * The edits that make `source` load the opt-in `packs`, which the compiler reported the
- * program needs (`needsOptIn`): one line per pack. In a module that imports from walzer,
+ * program needs (`needsOptIn`): one line per pack. In a module that imports from walzerjs,
  * the lines follow that import declaration, which gains `samples` unless it has it (an
  * alias or a namespace import is used as it is); otherwise they open the program.
  */

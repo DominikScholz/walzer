@@ -1,5 +1,5 @@
 // Kanal (Neon): C minor 80s synth score (0-4 pulse, 4-8 arps, 8-16 drums+lead).
-import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(94 / 4);
 const feel = (p, t, v, o, d) => (d ? p.speed(rand.early(o + 1).range(1 - d,

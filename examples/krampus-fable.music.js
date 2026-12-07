@@ -1,6 +1,6 @@
 // Krampus (Fable): F minor hardstyle (0-8 breakdown and build, 8-24 the drop).
 // Intensity: chords and pluck, then the kick, the drums, the lead.
-import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(150 / 4);
 const drop = "8-24";

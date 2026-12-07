@@ -1,5 +1,5 @@
 // Dahoam (Neon): G major hometown theme (0-8 stroll, 8-16 valley bridge).
-import { all, inhabit, note, rand, s, setcpm, song, stack } from "walzer";
+import { all, inhabit, note, rand, s, setcpm, song, stack } from "walzerjs";
 
 setcpm(106 / 4); const B = "8-16", L = "4-8 12-16";
 const feel = (p, t, v, o, d = 0) => p.nudge(rand.early(o).range(0, t))

@@ -1,6 +1,6 @@
 // Wolkerl (Fable): D major future bass (0-8 drop, 8-12 float, 12-16 drop again).
 // Intensity: chords and bells, then kick and bass, the drums, the voices.
-import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzer";
+import { note, rand, s, saw, setcpm, song, stack, velocity } from "walzerjs";
 
 setcpm(148 / 4); // half time: the snare lands on beat three
 const drop = "0-8 12-16";

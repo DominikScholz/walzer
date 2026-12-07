@@ -1,5 +1,5 @@
 // Servus (Astra) | A cold start, a low strike, then glass over F major.
-import { note, s, setcpm, song, stack } from "walzer";
+import { note, s, setcpm, song, stack } from "walzerjs";
 
 setcpm(100 / 4);
 const hall = (p) => p.size(4.8).roomlp(5900).roomdim(1700).roompredelay(.041);

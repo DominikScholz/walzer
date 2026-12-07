@@ -1,5 +1,5 @@
 // Dahoam (Astra). Marimba verse, four-bar flute bridge, marimba reprise.
-import { all, note, rand, s, setcpm, song, stack } from "walzer";
+import { all, note, rand, s, setcpm, song, stack } from "walzerjs";
 
 setcpm(108 / 4);
 const feel = (p, time, depth, offset) => p.nudge(rand.early(offset)

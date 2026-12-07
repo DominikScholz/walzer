@@ -1,6 +1,6 @@
 // Walzer as a library: write a song as a plain JavaScript module, compile it to a score.
 //
-//   import { song, s, note } from "walzer";
+//   import { song, s, note } from "walzerjs";
 //
 //   const kick = s("bd*4");
 //   const bass = note("c2 ~ g1 ~").s("bass").gain(0.2);
