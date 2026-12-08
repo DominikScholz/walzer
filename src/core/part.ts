@@ -692,7 +692,7 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
     else if (leaf.mode === "degree") {
       const degree = reading(() => {
         const n = Number(step.value);
-        if (!Number.isFinite(n))
+        if (!Number.isInteger(n))
           throw new Error(`degree() takes whole numbers, not "${step.value}".`);
         return n;
       });
@@ -762,10 +762,14 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
           if (truthy(step.value)) next.push(...held.map(place));
         } else if (held.length) {
           const index = Number(step.value);
-          if (!Number.isInteger(index))
-            throw new Error(
+          if (!Number.isInteger(index)) {
+            const bad = new NotationError(
               `arp() picks with whole numbers, not "${step.value}".`,
+              step.at,
             );
+            bad.offset = sites[0]?.[0];
+            throw bad;
+          }
           next.push(
             place(held[((index % held.length) + held.length) % held.length]!),
           );
@@ -818,7 +822,7 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
       values.sound = tone.sound;
     if (typeof values.sound === "string" && values.sound.includes(":")) {
       const [name = "", variant = "", ...rest] = values.sound.split(":");
-      if (rest.length || !/^\d+$/.test(variant))
+      if (!name || rest.length || !/^\d+$/.test(variant))
         throw new Error(
           `Write a sound as "name" or "name:2" (a variant of a set), not "${values.sound}".`,
         );
@@ -826,14 +830,16 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
       values.variant = Number(variant);
     }
     let pitch = tone.pitch;
-    if (tone.degree !== undefined) {
+    // `.note()` sets the pitch, also over the one written in note(); .add() still adds.
+    if (values.note !== undefined)
+      pitch =
+        midi(values.note as string | number) + sum(leaf.adds, time, "add()");
+    else if (tone.degree !== undefined) {
       const degree = tone.degree + sum(leaf.adds, time, "add()");
       if (!Number.isInteger(degree))
         throw new Error("Scale degrees are whole numbers.");
       pitch = scaleNote(degree, leaf.scale);
     } else if (pitch !== undefined) pitch += sum(leaf.adds, time, "add()");
-    // `.note()` sets the pitch, also over the one written in note().
-    if (values.note !== undefined) pitch = midi(values.note as string | number);
     if (pitch !== undefined)
       values.note = pitch + sum(leaf.transposes, time, "transpose()");
     else delete values.note;

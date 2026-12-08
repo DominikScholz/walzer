@@ -812,3 +812,26 @@ test("a variant that is not a number is refused; a byte beat expression is kept 
     expression,
   );
 });
+
+test(".add() adds to a pitch set with .note(); a sound needs a name before its variant", () => {
+  assert.equal(events('sound("sine").note("c2").add(12)')[0]?.note, 48);
+  assert.equal(
+    events('note("c4").note("d4").add(12).sound("sine")')[0]?.note,
+    74,
+  );
+  assert.throws(
+    () => one('sound(":2")'),
+    /Write a sound as "name" or "name:2"/,
+  );
+});
+
+test("a fractional degree and a bad arp() number say their line", () => {
+  assert.throws(
+    () => one('degree("0 0.5").sound("sine")'),
+    /Line 1: .*whole numbers, not "0\.5"/,
+  );
+  assert.throws(
+    () => one('chord("C").arp("0 bad").sound("sine")'),
+    /Line 1: .*arp\(\) picks with whole numbers, not "bad"/,
+  );
+});

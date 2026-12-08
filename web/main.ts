@@ -260,7 +260,7 @@ chord(<i>"&lt;Am F&gt;"</i>).duck(.4, .18)   <em>// dips with the kick</em></cod
       </dl>
       <p class="credits-note">Dirt-Samples and the drum machines pack are opt-in: they play only in a song that loads them with <code>samples('github:…')</code>, straight from GitHub; Walzer never ships them, does not write them to its sample cache and requests them with <code>no-store</code>. Neither has a verified license, so do not ship them or exports that contain them.</p>
       <h3>Software</h3>
-      <p>CodeMirror, Lezer, Phosphor, fundsp, RustFFT, serde (MIT / Apache-2.0 / Zlib).</p>
+      <p>CodeMirror, Lezer, Tonal, Phosphor, fundsp, RustFFT, serde (MIT / Apache-2.0 / Zlib).</p>
       <p><a href="${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">Third-party notices</a></p>
     </div>
   </dialog>
