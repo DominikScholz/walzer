@@ -1,4 +1,4 @@
-import { evaluate } from "../src/pattern/evaluate.ts";
+import { evaluate } from "../src/core/run.ts";
 import { compileProgram } from "../src/score/compile.ts";
 import { compactLocations } from "../src/score/check.ts";
 import { registerSampleMaps, registerSamplePacks } from "../src/score/packs.ts";

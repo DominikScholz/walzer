@@ -17,7 +17,7 @@ import {
   type AssetSource,
 } from "../src/score/samples.ts";
 import { validateScore } from "../src/score/validate.ts";
-import { compile } from "./helpers-v2.ts";
+import { compile, songCode } from "./helpers-v2.ts";
 
 /** A fetch that serves `files` (URL → bytes or JSON) and counts requests. */
 function fakeFetch(files: Record<string, ArrayBuffer | object | number>) {
@@ -38,9 +38,13 @@ const tone = (frames: number, rate = 22050, value = 0.25) =>
   wavBytes([new Float32Array(frames).fill(value)], rate);
 
 test("samples() maps load from their URLs, once per session, and fill in the asset table", async () => {
-  const compiled =
-    compile(`samples({ thing: ["https://x.test/a.wav", "https://x.test/b.wav"] })
-$: s("thing thing:1 thing")`);
+  const compiled = compile(
+    songCode(
+      `a: sound("thing thing:1 thing")`,
+      "bars: 1",
+      `samples({ thing: ["https://x.test/a.wav", "https://x.test/b.wav"] });`,
+    ),
+  );
   const { fetch, calls } = fakeFetch({
     "https://x.test/a.wav": tone(1000),
     "https://x.test/b.wav": tone(2000, 44100),
@@ -63,10 +67,13 @@ $: s("thing thing:1 thing")`);
 });
 
 test("a sample that fails to load drops only its events; the rest still plays", async () => {
-  const compiled =
-    compile(`samples({ ok: "https://x.test/ok.wav", gone: "https://x.test/gone.wav", down: "https://down.test/x.wav" })
-$: s("ok gone down ok")
-$: note("c3").s("sine")`);
+  const compiled = compile(
+    songCode(
+      `a: sound("ok gone down ok"), b: note("c3").sound("sine")`,
+      "bars: 1",
+      `samples({ ok: "https://x.test/ok.wav", gone: "https://x.test/gone.wav", down: "https://down.test/x.wav" });`,
+    ),
+  );
   const { fetch } = fakeFetch({
     "https://x.test/ok.wav": tone(500),
     "https://down.test/x.wav": 0,
@@ -82,8 +89,13 @@ $: note("c3").s("sine")`);
 });
 
 test("github: repositories resolve names through their sample map", async () => {
-  const compiled = compile(`samples('github:someone/kit')
-$: s("zork:1 zork:5")`);
+  const compiled = compile(
+    songCode(
+      `a: sound("zork:1 zork:5")`,
+      "bars: 1",
+      `samples('github:someone/kit');`,
+    ),
+  );
   const sources = Object.values(compiled.sources);
   assert.equal(sources.length, 2);
   assert.ok(
@@ -101,7 +113,7 @@ $: s("zork:1 zork:5")`);
     "https://cdn.test/kit/zork/1.wav": tone(300),
   });
   const loaded = await new AssetLoader({ fetch }).load(compiled.sources);
-  // n wraps around the list, as in the reference: zork:5 is zork:1 of two files.
+  // The variant wraps around the list: zork:5 is zork:1 of two files.
   assert.deepEqual(Object.keys(loaded.failed), []);
   assert.equal(calls.filter((c) => c.endsWith("strudel.json")).length, 1);
   assert.equal(
@@ -117,7 +129,7 @@ $: s("zork:1 zork:5")`);
 test("WebAudioFont files are parsed for their zones and decoded with the platform decoder", async () => {
   const text = `var _tone_x={zones:[{midi:0,file:'AAEC'},{midi:0,file:"AwQF"}]};`;
   assert.deepEqual(webAudioFontZones(text), ["AAEC", "AwQF"]);
-  const compiled = compile(`$: note("c4 c6").s("gm_flute")`);
+  const compiled = compile(songCode(`a: note("c4 c6").sound("gm_flute")`));
   const font = Object.values(compiled.sources).find(
     (s) => s.format === "webaudiofont",
   )!;
@@ -147,11 +159,15 @@ test("WebAudioFont files are parsed for their zones and decoded with the platfor
   );
 });
 
-test("deferred unit('c') speeds and loop points use the loaded length", async () => {
-  const compiled = compile(`samples({ brk: "https://x.test/brk.wav" })
-setcps(0.5)
-$: s("brk").unit("c").speed(1)
-$: s("brk").loop(1).loopBegin(0.25).loopEnd(0.75).clip(1)`);
+test("deferred speeds in bars and loop points use the loaded length", async () => {
+  const compiled = compile(
+    songCode(
+      `a: sound("brk").speed(1).set({ unit: "c" }),
+       b: sound("brk").loop(1).loopBegin(0.25).loopEnd(0.75).gate(1)`,
+      "bars: 1",
+      `samples({ brk: "https://x.test/brk.wav" });`,
+    ),
+  );
   assert.equal(compiled.deferred.length, 2);
   const { fetch } = fakeFetch({ "https://x.test/brk.wav": tone(44100, 22050) });
   const prepared = prepareScore(
@@ -166,7 +182,11 @@ $: s("brk").loop(1).loopBegin(0.25).loopEnd(0.75).clip(1)`);
 
 test("oversized samples are cut to the engine's limit; WAV variants decode", () => {
   const compiled = compile(
-    `samples({ long: "https://x.test/l.wav" })\n$: s("long")`,
+    songCode(
+      `a: sound("long")`,
+      "bars: 1",
+      `samples({ long: "https://x.test/l.wav" });`,
+    ),
   );
   const id = Object.keys(compiled.sources)[0]!;
   const big = {
@@ -210,12 +230,15 @@ test("oversized samples are cut to the engine's limit; WAV variants decode", () 
 });
 
 test("compiler replies are checked: URLs, references and spans", () => {
-  const compiled =
-    compile(`samples({ a: "https://x.test/a.wav", b: "relative.wav" })
-$: s("a b bd")`);
+  const code = songCode(
+    `a: sound("a b bd")`,
+    "bars: 1",
+    `samples({ a: "https://x.test/a.wav", b: "relative.wav" });`,
+  );
+  const compiled = compile(code);
   const { spans, events } = compactLocations(compiled.locations);
   const reply = { ...compiled, spans, events };
-  const checked = checkCompiled(structuredClone(reply), 100);
+  const checked = checkCompiled(structuredClone(reply), code.length);
   const relative = Object.values(checked.sources).find(
     (s) => s.url === undefined && !s.bundled,
   );
@@ -223,22 +246,26 @@ $: s("a b bd")`);
   assert.equal(events.length, compiled.score.events.length);
   assert.ok(events.every((list) => list.length === 1));
   assert.throws(
-    () => checkCompiled({ ...structuredClone(reply), spans: [[5, 500]] }, 100),
+    () =>
+      checkCompiled(
+        { ...structuredClone(reply), spans: [[5, code.length + 1]] },
+        code.length,
+      ),
     /source map/,
   );
   const bad = structuredClone(reply);
   bad.score.events[0]!.track = 7;
-  assert.throws(() => checkCompiled(bad, 100), /invalid score/);
+  assert.throws(() => checkCompiled(bad, code.length), /invalid score/);
   const bundled = structuredClone(reply);
   const id = Object.keys(bundled.sources).find(
     (k) => bundled.sources[k]!.bundled,
   )!;
   bundled.sources[id]!.url = "../../secret";
-  assert.equal(checkCompiled(bundled, 100).sources[id]!.url, undefined);
+  assert.equal(checkCompiled(bundled, code.length).sources[id]!.url, undefined);
 });
 
 test("bundled samples come from <base>audio/ or another folder, versioned by their hash", async () => {
-  const compiled = compile(`$: s("kick snare")`);
+  const compiled = compile(songCode(`a: sound("kick snare")`));
   const ids = Object.keys(compiled.sources);
   assert.equal(ids.length, 2);
   for (const id of ids) {
@@ -273,9 +300,13 @@ test("bundled samples come from <base>audio/ or another folder, versioned by the
 });
 
 test("a song can start with the samples that have arrived; the rest are reported missing", async () => {
-  const compiled =
-    compile(`samples({ a: "https://x.test/a.wav", b: "https://x.test/b.wav" })
-$: s("a b")`);
+  const compiled = compile(
+    songCode(
+      `a: sound("a b")`,
+      "bars: 1",
+      `samples({ a: "https://x.test/a.wav", b: "https://x.test/b.wav" });`,
+    ),
+  );
   const { fetch } = fakeFetch({
     "https://x.test/a.wav": tone(100),
     "https://x.test/b.wav": tone(100),

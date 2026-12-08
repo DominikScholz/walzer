@@ -7,4 +7,4 @@ docs/dependencies.json
 examples/
 tests/fixtures/
 src/score/packs/
-src/pattern/javascript-parser.js
+src/core/javascript-parser.js

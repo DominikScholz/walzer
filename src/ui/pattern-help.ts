@@ -25,21 +25,21 @@ import {
   calleeName,
   chainCalls,
   isMethodCall,
+  nextCode,
   slice,
 } from "./chain.ts";
 
 /*
- * Hover help in the editor: what the name or mini-notation token under the pointer means,
- * and for pattern strings a step grid of what each cycle plays. A click opens the help of
- * a name, a pattern string or a value with a widget at once, and keeps it open until the
+ * Hover help in the editor: what the name or notation token under the pointer means, and
+ * for notation strings a step grid of what each bar plays. A click opens the help of a
+ * name, a notation string or a value with a widget at once, and keeps it open until the
  * cursor moves on; the click still places the cursor, and the code keeps the focus.
  *
  * Where a string is used is read from the syntax tree, never by running the code: the
- * call it is an argument of (`s("…")`, `.scale("…")`), through constructors such as
- * seq(…), cat(…), stack(…) and arrange(…); a string a method is called on
- * (`"c e g".note()`); and a constant, which takes its kind from where it is used. The
+ * call it is an argument of (`sound("…")`, `.scale("…")`), through builders such as seq(…),
+ * cat(…) and stack(…); and a constant, which takes its kind from where it is used. The
  * explanations and the grid come from ./help/index.ts, loaded on the first hover so the
- * pattern library and the sample-pack indexes are not part of the first page load.
+ * sample-pack indexes are not part of the first page load.
  */
 
 type Help = typeof import("./help/index.ts");
@@ -54,40 +54,8 @@ export const loadHelp = () =>
     ),
   ]).then(([module]) => module));
 
-/** Calls whose string arguments are the items of a pattern, not values of their own. */
-const CONSTRUCTORS = new Set([
-  "seq",
-  "fastcat",
-  "sequence",
-  "cat",
-  "slowcat",
-  "stack",
-  "polyrhythm",
-  "pr",
-  "timecat",
-  "timeCat",
-  "stepcat",
-  "s_cat",
-  "polymeter",
-  "pm",
-  "arrange",
-  "randcat",
-  "wrandcat",
-  "chooseCycles",
-  "wchooseCycles",
-]);
-
-/** Methods that turn the values of the pattern they are called on into a control. */
-const VALUE_METHODS = new Set([
-  "s",
-  "sound",
-  "n",
-  "note",
-  "chord",
-  "freq",
-  "vowel",
-  "bank",
-]);
+/** Builders whose string arguments are items of notation, not values of their own. */
+const BUILDERS = new Set(["seq", "cat", "stack", "weight"]);
 
 export interface StringSite extends StringUse {
   /** The call the string is an argument of (or the chain it is the start of). */
@@ -105,9 +73,8 @@ function constant(state: EditorState, name: string): SyntaxNode | undefined {
         slice(state, ref.node) === name
       ) {
         count++;
-        const eq = ref.node.nextSibling;
-        found =
-          eq?.name === "Equals" ? (eq.nextSibling ?? undefined) : undefined;
+        const eq = nextCode(ref.node);
+        found = eq?.name === "Equals" ? (nextCode(eq) ?? undefined) : undefined;
       }
     },
   });
@@ -141,24 +108,24 @@ export function staticValue(
   }
 }
 
+/** Calls besides the sound methods whose plain numbers have help. */
+const NUMBER_USES = new Set(["duck", "note"]);
+
 const CHAIN_KEYS: Record<string, string> = {
   scale: "scale",
   bank: "bank",
   anchor: "anchor",
-  dict: "dictionary",
-  dictionary: "dictionary",
   mode: "mode",
-  n: "n",
+  variant: "variant",
 };
 
 /** Literal settings on the chain around a call: its scale, bank, voicing anchor, … */
 function chainInfo(state: EditorState, call: SyntaxNode): ChainInfo {
   const info: ChainInfo = {};
-  // Outermost first, so the innermost (first applied) call is read last and an outer
-  // call of the same name wins, as it does when the pattern plays.
+  // Innermost first, so the outermost call (the one written last) is read last and wins,
+  // as it does when the part plays.
   for (const { name, call: c } of chainCalls(state, call).reverse()) {
-    if (name === "chord" && isMethodCall(c)) info.chord = true;
-    if (name === "voicing" || name === "voicings") info.voicing = true;
+    if (name === "voicing") info.voicing = true;
     const key = CHAIN_KEYS[name];
     if (!key || c === call) continue;
     const value = staticValue(state, argNodes(c.getChild("ArgList"))[0]);
@@ -174,20 +141,18 @@ export function stringContext(
   seen = new Set<string>(),
 ): StringSite | undefined {
   let child = node,
-    parent = node.parent,
-    section = false;
+    parent = node.parent;
   for (let depth = 0; parent && depth < 32; depth++) {
     if (
       parent.name === "ArrayExpression" ||
       parent.name === "ParenthesizedExpression"
     ) {
-      // Items of arrays inside constructors (arrange([4, "…"]), stack([…])).
+      // Items of arrays inside builders: seq(["a", "b"], "c").
     } else if (parent.name === "ArgList") {
       const call = parent.parent;
       if (call?.name !== "CallExpression") return;
       const name = calleeName(state, call) ?? "";
-      if (CONSTRUCTORS.has(name) && !isMethodCall(call)) {
-        if (name === "arrange") section = true;
+      if (BUILDERS.has(name) && !isMethodCall(call)) {
         child = call;
         parent = call.parent;
         continue;
@@ -200,36 +165,13 @@ export function stringContext(
         arg: Math.max(0, arg),
         call,
         chain: chainInfo(state, call),
-        ...(section ? { section } : {}),
-      };
-    } else if (
-      parent.name === "MemberExpression" &&
-      parent.firstChild?.from === child.from
-    ) {
-      // A string a method is called on: `"c e g".note()`, `"0 2".scale("C:major")`.
-      const call = parent.parent;
-      if (call?.name !== "CallExpression") return;
-      const calls = chainCalls(state, call);
-      const value = [...calls]
-        .reverse()
-        .find(
-          (c) =>
-            VALUE_METHODS.has(c.name) &&
-            !argNodes(c.call.getChild("ArgList")).length,
-        );
-      const scale = calls.some((c) => c.name === "scale");
-      return {
-        use: value?.name ?? (scale ? "n" : ""),
-        arg: 0,
-        call,
-        chain: chainInfo(state, call),
       };
     } else break;
     child = parent;
     parent = parent.parent;
   }
-  // A pattern kept in a constant is what its uses make it: `const changes = "<G A>"` is a
-  // chord pattern once it is passed to chord(), also through cat(…).
+  // Notation kept in a constant is what its uses make it: `const changes = "<G A>"` is a
+  // chord progression once it is passed to chord(), also through cat(…).
   const equals = child.prevSibling,
     definition = equals?.name === "Equals" ? equals.prevSibling : null;
   if (
@@ -254,21 +196,16 @@ export function stringContext(
     }
     return fallback;
   }
-  // `$: "bd sd"` or a bare string statement: a pattern of plain values.
-  if (
-    parent?.name === "ExpressionStatement" ||
-    parent?.name === "LabeledStatement"
-  )
-    return { use: "", arg: 0, chain: {} };
 }
 
-/** Cycles per bar from literal .fast()/.slow() on the chain; undefined if computed. */
+/** Rounds per bar from literal .fast()/.slow() on the chain; undefined if computed. */
 function chainSpeed(state: EditorState, site: StringSite) {
   if (
     !site.call ||
     site.use === "" ||
-    ["mask", "chord", "anchor", "during"].includes(site.use)
+    !["sound", "note", "degree", "chord"].includes(site.use)
   )
+    // Only the notes run at the part's speed; every other string is read by the bar.
     return 1;
   let speed = 1;
   for (const { name, call } of chainCalls(state, site.call)) {
@@ -287,10 +224,7 @@ function declared(state: EditorState, name: string) {
   syntaxTree(state).iterate({
     enter(ref) {
       if (found) return false;
-      if (
-        (ref.name === "VariableDefinition" || ref.name === "Label") &&
-        slice(state, ref.node) === name
-      )
+      if (ref.name === "VariableDefinition" && slice(state, ref.node) === name)
         found = true;
     },
   });
@@ -308,7 +242,7 @@ export function setPlayback(get: typeof playback) {
 const bar = (value: number) => String(Math.round(value * 100) / 100);
 
 /**
- * `speed` is cycles per bar: 1 normally, 2 after .fast(2); undefined when computed in code.
+ * `speed` is rounds per bar: 1 normally, 2 after .fast(2); undefined when computed in code.
  * Rows are labeled in song bars, and a playhead follows playback while the tooltip is open.
  */
 function gridElement(result: Grid | Error, speed: number | undefined) {
@@ -335,7 +269,7 @@ function gridElement(result: Grid | Error, speed: number | undefined) {
     const track = document.createElement("div");
     track.className = "ph-track";
     track.style.setProperty("--lanes", String(Math.max(1, row.lanes.length)));
-    // Lines: beats within one cycle, or cycles along a timeline row.
+    // Lines: beats within one round, or rounds along a timeline row.
     track.style.setProperty("--ticks", String(row.span === 1 ? 4 : row.span));
     row.lanes.forEach((lane, l) =>
       lane.forEach((cell) => {
@@ -387,22 +321,22 @@ function gridElement(result: Grid | Error, speed: number | undefined) {
       box.append(ruler);
     }
   }
-  const cycleWord =
+  const roundWord =
     speed === 1
       ? "1 bar"
       : speed === undefined
-        ? "1 cycle"
+        ? "1 round"
         : `${bar(1 / speed)} bar${1 / speed === 1 ? "" : "s"}`;
   const foot = document.createElement("div");
   foot.className = "ph-foot";
   foot.textContent =
     span > 1
-      ? `${span} cycles (${cycleWord}/cycle)${period && period !== span ? ` · Repeats every ${period} cycles` : ""}`
-      : `${cycleWord}/row${
+      ? `${span} rounds (${roundWord} each)${period && period !== span ? ` · Repeats every ${period} rounds` : ""}`
+      : `${roundWord}/row${
           period === 1
             ? ""
             : period
-              ? ` · Repeats every ${period} cycles`
+              ? ` · Repeats every ${period} rounds`
               : " · first 4 shown"
         }`;
   if (result.note) foot.textContent += ` · ${result.note}`;
@@ -430,14 +364,14 @@ function gridElement(result: Grid | Error, speed: number | undefined) {
       cycle = bars * perBar;
     const inCycle = period ? cycle % period : cycle;
     clock.classList.add("ph-playing");
-    clock.textContent = `Now: bar ${Math.floor(bars) + 1}, beat ${Math.floor((bars % 1) * 4) + 1}${period && period > 1 ? `, cycle ${Math.floor(inCycle) + 1} of ${period}` : ""}`;
+    clock.textContent = `Now: bar ${Math.floor(bars) + 1}, beat ${Math.floor((bars % 1) * 4) + 1}${period && period > 1 ? `, round ${Math.floor(inCycle) + 1} of ${period}` : ""}`;
     const row = span > 1 ? 0 : Math.floor(inCycle);
     const at = span > 1 ? inCycle / span : inCycle % 1;
     if (row < heads.length && at < 1) {
       heads[row]!.hidden = false;
       heads[row]!.style.left = `${at * 100}%`;
       labels[row]!.classList.add("ph-current");
-      // A cycle row lights its beat (a quarter); a timeline row lights the current cycle.
+      // A one-round row lights its beat (a quarter); a timeline row lights the current round.
       const width = span > 1 ? 1 / span : 0.25;
       beats[row]!.hidden = false;
       beats[row]!.style.left = `${Math.floor(at / width) * width * 100}%`;
@@ -496,7 +430,7 @@ interface Found {
   direct?: boolean;
 }
 
-/** Seconds per cycle of the playing song, for effects timed in cycles. */
+/** Seconds per bar of the playing song, for effects timed in bars. */
 const cycleSeconds = () => {
   const now = playback();
   return now ? 240 / now.bpm : undefined;
@@ -535,8 +469,9 @@ async function content(
   const found = stringContext(state, node);
   if (!found) return;
   const site = { ...found, optIns: h.documentOptIns(state.doc.toString()) };
-  // A number explains itself only as a control's value (`.lpf(800)`, `note(60)`).
-  if (!quoted && !h.controlHelp(site.use)) return;
+  // A number explains itself only as a setting's value (`.lpf(800)`, `.duck(0.4)`) or as
+  // a pitch (`note(60)`).
+  if (!quoted && !h.controlHelp(site.use) && !NUMBER_USES.has(site.use)) return;
   const raw = slice(state, node);
   if (quoted && (raw.includes("${") || raw.includes("\\"))) return;
   const body = quoted ? raw.slice(1, -1) : raw;
@@ -546,15 +481,13 @@ async function content(
   );
   const widget =
     controlWidget(view, node, cycleSeconds) ??
-    // A synth in s("…") shows its wave.
-    (quoted && (site.use === "s" || site.use === "sound")
+    // A synth in sound("…") shows its wave.
+    (quoted && site.use === "sound"
       ? soundWidget(view, node, pos, h.soundWave, cycleSeconds)
       : undefined);
   const lines =
-    // Walzer's .duck(amount, release) is not the reference's duck control.
     (widget && site.use === "duck" && h.nameHelp("duck", { member: true })) ||
     (quoted ? h.tokenLines(body, offset, site) : h.valueLines(body, site));
-  if (site.section) lines.push("arrange() section");
   if (!lines.length && !body.trim()) return;
   const dom = panel(view, pos, lines);
   if (widget) dom.append(widget.dom);

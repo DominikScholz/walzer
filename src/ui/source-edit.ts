@@ -1,14 +1,7 @@
 // Timeline edits written back into the composition source.
 //
-// A track is found where the evaluator (src/pattern/evaluate.ts) names it:
-//
-// - a top-level label, `kick: s("bd*4").gain(0.9)`;
-// - `.p("name")` at the end of an expression statement;
-// - a key of `song(options, { kick, 0.5: { lead } })`.
-//
-// `$:` tracks are numbered (`$1`, `$2`, …) by the order they run in, and a song without any
-// track plays as `main`; neither has a name in the code to find again, so they are not
-// edited from the timeline. Muted labels (`_name:`) make no track.
+// A track is found where the song names it: a key of
+// `song(options, { kick, 0.5: { lead } })`.
 //
 // Edits only touch calls written for the track itself. Settings inherited from a constant
 // that other code builds on stay as they are; the track gets an overriding call appended
@@ -17,6 +10,7 @@
 
 import { parser } from "@lezer/javascript";
 import type { SyntaxNode } from "@lezer/common";
+import { argNodes, nextCode } from "./chain.ts";
 
 /** A text replacement in the composition source, in CodeMirror's change format. */
 export interface SourceChange {
@@ -47,21 +41,15 @@ interface Site {
 /** One place in the code that defines a track. */
 interface Definition {
   name: string;
-  how: "label" | "p" | "song" | "anonymous";
-  /** The expression that makes the track's pattern. */
+  /** The expression that makes the track's part. */
   value: SyntaxNode;
-  /** Source ranges colored as the track (its label line, its song() entry). */
+  /** The source range colored as the track: its song() entry. */
   span: [number, number];
   /** `{ kick }` in song(): the key is also the expression. */
   shorthand?: boolean;
 }
 
-const args = (list: SyntaxNode) => {
-  const out: SyntaxNode[] = [];
-  for (let n = list.firstChild; n; n = n.nextSibling)
-    if (!["(", ")", ","].includes(n.name)) out.push(n);
-  return out;
-};
+const args = (list: SyntaxNode) => argNodes(list);
 
 const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
@@ -79,10 +67,8 @@ class Source {
         if (ref.name === "VariableDefinition") {
           const node = ref.node,
             name = this.slice(node),
-            value =
-              node.nextSibling?.name === "Equals"
-                ? node.nextSibling.nextSibling
-                : null;
+            equals = nextCode(node),
+            value = equals?.name === "Equals" ? nextCode(equals) : null;
           const isConst = node.parent?.firstChild?.name === "const";
           // A second declaration (shadowing, parameters) makes the name ambiguous.
           this.constants.set(
@@ -103,81 +89,11 @@ class Source {
         }
       },
     });
-    let anonymous = 0;
-    const songAt = song ? this.statementOf(song) : undefined;
-    for (let stmt = tree.topNode.firstChild; stmt; stmt = stmt.nextSibling) {
-      if (stmt.name === "LabeledStatement") {
-        const label = stmt.getChild("Label");
-        const body = stmt.lastChild;
-        const expr =
-          body?.name === "ExpressionStatement" ? body.firstChild : null;
-        if (!label || !expr) continue;
-        const raw = this.slice(label);
-        if (raw.startsWith("_")) continue;
-        const span: [number, number] = [stmt.from, stmt.to];
-        if (raw === "$")
-          this.definitions.push({
-            name: `$${++anonymous}`,
-            how: "anonymous",
-            value: expr,
-            span,
-          });
-        else
-          this.definitions.push({ name: raw, how: "label", value: expr, span });
-        this.namedCalls(expr, () => `$${++anonymous}`);
-      } else if (stmt.name === "ExpressionStatement" && stmt.firstChild) {
-        this.namedCalls(stmt.firstChild, () => `$${++anonymous}`);
-      }
-      if (song && songAt && stmt.from === songAt.from) this.songEntries(song);
-    }
+    if (song) this.songEntries(song);
   }
 
   slice(node: SyntaxNode) {
     return this.text.slice(node.from, node.to);
-  }
-
-  private statementOf(node: SyntaxNode) {
-    let n: SyntaxNode | null = node;
-    while (n?.parent && n.parent.name !== "Script") n = n.parent;
-    return n ?? undefined;
-  }
-
-  /** `.p("name")` and `.play()` calls at the outside of a statement's expression. */
-  private namedCalls(expr: SyntaxNode, next: () => string) {
-    let node: SyntaxNode | null | undefined = expr;
-    for (let depth = 0; node && depth < 64; depth++) {
-      if (
-        node.name !== "CallExpression" ||
-        node.firstChild?.name !== "MemberExpression"
-      )
-        return;
-      const member: SyntaxNode = node.firstChild,
-        prop = member.getChild("PropertyName");
-      const name = prop && this.slice(prop);
-      const object: SyntaxNode | null = member.firstChild;
-      if (object && (name === "p" || name === "q")) {
-        const first = args(node.getChild("ArgList")!)[0];
-        const text = first && this.string(first);
-        if (text !== undefined && !text.startsWith("_"))
-          this.definitions.push({
-            name: text,
-            how: "p",
-            value: object,
-            span: [expr.from, expr.to],
-          });
-        return;
-      }
-      if (object && name === "play") {
-        this.definitions.push({
-          name: next(),
-          how: "anonymous",
-          value: object,
-          span: [expr.from, expr.to],
-        });
-        return;
-      }
-      node = object;
-    }
   }
 
   /** Every named track written in song(options, tracks), including intensity groups. */
@@ -188,7 +104,12 @@ class Source {
     const walk = (object: SyntaxNode) => {
       for (const property of object.getChildren("Property")) {
         const key = property.firstChild!,
-          value = key.nextSibling?.nextSibling;
+          value = nextCode(nextCode(key)),
+          // An intensity group may be kept in a constant: `0.5: quiet`.
+          group = this.constant(value);
+        // A spread or a computed key names no track here.
+        if (!["PropertyDefinition", "String", "Number"].includes(key.name))
+          continue;
         const name =
           key.name === "String"
             ? this.slice(key).slice(1, -1)
@@ -197,16 +118,14 @@ class Source {
         if (!value)
           this.definitions.push({
             name,
-            how: "song",
             value: key,
             span: [property.from, property.to],
             shorthand: true,
           });
-        else if (value.name === "ObjectExpression") walk(value);
+        else if (group?.name === "ObjectExpression") walk(group);
         else
           this.definitions.push({
             name,
-            how: "song",
             value,
             span: [property.from, property.to],
           });
@@ -271,18 +190,12 @@ class Source {
     if (init) return { id, declaration: this.declarations.get(id)! };
   }
 
-  /** The definition that plays as `name`: the last one, as in the evaluator. */
+  /** The definition that plays as `name`. */
   find(name: string): Definition {
     const found = this.definitions.filter((d) => d.name === name).at(-1);
-    if (found?.how === "anonymous" || (!found && /^\$\d+$/.test(name)))
-      throw new Error(
-        `"${name}" is a $: track; they are numbered as they run, so the timeline cannot find it again. Give it a name (drums: …) to edit it here.`,
-      );
     if (!found)
       throw new Error(
-        name === "main"
-          ? 'This song has no named tracks. Write "main: …" (or any name) before the pattern to edit it from the timeline.'
-          : `Track "${name}" is not written as a label (${name}: …), .p("${name}") or a song() key, so it cannot be edited from the timeline.`,
+        `Track "${name}" is not written as a key of song(), so it cannot be edited from the timeline.`,
       );
     return found;
   }
@@ -353,7 +266,7 @@ export function trackEditable(
 }
 
 /**
- * Source ranges that belong to one track: its label statement or song() entry and the
+ * Source ranges that belong to one track: its song() entry and the
  * `const` statement that the track names, when no other track names it too.
  */
 export function trackRanges(source: string): Map<string, [number, number][]> {
@@ -449,9 +362,7 @@ export function setTrackGain(
   const code = new Source(source),
     site = code.site(name);
   const gainCall = site.calls.find((c) => c.name === "gain");
-  const postCall = site.calls.find(
-    (c) => c.name === "postgain" || c.name === "post",
-  );
+  const postCall = site.calls.find((c) => c.name === "postgain");
   const single = (call: Call | undefined) => {
     if (!call) return;
     const list = args(call.args);
@@ -487,7 +398,7 @@ export function setTrackGain(
       : undefined;
   if (base === undefined || !(base > 0))
     throw new Error(
-      `The gain of "${name}" is a pattern that starts at 0; edit it in the code.`,
+      `The gain of "${name}" changes over time and starts at 0; edit it in the code.`,
     );
   return replace(postCall, round(gain / base, 3), "postgain");
 }
@@ -532,7 +443,7 @@ function bounded(
 
 /**
  * `"4-12 16-24"` → sorted bar windows with overlapping or touching ones merged, as
- * `.during()` reads them (src/pattern/controls.ts, parseDuring).
+ * `.during()` reads them (src/core/part.ts, barWindows).
  */
 export function barRanges(ranges: string): BarWindow[] {
   if (typeof ranges !== "string" || !ranges.trim() || ranges.length > 1024)

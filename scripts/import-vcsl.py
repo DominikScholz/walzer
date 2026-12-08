@@ -69,8 +69,8 @@ INSTRUMENTS = {
         name="Concert bass drum", prefix="bass-drum", seconds=4, fade=1.5,
         folder="Membranophones/Struck Membranophones/Bass Drum 2",
         notes=[("bassdrum_hit_ff.wav", 60)]),
-    # Tuned percussion and plucked strings for the example songs, under VCSL's own names so the
-    # same code plays in the reference. Every recording VCSL has for the vibraphone and the marimba,
+    # Tuned percussion and plucked strings for the example songs, under VCSL's own names.
+    # Every recording VCSL has for the vibraphone and the marimba,
     # every third or fourth string of the harp and kalimba; each note plays the nearest one.
     # The pitches are measured: the harp's files are named with middle C as C4, not C3, and
     # the kalimba's keys sit up to half a semitone from the notes they are named after.

@@ -10,7 +10,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { evaluate } from "../src/pattern/evaluate.ts";
+import { evaluate } from "../src/core/run.ts";
+import { CHORDS } from "../src/core/theory.ts";
 import { compileProgram, validateScore } from "../src/score/index.ts";
 import { isUnverifiedSource } from "../src/score/opt-in.ts";
 import { describeSound, findBank } from "../src/score/samples.ts";
@@ -54,26 +55,22 @@ for (const file of DOCS) {
     });
 }
 
-test("the chord symbols the reference names are voiced", () => {
-  for (const symbol of [
-    "Cm",
-    "C7",
-    "C^7",
-    "Cmaj7",
-    "Cm7",
-    "Cm9",
-    "Csus4",
-    "Cadd9",
-    "Co",
-    "Ch7",
-    "C13",
+test("every chord symbol is voiced, with a slash bass or an octave too", () => {
+  const symbols = [
+    ...Object.keys(CHORDS).map((quality) => `C${quality}`),
     "D/F#",
+    "Bbm7/Eb",
     "C3:m7",
-  ]) {
-    const program = evaluate(`chord("${symbol}").voicing()`);
+    "F#2:maj7",
+  ];
+  assert.ok(symbols.length > 30);
+  for (const symbol of symbols) {
+    const program = evaluate(
+      `export default song({ bars: 1 }, { a: chord("${symbol}").voicing() });`,
+    );
     const { score, warnings } = compileProgram(program);
     assert.deepEqual(warnings, [], symbol);
-    assert.ok(score.events.length >= 3, `${symbol} has notes`);
+    assert.ok(score.events.length >= 2, `${symbol} has notes`);
   }
 });
 
@@ -107,30 +104,26 @@ function embedSong(): string {
 }
 
 /** A name a help example uses, and where it is used. */
-type HelpName = { use: "sound" | "ir" | "bank"; name: string };
+type HelpName = { use: "sound" | "bank"; name: string };
 
 /**
- * The names in help text's examples, each in its own context: sound names of `s(…)`,
- * `sound(…)`, impulse responses of `ir(…)`, banks of `bank(…)`, and
- * the value column of the control table (`s | "bd sd" | …`). Any quote counts, escaped
- * or not.
+ * The names in help text's examples, each in its own context: sound names of `sound(…)`,
+ * banks of `bank(…)`, and the value column of the sound-method table
+ * (`sound | "bd sd" | …`). Any quote counts, escaped or not.
  */
 function helpExampleNames(text: string): HelpName[] {
   const found: HelpName[] = [];
   const add = (use: string, value: string) => {
-    const kind =
-      use === "s" || use === "sound" ? "sound" : (use as "ir" | "bank");
-    // Whole mini-notation atoms (`808bd:3*2` names `808bd`), digits included.
+    const kind = use === "bank" ? "bank" : "sound";
+    // Whole notation atoms (`808bd:3*2` names `808bd`), digits included.
     for (const word of value.split(/[\s[\]<>{}(),|.~]+/)) {
       const atom = word.split(/[:*/!@?%^]/)[0]!;
       if (atom) found.push({ use: kind, name: atom });
     }
   };
-  for (const m of text.matchAll(
-    /\b(s|sound|ir|bank)\s*\(\s*\\?["'`]([^"'`\\$]*)/g,
-  ))
+  for (const m of text.matchAll(/\b(sound|bank)\s*\(\s*\\?["'`]([^"'`\\$]*)/g))
     add(m[1]!, m[2]!);
-  for (const m of text.matchAll(/^(s|sound|ir|bank) \| (.*?) \|/gm))
+  for (const m of text.matchAll(/^(sound|bank) \| (.*?) \|/gm))
     for (const value of m[2]!.matchAll(/"([^"]*)"/g)) add(m[1]!, value[1]!);
   return found;
 }
@@ -160,13 +153,15 @@ function helpSnippets(): { name: string; code: string }[] {
       const plain = m[1]!
         .replace(/<[^>]+>/g, "")
         .replace(/&\w+;/g, (e) => entities[e] ?? e);
-      // A chain of controls is shown without its pattern; one-line examples stand alone.
+      // A chain of sound methods is shown without its part; one-line examples are a
+      // track each.
       const lines = plain.split("\n").map((l) => l.replace(/\s*\/\/.*$/, ""));
-      const code = plain.startsWith(".")
-        ? `$: note("c3 e3")${plain}`
-        : /^(\w+:|\$:|_\w+:|d\d|setcpm|song)/m.test(plain)
-          ? plain
-          : lines.map((l) => `$: ${l}`).join("\n");
+      const tracks = plain.startsWith(".")
+        ? `a: note("c3 e3")${lines.join("")}`
+        : lines.map((l, n) => `t${n}: ${l}`).join(", ");
+      const code = /\bsong\(/.test(plain)
+        ? plain
+        : `export default song({}, { ${tracks} });`;
       return { name: `help snippet ${i + 1}`, code };
     },
   );
@@ -204,7 +199,7 @@ test("the help tables' examples name no sound or bank of an opt-in pack", () => 
     names.push(...helpExampleNames(text));
     assert.deepEqual(optInExampleNames(text), [], file);
   }
-  for (const use of ["sound", "ir", "bank"])
+  for (const use of ["sound", "bank"])
     assert.ok(
       names.some((n) => n.use === use),
       `the ${use} examples are found`,
@@ -217,19 +212,17 @@ test("the editor's quick reference names no sound or bank of an opt-in pack", ()
   const spans = [...text.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) =>
     m[1]!.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"'),
   );
-  assert.ok(spans.length >= 20, "the inline examples are found");
+  assert.ok(spans.length >= 12, "the inline examples are found");
   for (const span of spans) assert.deepEqual(optInExampleNames(span), [], span);
 });
 
 test("the help-example check catches each form of an opt-in name", () => {
   for (const [row, expected] of [
-    [`  example: "s('arpy')",`, "sound arpy"],
-    [`  example: 'room(0.5).ir("arpy")',`, "ir arpy"],
-    [`  example: 's("bd").bank("tr909")',`, "bank tr909"],
-    [`s | "arpy" | The sound.`, "sound arpy"],
-    [`  example: 's("808")',`, "sound 808"],
-    [`  example: 's("<bd 808bd:3*2>")',`, "sound 808bd"],
-    [`  example: 'ir("808bd")',`, "ir 808bd"],
+    [`  example: "sound('arpy')",`, "sound arpy"],
+    [`  example: 'sound("bd").bank("tr909")',`, "bank tr909"],
+    [`sound | "arpy" | The sound.`, "sound arpy"],
+    [`  example: 'sound("808")',`, "sound 808"],
+    [`  example: 'sound("<bd 808bd:3*2>")',`, "sound 808bd"],
   ] as const)
     assert.deepEqual(optInExampleNames(row), [expected], row);
 });

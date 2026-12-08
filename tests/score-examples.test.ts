@@ -1,6 +1,6 @@
 // The example songs through the runner and the Score v2 compiler.
 //
-// Every example is a song in Walzer's pattern language: it must evaluate and
+// Every example is a song in Walzer's language: it must run and
 // compile without warnings into a valid score, loop (or play once) over the length it
 // was written for, play only sounds that ship with Walzer (so it renders offline and in
 // games), and give every named track something to play.
@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { evaluate } from "../src/pattern/evaluate.ts";
+import { evaluate } from "../src/core/run.ts";
 import { compileProgram, validateScore } from "../src/score/index.ts";
 
 /** Length in bars, tempo in bpm, a sane range for the event count, and whether
@@ -37,10 +37,6 @@ const EXPECTED: Record<
   "wolkerl-neon.music.js": { bars: 16, bpm: 140, events: [640, 970] },
 };
 
-/** Methods and builders of Walzer's first language that no longer exist. */
-const REMOVED =
-  /\.(highpass|humanize|sweep|backwards|prob|synth|veltrack|keytrack|filterEnv)\(|\b(weight|rest)\(/;
-
 const files = readdirSync("examples")
   .filter((f) => f.endsWith(".music.js"))
   .sort();
@@ -57,10 +53,8 @@ test("every example is listed", () => {
 
 for (const file of files) {
   test(`example ${file} compiles cleanly`, () => {
-    const { source, program, score, warnings, sources, deferred } =
-      compiled(file);
+    const { program, score, warnings, sources, deferred } = compiled(file);
     const expected = EXPECTED[file]!;
-    assert.doesNotMatch(source, REMOVED);
     assert.deepEqual(program.warnings, []);
     assert.deepEqual(warnings, []);
     assert.deepEqual(validateScore(score), []);

@@ -1,6 +1,17 @@
-// Shared steps for the browser tests. The tests write their own pattern code into the
-// editor instead of relying on the example songs.
+// Shared steps for the browser tests. The tests write their own songs into the editor
+// instead of relying on the example songs.
 import { expect, type Page } from "@playwright/test";
+
+/**
+ * The code of a song from its tracks ('kick: sound("bd*4"), bass: …'), its options (by
+ * default one bar of one second, at 240 bpm) and the lines before it, such as samples().
+ */
+export const songOf = (
+  tracks: string,
+  options = "bpm: 240, bars: 1",
+  head = "",
+) =>
+  `${head}${head ? "\n" : ""}export default song({ ${options} }, { ${tracks} });`;
 
 /** Taps every path to the speakers with an analyser, so tests can measure the output. */
 export async function meterAudio(page: Page) {

@@ -1,8 +1,7 @@
 WALZER — CREDITS AND LICENSES
 
 Walzer's own code, example songs and sounds are MIT licensed. Third-party parts keep
-their own licenses: the z_* synth ported from ZzFX (MIT), Tonal's scale data (MIT), and
-the sounds below.
+their own licenses: the z_* synth ported from ZzFX (MIT) and the sounds below.
 
 SOUNDS
 uzu-drumkit: the drum kit (bd sd hh oh cp rim …). Unlicense.
@@ -216,7 +215,7 @@ SOFTWARE.
 
 
 SOFTWARE
-The engine (Rust, compiled to WebAssembly) and the editor use these 62 libraries.
+The engine (Rust, compiled to WebAssembly) and the editor use these 61 libraries.
 
 ========================================================================
 @codemirror/autocomplete 6.20.4
@@ -508,36 +507,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-
-========================================================================
-@tonaljs/scale-type 4.10.3
-Pattern library (scale data)
-https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3
-Declared license: MIT
-
---- LICENSE-Tonal.txt ---
-The MIT License (MIT)
-
-Copyright (c) 2015 danigb
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 
 ========================================================================

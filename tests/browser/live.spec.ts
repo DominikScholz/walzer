@@ -48,13 +48,13 @@ const stateNumber = async (page: Page) =>
     (await page.locator("#compile-state").textContent())!.match(/\d+/)![0],
   );
 
-// One cycle (bar) per second, so hand-overs happen quickly; a 40-bar loop.
+// One bar per second, so hand-overs happen quickly; a 40-bar loop.
 const base = (lead: string, bpm = 240) =>
-  `song({ bpm: ${bpm}, bars: 40 })
-lead: note("${lead}").s("sine").sustain(0.7).clip(0.9).gain(0.5)
-bass: note("c2 g1").s("bass").intensity(0.9)`;
+  `const bass = note("c2 g1").sound("bass");
+const lead = note("${lead}").sound("sine").sustain(0.7).gate(0.9).gain(0.5);
+export default song({ bpm: ${bpm}, bars: 40 }, { lead, 0.9: { bass } });`;
 
-test("live edits hand over at the next cycle and highlight what sounds", async ({
+test("live edits hand over at the next bar and highlight what sounds", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -65,26 +65,17 @@ test("live edits hand over at the next cycle and highlight what sounds", async (
   await expect(page.locator("#status")).toContainText("Playing");
   await expect.poll(() => peak(page)).toBeGreaterThan(0.001);
 
-  // Highlighting follows the lead's tokens (its sound name is mini-notation too); the
-  // bass layer is muted by intensity.
+  // Highlighting follows the steps of the lead's notes; the bass layer is muted by
+  // intensity.
   await litSince(page);
   await page.waitForTimeout(1500);
-  expect(await litSince(page)).toEqual(["b4", "c4", "e4", "g4", "sine"]);
+  expect(await litSince(page)).toEqual(["b4", "c4", "e4", "g4"]);
   await page.locator("#intensity").fill("100");
   await page.waitForTimeout(1500);
-  expect(await litSince(page)).toEqual([
-    "b4",
-    "bass",
-    "c2",
-    "c4",
-    "e4",
-    "g1",
-    "g4",
-    "sine",
-  ]);
+  expect(await litSince(page)).toEqual(["b4", "c2", "c4", "e4", "g1", "g4"]);
   await page.locator("#intensity").fill("0");
 
-  // A valid edit applies at the next cycle boundary without restarting.
+  // A valid edit applies at the next bar line without restarting.
   await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(2);
   const before = await seconds(page);
   await setCode(page, base("a5 a5 a5 a5"));
@@ -100,7 +91,7 @@ test("live edits hand over at the next cycle and highlight what sounds", async (
   // Bar N starts at N − 1 seconds: the hand-over happened on that boundary, not before.
   expect(await seconds(page)).toBeGreaterThanOrEqual(bar - 1);
   expect(await seconds(page)).toBeGreaterThanOrEqual(before);
-  await expect.poll(() => lit(page)).toEqual(["a5", "sine"]);
+  await expect.poll(() => lit(page)).toEqual(["a5"]);
   await expect.poll(() => peak(page)).toBeGreaterThan(0.001);
 
   // Broken text keeps the last working version playing and highlighted.
@@ -118,7 +109,7 @@ test("live edits hand over at the next cycle and highlight what sounds", async (
   for (const lead of ["d4 d4 d4 d4", "f4 f4 f4 f4", "e5 e5 e5 e5"])
     await setCode(page, base(lead));
   await expect(page.locator("#compile-state")).toHaveText(/live from bar/);
-  await expect.poll(() => lit(page)).toEqual(["e5", "sine"]);
+  await expect.poll(() => lit(page)).toEqual(["e5"]);
 
   // Repeated hand-overs leave no doubled voices or graphs behind.
   const level = async () => {
@@ -152,7 +143,7 @@ test("live edits hand over at the next cycle and highlight what sounds", async (
   expect(errors).toEqual([]);
 });
 
-test("a tempo edit keeps the cycle position", async ({ page }) => {
+test("a tempo edit keeps the bar position", async ({ page }) => {
   await open(page);
   const bar = async () =>
     Number((await page.locator("#bar-beat").textContent())!.split(".")[0]);
@@ -185,7 +176,7 @@ test("a live edit that shortens the loop wraps into the new length", async ({
   await expect
     .poll(() => seconds(page), { timeout: 10000 })
     .toBeGreaterThanOrEqual(5);
-  // Four bars: the hand-over lands on the same cycle modulo the new length.
+  // Four bars: the hand-over lands on the same bar modulo the new length.
   await setCode(page, base("c4 e4 g4 b4").replace("bars: 40", "bars: 4"));
   await expect(page.locator("#compile-state")).toHaveText(/live from bar/, {
     timeout: 5000,
@@ -197,15 +188,14 @@ test("a live edit that shortens the loop wraps into the new length", async ({
   expect(errors).toEqual([]);
 });
 
-test("a lane's gain slider is heard at once, not at the next cycle", async ({
+test("a lane's gain slider is heard at once, not at the next bar", async ({
   page,
 }) => {
   await open(page);
   // One 12-second bar: the code the slider writes would take over only after it.
   await setCode(
     page,
-    `song({ bpm: 20, bars: 1 })
-pad: note("a4").s("sine").sustain(1).gain(0.8)`,
+    `export default song({ bpm: 20, bars: 1 }, { pad: note("a4").sound("sine").sustain(1).gain(0.8) });`,
   );
   await expect(page.locator("#compile-state")).toHaveText(/compiles/);
   await page.locator("#play").click();

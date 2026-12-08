@@ -1,6 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { meterAudio, open, playing, toneWav, write } from "./helpers.ts";
+import {
+  meterAudio,
+  open,
+  playing,
+  toneWav,
+  write,
+  songOf,
+} from "./helpers.ts";
 
 test.beforeEach(({ page }) => meterAudio(page));
 
@@ -43,9 +50,11 @@ test("a samples() map loads its files on demand and plays them", async ({
   await open(page, errors);
   await write(
     page,
-    `samples({ blip: ["https://samples.test/blip.wav", "https://samples.test/blop.wav"] })
-setcps(1)
-$: s("blip blip:1 blip ~")`,
+    songOf(
+      `blips: sound("blip blip:1 blip ~")`,
+      "bpm: 240, bars: 1",
+      `samples({ blip: ["https://samples.test/blip.wav", "https://samples.test/blop.wav"] });`,
+    ),
   );
   await playing(page);
   await expect(page.locator("#status")).toHaveText(/^Playing\./);
@@ -84,10 +93,11 @@ test("playback starts once the first seconds' sounds are in; later ones join whe
   // Two-second bars: "late" first plays in the fourth bar, six seconds in.
   await write(
     page,
-    `samples({ now: "https://samples.test/now.wav", late: "https://samples.test/late.wav" })
-setcps(0.5)
-a: s("now now")
-b: s("<~ ~ ~ late>")`,
+    songOf(
+      `a: sound("now now"), b: sound("<~ ~ ~ late>")`,
+      "bpm: 120, bars: 4",
+      `samples({ now: "https://samples.test/now.wav", late: "https://samples.test/late.wav" });`,
+    ),
   );
   await playing(page);
   await expect(page.locator("#status")).toHaveText(
@@ -112,10 +122,11 @@ test("a sample that fails to load is reported and the rest still plays", async (
   await open(page, errors);
   await write(
     page,
-    `samples({ gone: "https://samples.test/gone.wav", away: "https://unreachable.test/x.wav" })
-setcps(1)
-$: s("gone*4, away*2")
-$: s("bd*4")`,
+    songOf(
+      `lost: sound("gone*4, away*2"), kick: sound("bd*4")`,
+      "bpm: 240, bars: 1",
+      `samples({ gone: "https://samples.test/gone.wav", away: "https://unreachable.test/x.wav" });`,
+    ),
   );
   await playing(page);
   await expect(page.locator("#status")).toContainText(
@@ -140,9 +151,11 @@ test("samples('github:…') reads the repository's sample map", async ({
   await open(page, errors);
   await write(
     page,
-    `samples('github:someone/kit')
-setcps(1)
-$: s("zap:1*4")`,
+    songOf(
+      `zaps: sound("zap:1*4")`,
+      "bpm: 240, bars: 1",
+      `samples('github:someone/kit');`,
+    ),
   );
   await playing(page);
   expect(requests).toEqual([
@@ -174,7 +187,11 @@ test("pack file lists stay unloaded until code needs them; an opted-in Dirt-Samp
   expect(lists).toEqual([]);
   await write(
     page,
-    `samples('github:tidalcycles/dirt-samples')\nsetcps(1)\n$: s("jvbass*4")`,
+    songOf(
+      `bass: sound("jvbass*4")`,
+      "bpm: 240, bars: 1",
+      `samples('github:tidalcycles/dirt-samples');`,
+    ),
   );
   await playing(page);
   expect(requests).toEqual([url]);

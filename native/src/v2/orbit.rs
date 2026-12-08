@@ -12,9 +12,9 @@ pub const DELAY_GLIDE: f32 = 0.05;
 /// Seconds over which a reverb change crossfades.
 pub const REVERB_FADE: f32 = 0.1;
 
-/// Frames the recirculated signal waits in addition to the delay time: Web Audio runs a
-/// feedback cycle one 128-frame block late, so in the reference every echo after the first comes
-/// that much later (measured); Walzer repeats the same way so pasted delays line up.
+/// Frames the recirculated signal waits in addition to the delay time: a Web Audio graph
+/// runs a feedback cycle one 128-frame block late, so there every echo after the first comes
+/// that much later. The engine repeats the same way, so a delay sounds the same natively.
 const FEEDBACK_LATENCY: usize = 128;
 
 /// Stereo feedback delay whose time glides to new values (like a tape delay).
@@ -430,7 +430,7 @@ mod tests {
             out.push(d.tick(if i == 0 { [1.0, 1.0] } else { [0.0; 2] })[0]);
         }
         // The first echo comes after the delay time, each later one a 128-frame block
-        // later as well (Web Audio's feedback latency, as in the reference).
+        // later as well (the feedback latency of a Web Audio graph).
         assert!((out[100] - 1.0).abs() < 1e-6);
         assert!(out[200].abs() < 1e-6);
         assert!((out[328] - 0.5).abs() < 1e-6);

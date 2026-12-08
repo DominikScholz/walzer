@@ -1,10 +1,10 @@
 // The score compiler (src/score/compile.ts) and sample registry (src/score/samples.ts):
-// loop length, seconds and gates, orbits and their changes, ducking, pitch, sample
+// song length, seconds and gates, buses and their changes, ducking, pitch, sample
 // resolution, default omission and limits. Every score is checked with validateScore.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate } from "../src/pattern/evaluate.ts";
+import { evaluate } from "../src/core/run.ts";
 import {
   CompileError,
   compileProgram,
@@ -21,57 +21,61 @@ function compile(code: string): CompileResult {
   assert.deepEqual(validateScore(result.score), [], "invalid score");
   return result;
 }
-const events = (code: string) => compile(code).score.events;
+/** A song of one bar at 120 bpm (two seconds) with the given tracks. */
+const song = (tracks: string, options = "bars: 1", head = "") =>
+  `${head}export default song({ ${options} }, { ${tracks} });`;
+/** One track `a`. */
+const one = (part: string, options?: string, head?: string) =>
+  compile(song(`a: ${part}`, options, head));
+const events = (part: string, options?: string, head?: string) =>
+  one(part, options, head).score.events;
 const sample = (e: EventV2) => ("sample" in e.src ? e.src.sample : undefined);
 const close = (a: number, b: number, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, `${a} ≠ ${b}`);
 
-// ---- loop length -------------------------------------------------------------------------
+// ---- song length --------------------------------------------------------------------------
 
-test("loop length: the period of the tracks", () => {
-  assert.equal(compile(`s("bd sd")`).score.cycles, 1);
-  assert.equal(compile(`s("<bd sd hh>")`).score.cycles, 3);
-  assert.equal(compile(`s("bd sd").slow(4)`).score.cycles, 4);
-  assert.equal(compile(`$: s("<bd sd>")\n$: note("<c e g>")`).score.cycles, 6);
-  assert.equal(compile(`s("bd").every(4, fast(2))`).score.cycles, 4);
-  assert.equal(
-    compile(`arrange([3, s("bd*2")], [2, s("hh*4")])`).score.cycles,
-    5,
-  );
-  // A continuous signal sampled at onsets repeats with its own period.
-  assert.equal(
-    compile(`s("hh*8").lpf(sine.range(200, 900).slow(4))`).score.cycles,
-    4,
-  );
+test("song length: the bars of song(), eight by default", () => {
+  assert.equal(one(`sound("bd sd")`, "").score.cycles, 8);
+  assert.equal(one(`sound("bd sd")`, "bars: 3").score.cycles, 3);
+  assert.equal(one(`sound("<bd sd hh>")`, "bars: 3").score.events.length, 3);
+  // Nothing about a part changes the length: a slow part is cut, a short one repeats.
+  assert.equal(one(`sound("bd sd").slow(4)`, "bars: 2").score.events.length, 1);
+  assert.equal(one(`sound("bd")`, "bars: 5").score.events.length, 5);
+  const program = evaluate(song(`a: sound("bd")`, "bars: 3"));
+  assert.equal(compileProgram(program, { bars: 2 }).score.cycles, 2);
 });
 
-test("loop length: randomness repeats with the loop", () => {
-  assert.equal(
-    compile(`s("hh*8?").sometimes(x => x.speed(2))`).score.cycles,
-    1,
+test("song settings: title, seed, polyphony and master reach the score", () => {
+  const { score } = one(
+    `sound("bd")`,
+    `title: "Small hours", seed: 7, polyphony: 12, master: { gain: 0.8, limiter: "hard" }`,
   );
-  assert.equal(compile(`s("<bd sd>").degradeBy(.5)`).score.cycles, 2);
-  assert.equal(compile(`n(irand(8).segment(4)).s("hh")`).score.cycles, 1);
+  assert.equal(score.title, "Small hours");
+  assert.equal(score.seed, 7);
+  assert.equal(score.maxPolyphony, 12);
+  assert.deepEqual(score.master, {
+    gain: 0.8,
+    dc: 5,
+    limiter: "hard",
+    ceiling: 0,
+  });
+  const plain = one(`sound("bd")`).score;
+  assert.equal(plain.title, undefined);
+  assert.equal(plain.seed, 1);
+  assert.deepEqual(plain.master, {
+    gain: 1,
+    dc: 5,
+    limiter: "soft",
+    ceiling: 0,
+  });
 });
 
-test("loop length: song bars win; no period means the 64-cycle cap with a warning", () => {
-  const program = evaluate(`song({ bars: 3 }, { a: s("<bd sd>") })`);
-  assert.equal(compileProgram(program).score.cycles, 3);
-  const long = compile(`s("bd").slow(100)`);
-  assert.equal(long.score.cycles, 64);
-  assert.match(long.warnings.join(), /does not repeat within 64 cycles/);
-  const lcm = compile(
-    `$: s("<a b c d e f g>")\n$: s("<a b c d e f g h i j k>")`,
+test(".during() keeps a track to its bars", () => {
+  const r = compile(
+    song(`a: sound("bd"), b: sound("hh").during("4-6")`, "bars: 8"),
   );
-  assert.equal(lcm.score.cycles, 64);
-  assert.match(lcm.warnings.join(), /line up after 77 cycles/);
-  // A period between half the cap and the cap is confirmed and kept.
-  assert.equal(compile(`s("bd").slow(40)`).score.cycles, 40);
-});
-
-test("loop length: .during() windows extend the loop to hold them", () => {
-  const r = compile(`$: s("bd")\n$: s("hh").during("4-6")`);
-  assert.equal(r.score.cycles, 6);
+  assert.equal(r.score.cycles, 8);
   assert.deepEqual(
     r.score.events.filter((e) => e.track === 1).map((e) => e.t),
     [8, 10],
@@ -81,7 +85,7 @@ test("loop length: .during() windows extend the loop to hold them", () => {
 // ---- time -------------------------------------------------------------------------------
 
 test("onsets and gates are in seconds", () => {
-  const ev = events(`setcps(0.5)\nnote("c [e g]").s("sine")`);
+  const ev = events(`note("c [e g]").sound("sine")`);
   assert.deepEqual(
     ev.map((e) => [e.t, e.d]),
     [
@@ -90,63 +94,82 @@ test("onsets and gates are in seconds", () => {
       [1.5, 0.5],
     ],
   );
-  const score = compile(`setcps(2)\ns("bd*4")`).score;
+  const score = one(`sound("bd*4")`, "bpm: 480, bars: 1").score;
   assert.equal(score.seconds, 0.5);
   assert.equal(score.cps, 2);
+  assert.deepEqual(
+    score.events.map((e) => e.t),
+    [0, 0.125, 0.25, 0.375],
+  );
 });
 
-test("clip multiplies the gate, duration replaces the length (in cycles)", () => {
-  const [a] = events(`note("c d").s("sine").clip(.5)`);
+test("gate multiplies the length of a note", () => {
+  const [a] = events(`note("c d").sound("sine").gate(.5)`);
   assert.equal(a!.d, 0.5);
-  const [b] = events(`note("c d").s("sine").duration(.25)`);
-  assert.equal(b!.d, 0.5);
-  const [c] = events(`note("c d").s("sine").duration(.25).clip(2)`);
-  assert.equal(c!.d, 1);
+  const [b] = events(`note("c d").sound("sine").gate(2)`);
+  assert.equal(b!.d, 2);
+  const [c, d] = events(`note("c d").sound("sine").gate("<.25 1> 1")`);
+  assert.equal(c!.d, 0.25);
+  assert.equal(d!.d, 1);
 });
 
 test("nudge shifts the onset in seconds, wrapping at the loop", () => {
-  const ev = events(`s("bd sd").nudge("0.1 -1.2")`);
+  const ev = events(`sound("bd sd").nudge("0.1 -1.2")`);
   close(ev[0]!.t, 0.1);
-  close(ev[1]!.t, 1.8 - 0); // 1 - 1.2 wraps to 1.8
+  close(ev[1]!.t, 1.8); // 1 - 1.2 wraps to 1.8
+  // A song that plays once has no wrap: the note stays at its start or is dropped.
+  const once = events(
+    `sound("bd sd").nudge("-0.5 1.5")`,
+    "bars: 1, loop: false",
+  );
+  assert.deepEqual(
+    once.map((e) => e.t),
+    [0],
+  );
 });
 
 // ---- pitch ------------------------------------------------------------------------------
 
-test("note names use JavaScript-notation octaves; numbers are MIDI; freq becomes a note", () => {
-  const ev = events(`note("c4 a4 c eb2 61.5").s("sine")`);
+test("note names count octaves from c4 = 60; numbers are MIDI; degrees follow the scale", () => {
+  const ev = events(`note("c4 a4 c eb2 61.5").sound("sine")`);
   assert.deepEqual(
     ev.map((e) => e.note),
     [60, 69, 48, 39, 61.5],
   );
-  const [f] = events(`freq(440).s("sawtooth")`);
-  assert.equal(f!.note, 69);
-  const [g] = events(`n("0 2").scale("C4:major").s("triangle")`);
-  assert.equal(g!.note, 60);
+  const degrees = events(
+    `degree("0 2 -1").scale("C4:major").sound("triangle")`,
+  );
+  assert.deepEqual(
+    degrees.map((e) => e.note),
+    [60, 64, 59],
+  );
+  const [freq] = events(`sound("sawtooth").set({ freq: 440 })`);
+  assert.equal(freq!.note, 69);
 });
 
-test("synths without a note play C2; bare n on a synth is ignored", () => {
-  const ev = events(`s("sawtooth").n("<0 12>")`);
-  assert.equal(ev[0]!.note, 36);
-  const [t] = events(`n("3")`);
-  assert.deepEqual(t!.src, { wave: "triangle" });
-  assert.equal(t!.note, 36);
+test("a synth without a note plays C2; a part without a sound is a triangle", () => {
+  const [saw] = events(`sound("sawtooth")`);
+  assert.equal(saw!.note, 36);
+  const [plain] = events(`note("e3")`);
+  assert.deepEqual(plain!.src, { wave: "triangle" });
+  assert.equal(plain!.note, 52);
 });
 
 test("samples play at their recorded pitch, or against root C2 with a note", () => {
-  const [plain] = events(`s("bd")`);
+  const [plain] = events(`sound("bd")`);
   assert.equal(plain!.note, undefined);
   assert.deepEqual(plain!.src, { sample: "uzu/bd/0" });
-  const [pitched] = events(`s("bd").note("c3")`);
+  const [pitched] = events(`sound("bd").note("c3")`);
   assert.equal(pitched!.note, 48);
   assert.deepEqual(pitched!.src, { sample: "uzu/bd/0", root: 36 });
 });
 
 // ---- sources ------------------------------------------------------------------------------
 
-test("sample variants wrap, count from the end and round", () => {
-  const ids = events(`s("hh:0 hh:1 hh:7 hh:-1").n(0)`).map(sample);
-  assert.deepEqual(ids, ["uzu/hh/0", "uzu/hh/0", "uzu/hh/0", "uzu/hh/0"]);
-  const variants = events(`s("hh*5").n("1 7 -1 0.5 -2")`).map(sample);
+test("sample variants: name:2 picks one, and the number wraps around the set", () => {
+  const ids = events(`sound("hh:0 hh:1 hh:7 hh")`).map(sample);
+  assert.deepEqual(ids, ["uzu/hh/0", "uzu/hh/1", "uzu/hh/2", "uzu/hh/0"]);
+  const variants = events(`sound("hh*5").variant("1 7 -1 0.5 -2")`).map(sample);
   assert.deepEqual(variants, [
     "uzu/hh/1",
     "uzu/hh/2",
@@ -154,13 +177,14 @@ test("sample variants wrap, count from the end and round", () => {
     "uzu/hh/1",
     "uzu/hh/3",
   ]);
+  assert.throws(() => events(`sound("hh:1:2")`), /"name" or "name:2"/);
 });
 
-const MACHINES = "samples('github:geikha/tidal-drum-machines')\n";
-const DIRT = "samples('github:tidalcycles/dirt-samples')\n";
+const MACHINES = "samples('github:geikha/tidal-drum-machines');\n";
+const DIRT = "samples('github:tidalcycles/dirt-samples');\n";
 
 test("banks resolve to the drum machines pack once loaded, with short names; missing sounds drop", () => {
-  const r = compile(`${MACHINES}s("bd sd").bank("RolandTR909")`);
+  const r = one(`sound("bd sd").bank("RolandTR909")`, undefined, MACHINES);
   assert.deepEqual(r.score.events.map(sample), [
     "tdm/RolandTR909_bd/0",
     "tdm/RolandTR909_sd/0",
@@ -172,23 +196,30 @@ test("banks resolve to the drum machines pack once loaded, with short names; mis
   );
   assert.equal(source.license, MACHINES_LICENSE);
   assert.equal(r.needsOptIn, undefined);
-  assert.deepEqual(events(`${MACHINES}s("bd").bank("tr909")`).map(sample), [
-    "tdm/RolandTR909_bd/0",
-  ]);
+  assert.deepEqual(
+    events(`sound("bd").bank("tr909")`, undefined, MACHINES).map(sample),
+    ["tdm/RolandTR909_bd/0"],
+  );
   // The earlier home of the pack works too.
   assert.deepEqual(
     events(
-      `samples('github:ritchse/tidal-drum-machines')\ns("bd").bank("RolandTR909")`,
+      `sound("bd").bank("RolandTR909")`,
+      undefined,
+      `samples('github:ritchse/tidal-drum-machines');\n`,
     ).map(sample),
     ["tdm/RolandTR909_bd/0"],
   );
-  const missing = compile(`${MACHINES}s("bd nosuchsound").bank("RolandTR909")`);
+  const missing = one(
+    `sound("bd nosuchsound").bank("RolandTR909")`,
+    undefined,
+    MACHINES,
+  );
   assert.equal(missing.score.events.length, 1);
   assert.match(missing.warnings.join(), /no sound "RolandTR909_nosuchsound"/);
 });
 
 test("without the opt-in, drum-machine banks and Dirt-Samples names stay unresolved", () => {
-  const banked = compile(`s("bd sd").bank("RolandTR909")`);
+  const banked = one(`sound("bd sd").bank("RolandTR909")`);
   assert.equal(banked.score.events.length, 0, "missing: events dropped");
   assert.deepEqual(banked.needsOptIn, ["machines"]);
   assert.ok(
@@ -197,7 +228,7 @@ test("without the opt-in, drum-machine banks and Dirt-Samples names stay unresol
     ),
     banked.warnings.join("\n"),
   );
-  const dirt = compile(`s("arpy jvbass:2")`);
+  const dirt = one(`sound("arpy jvbass:2")`);
   assert.deepEqual(dirt.needsOptIn, ["dirt"]);
   assert.ok(
     dirt.warnings.includes(
@@ -209,13 +240,13 @@ test("without the opt-in, drum-machine banks and Dirt-Samples names stay unresol
   assert.deepEqual(Object.keys(dirt.sources), []);
   assert.ok(dirt.score.events.every((e) => "wave" in e.src));
   // A full machine name without .bank() is gated the same way.
-  assert.deepEqual(compile(`s("RolandTR909_bd")`).needsOptIn, ["machines"]);
+  assert.deepEqual(one(`sound("RolandTR909_bd")`).needsOptIn, ["machines"]);
   // Names the bundled kit has stay bundled; the opt-in is additive: even with
   // Dirt-Samples loaded, Walzer's own sounds win and the pack only adds what it alone has.
-  const kit = compile(`s("bd sd hh")`);
+  const kit = one(`sound("bd sd hh")`);
   assert.equal(kit.needsOptIn, undefined);
   assert.ok(Object.values(kit.sources).every((s) => s.bundled));
-  const opted = compile(`${DIRT}s("bd sd hh arpy")`);
+  const opted = one(`sound("bd sd hh arpy")`, undefined, DIRT);
   assert.deepEqual(Object.keys(opted.sources).sort(), [
     "dirt/arpy/0",
     "uzu/bd/0",
@@ -223,31 +254,36 @@ test("without the opt-in, drum-machine banks and Dirt-Samples names stay unresol
     "uzu/sd/0",
   ]);
   // Plain typos are unknown, with no opt-in hint.
-  const typo = compile(`s("nosuchsoundatall")`);
+  const typo = one(`sound("nosuchsoundatall")`);
   assert.equal(typo.needsOptIn, undefined);
   assert.match(typo.warnings.join(), /Unknown sound "nosuchsoundatall"/);
   // With Dirt-Samples loaded, a bank is still gated until the machines are loaded too.
-  assert.deepEqual(compile(`${DIRT}s("bd").bank("RolandTR909")`).needsOptIn, [
-    "machines",
-  ]);
+  assert.deepEqual(
+    one(`sound("bd").bank("RolandTR909")`, undefined, DIRT).needsOptIn,
+    ["machines"],
+  );
 });
 
-test("Walzer names, presets and the reference's names map onto bundled sounds", () => {
-  const ids = events(`s("kick snare piano gm_piano")`).map(sample);
+test("Walzer names, presets and General MIDI names map onto bundled sounds", () => {
+  const ids = events(`sound("kick snare piano gm_piano")`).map(sample);
   assert.equal(ids[0], "sp-bd-haus");
   assert.equal(ids[1], "sp-sn-dolf");
   assert.match(ids[2]!, /^grand-/);
   assert.match(ids[3]!, /^font-/);
-  const [bass] = events(`note("c2").s("bass").lpf(400)`);
+  const [bass] = events(`note("c2").sound("bass").lpf(400)`);
   assert.deepEqual(bass!.src, { wave: "sawtooth" });
   assert.equal(bass!.p!.cutoff, 400);
   assert.equal(bass!.p!.decay, 0.22);
-  const [keys] = events(`note("c4").s("keys")`);
+  const [keys] = events(`note("c4").sound("keys")`);
   assert.equal(keys!.p!.fmi, 1.2);
 });
 
 test("on-demand sources: FluidR3 soundfonts, VCSL, Dirt-Samples", () => {
-  const r = compile(`${DIRT}s("gm_flute glockenspiel jvbass:2").note("c5")`);
+  const r = one(
+    `sound("gm_flute glockenspiel jvbass:2").note("c5")`,
+    undefined,
+    DIRT,
+  );
   const [flute, glock, jv] = r.score.events;
   assert.match(sample(flute!)!, /^gm\/flute\/0\/\d+$/);
   assert.equal("sample" in flute!.src && flute!.src.gated, true);
@@ -262,22 +298,30 @@ test("on-demand sources: FluidR3 soundfonts, VCSL, Dirt-Samples", () => {
   assert.equal(r.sources["dirt/jvbass/2"]!.license, DIRT_LICENSE);
   // Assets loaded at runtime carry no PCM metadata; bundled ones do.
   assert.equal(r.score.assets![sample(jv!)!]!.frames, undefined);
-  assert.ok(compile(`s("bd")`).score.assets!["uzu/bd/0"]!.frames! > 0);
+  assert.ok(one(`sound("bd")`).score.assets!["uzu/bd/0"]!.frames! > 0);
 });
 
-test("the program's own sample maps come first; unknown packs resolve at runtime", () => {
-  const own = compile(
-    `samples({ bd: ['a.wav', 'b.wav'] }, 'https://x.org/')\ns("bd:1")`,
+test("the song's own sample maps come first; unknown packs resolve at runtime", () => {
+  const own = one(
+    `sound("bd:1")`,
+    undefined,
+    `samples({ bd: ['a.wav', 'b.wav'] }, 'https://x.org/');\n`,
   );
   assert.equal(sample(own.score.events[0]!), "smp0/bd/1");
   assert.equal(own.sources["smp0/bd/1"]!.url, "https://x.org/b.wav");
-  const pitched = compile(
-    `samples({ keys: { c3: 'c.wav', g3: 'g.wav' } })\nnote("f3").s("keys")`,
+  const pitched = one(
+    `note("f3").sound("keys")`,
+    undefined,
+    `samples({ keys: { c3: 'c.wav', g3: 'g.wav' } });\n`,
   );
   const [k] = pitched.score.events;
   assert.equal(pitched.sources[sample(k!)!]!.url, "g.wav");
   assert.ok("sample" in k!.src && k!.src.root === 55);
-  const ext = compile(`samples('github:someone/kit')\ns("thing:3 bd")`);
+  const ext = one(
+    `sound("thing:3 bd")`,
+    undefined,
+    `samples('github:someone/kit');\n`,
+  );
   const [thing, bd] = ext.score.events;
   assert.equal(sample(thing!), "ext/thing/3");
   assert.deepEqual(ext.sources["ext/thing/3"]!.manifests, [
@@ -285,27 +329,25 @@ test("the program's own sample maps come first; unknown packs resolve at runtime
   ]);
   assert.equal(sample(bd!), "uzu/bd/0");
   // An opt-in pack loaded with samples() only adds names: the bundled kit keeps bd.
-  const dirt = compile(
-    `samples('github:tidalcycles/dirt-samples')\ns("bd arpy")`,
-  );
+  const dirt = one(`sound("bd arpy")`, undefined, DIRT);
   assert.deepEqual(dirt.score.events.map(sample), ["uzu/bd/0", "dirt/arpy/0"]);
 });
 
 test("unknown sounds warn and play a sine at the note", () => {
-  const r = compile(`note("e4").s("nosuchthing")`);
+  const r = one(`note("e4").sound("nosuchthing")`);
   assert.deepEqual(r.score.events[0]!.src, { wave: "sine" });
   assert.equal(r.score.events[0]!.note, 64);
   assert.match(r.warnings.join(), /Unknown sound "nosuchthing"/);
 });
 
-test("gating: samples ring unless clip, loop or release is set", () => {
-  const [ring, clipped, released] = events(
-    `stack(s("oh"), s("oh").clip(.5), s("oh").release(.2))`,
+test("gating: samples ring unless gate, loop or release is set", () => {
+  const [ring, gated, released] = events(
+    `stack(sound("oh"), sound("oh").gate(.5), sound("oh").release(.2))`,
   );
   assert.deepEqual(ring!.src, { sample: "uzu/oh/0" });
-  assert.equal("sample" in clipped!.src && clipped!.src.gated, true);
+  assert.equal("sample" in gated!.src && gated!.src.gated, true);
   assert.equal("sample" in released!.src && released!.src.gated, true);
-  const [looped] = events(`s("oh").loop(1).loopBegin(.25).loopEnd(.5)`);
+  const [looped] = events(`sound("oh").loop(1).loopBegin(.25).loopEnd(.5)`);
   assert.ok(
     "sample" in looped!.src &&
       looped!.src.gated &&
@@ -314,43 +356,80 @@ test("gating: samples ring unless clip, loop or release is set", () => {
   assert.equal(looped!.p?.loop, undefined);
 });
 
-test("unit('c') speeds need the sample length: known when bundled, else deferred", () => {
-  const bundled = compile(`s("oh").speed(1).unit("c")`);
+test('speeds in bars (unit: "c") need the sample length: known when bundled, else deferred', () => {
+  const bundled = one(`sound("oh").speed(1).set({ unit: "c" })`);
   const [e] = bundled.score.events;
   close(
     e!.p!.speed as number,
     bundled.score.assets!["uzu/oh/0"]!.frames! / 44100,
   );
-  const remote = compile(`${DIRT}s("breaks165").loopAt(2)`);
+  const remote = one(
+    `sound("breaks165").speed(.25).set({ unit: "c" })`,
+    undefined,
+    DIRT,
+  );
   assert.equal(remote.deferred.length, remote.score.events.length);
   assert.equal(remote.deferred[0]!.asset, "dirt/breaks165/0");
   assert.equal(remote.deferred[0]!.speed, 0.25);
 });
 
-// ---- controls -------------------------------------------------------------------------------
+// ---- settings -------------------------------------------------------------------------------
 
 test("defaults are left out of p; other values are written", () => {
-  const [a, b] = events(`s("bd*2").gain("0.8 1").pan(".5")`);
+  const [a, b] = events(`sound("bd*2").gain("0.8 1").pan(.5)`);
   assert.equal(a!.p, undefined);
   assert.deepEqual(b!.p, { gain: 1 });
 });
 
-test("one envelope control fills in the rest by the reference's rules", () => {
-  const [d] = events(`note("c").s("sine").decay(.2)`);
+test("a method's arguments fill its parameters in order", () => {
+  const [e] = events(
+    `note("c").sound("sawtooth").adsr(.01, .2, .5, .3).lpf(800, 4).fm(2, 3).vib(5, .2)`,
+  );
+  assert.deepEqual(e!.p, {
+    attack: 0.01,
+    decay: 0.2,
+    sustain: 0.5,
+    release: 0.3,
+    cutoff: 800,
+    resonance: 4,
+    fmi: 2,
+    fmh: 3,
+    vib: 5,
+    vibmod: 0.2,
+  });
+  const [d] = events(`sound("bd").distort(3, .5, "hard").transient([.5, -.4])`);
+  assert.deepEqual(d!.p, {
+    distort: 3,
+    distortvol: 0.5,
+    distorttype: "hard",
+    transient: [0.5, -0.4],
+  });
+  assert.throws(
+    () => events(`sound("bd").gain(1, 2)`),
+    /gain\(\) takes one value/,
+  );
+  assert.throws(
+    () => events(`sound("bd").lpf(1, 2, 3, 4)`),
+    /lpf\(\) takes at most 3 values: cutoff, resonance, lpenv/,
+  );
+});
+
+test("one envelope setting fills in the rest", () => {
+  const [d] = events(`note("c").sound("sine").decay(.2)`);
   assert.deepEqual(d!.p, {
     decay: 0.2,
     attack: 0.001,
     sustain: 0,
     release: 0.01,
   });
-  const [a] = events(`note("c").s("sine").attack(.1)`);
+  const [a] = events(`note("c").sound("sine").attack(.1)`);
   assert.deepEqual(a!.p, {
     attack: 0.1,
     decay: 0.001,
     sustain: 1,
     release: 0.01,
   });
-  const [lp] = events(`note("c").s("sine").lpf(300).lpenv(2)`);
+  const [lp] = events(`note("c").sound("sine").lpf(300, undefined, 2)`);
   assert.deepEqual(lp!.p, {
     cutoff: 300,
     lpenv: 2,
@@ -359,36 +438,54 @@ test("one envelope control fills in the rest by the reference's rules", () => {
     lpsustain: 0,
     lprelease: 0.01,
   });
-  const [pe] = events(`note("c").s("sine").penv(12)`);
+  const [pe] = events(`note("c").sound("sine").penv(12)`);
   assert.equal(pe!.p!.pattack, 0.2);
   assert.equal(pe!.p!.panchor, 1);
 });
 
-test("composites use the first value; unknown and ignored controls warn once", () => {
-  const r = compile(`s("bd*2").crush("4:.5").rate(2).color("red")`);
-  assert.equal(r.score.events[0]!.p!.crush, 4);
-  assert.equal(r.warnings.filter((w) => w.includes("crush")).length, 1);
-  assert.match(r.warnings.join(), /"rate" has no effect/);
-  assert.ok(!r.warnings.join().includes("color"));
+test("set() reaches every score parameter; unknown ones warn once", () => {
+  const r = one(`sound("bd*2").set({ squiz: 2, vowel: "a", rate: 2 })`);
+  assert.deepEqual(r.score.events[0]!.p, { squiz: 2, vowel: "a" });
+  assert.deepEqual(
+    r.warnings.filter((w) => w.includes("rate")),
+    ['"rate" is not a parameter of the score; it is ignored.'],
+  );
+  const listed = one(`sound("bd").gain([.5, .6])`);
+  assert.equal(listed.score.events[0]!.p!.gain, 0.5);
+  assert.match(listed.warnings.join(), /"gain" takes one value, not a list/);
 });
 
-test("sync rates convert to hertz; delaysync to seconds", () => {
-  const r = compile(
-    `setcps(2)\nnote("c").s("sine").tremolosync(4).delay(.5).delaysync(.25)`,
+test("settings follow notation and signals, read where each note starts", () => {
+  const cut = events(`sound("hh*4").lpf("<300 600> 900")`, "bars: 2").map(
+    (e) => e.p!.cutoff,
   );
+  assert.deepEqual(cut, [300, 300, 900, 900, 600, 600, 900, 900]);
+  const swept = events(`sound("hh*4").pan(saw)`).map((e) => e.p?.pan ?? 0.5);
+  assert.deepEqual(swept, [0, 0.25, 0.5, 0.75]);
+  // Settings count song bars, whatever .fast() does to the notes.
+  const fast = events(`sound("hh*2").fast(2).gain("<.2 .4>")`, "bars: 2").map(
+    (e) => e.p!.gain,
+  );
+  assert.deepEqual(fast, [0.2, 0.2, 0.2, 0.2, 0.4, 0.4, 0.4, 0.4]);
+});
+
+test("sync rates are rounds per bar, in hertz; delaysync is bars, in seconds", () => {
+  const r = one(
+    `note("c").sound("sine").tremolosync(4).lpsync(2).delay(.5).delaysync(.25)`,
+    "bpm: 480, bars: 1",
+  );
+  // A bar lasts half a second: four rounds a bar are 8 Hz.
   assert.equal(r.score.events[0]!.p!.tremolo, 8);
+  assert.equal(r.score.events[0]!.p!.lprate, 4);
   assert.equal(r.score.orbits[0]!.delaytime, 0.125);
 });
 
-test("setGainCurve is applied to every gain", () => {
-  const [e] = events(`setGainCurve(x => x * x)\ns("bd").gain(.5)`);
-  assert.equal(e!.p!.gain, 0.25);
-});
+// ---- buses ------------------------------------------------------------------------------------
 
-// ---- orbits -----------------------------------------------------------------------------------
-
-test("orbits are dense and keep their label", () => {
-  const r = compile(`$: s("bd").orbit(3)\n$: s("hh")\n$: s("sd").orbit(7)`);
+test("buses are dense and keep their number", () => {
+  const r = compile(
+    song(`a: sound("bd").bus(3), b: sound("hh"), c: sound("sd").bus(7)`),
+  );
   assert.deepEqual(
     r.score.orbits.map((o) => o.label),
     [1, 3, 7],
@@ -399,24 +496,40 @@ test("orbits are dense and keep their label", () => {
   assert.deepEqual(byTrack, { 0: 1, 1: 0, 2: 2 });
 });
 
-test("bus settings change only with events that send to the effect", () => {
-  const r = compile(`s("a b c d").s("bd")
-  .room("0.5 0 0.5 0.5").roomsize("2 9 4 4")`);
+test("bus settings change only with notes that send to the effect", () => {
+  const r = one(`sound("bd*4").room("0.5 0 0.5 0.5", "2 9 4 4")`);
   const [orbit] = r.score.orbits;
   // Looping: the state at t = 0 is the state at the end of the loop.
   assert.equal(orbit!.roomsize, 4);
-  // The event without a send (roomsize 9) changes nothing.
+  // The note without a send (room size 9) changes nothing.
   assert.deepEqual(orbit!.changes, [
     { t: 0, roomsize: 2 },
     { t: 1, roomsize: 4 },
   ]);
 });
 
-test("one-shot scores start with the first value set", () => {
-  const program = evaluate(
-    `song({ loop: false, tail: 1 }, { x: s("bd*2").delay(.5).delaytime("0.3 0.6") })`,
+test("a bus change of a note nudged to the loop's end stays inside the loop", () => {
+  // The note lands a millionth of a second before the end; so does its bus change.
+  const { score } = one(
+    `note("c4*2").delay(.3, "0.2 0.3").nudge("0 0.9999998")`,
+    "bpm: 120, bars: 1",
   );
-  const { score } = compileProgram(program);
+  const changes = score.orbits[0]!.changes ?? [];
+  assert.ok(changes.length > 0);
+  for (const change of changes)
+    assert.ok(change.t < score.seconds, `${change.t}`);
+  for (const event of score.events) assert.ok(event.t < score.seconds);
+  // The validator holds bus changes to the same bound as the engine.
+  const bad = structuredClone(score);
+  bad.orbits[0]!.changes![0]!.t = bad.seconds;
+  assert.ok(validateScore(bad).some((e) => /changes\[0\]\.t/.test(e)));
+});
+
+test("songs that play once start with the first value set", () => {
+  const { score } = one(
+    `sound("bd*2").delay(.5, "0.3 0.6")`,
+    "bars: 1, loop: false, tail: 1",
+  );
   assert.equal(score.loop, false);
   assert.equal(score.tail, 1);
   assert.equal(score.orbits[0]!.delaytime, 0.3);
@@ -424,29 +537,50 @@ test("one-shot scores start with the first value set", () => {
 });
 
 test("delay feedback is capped at 0.98", () => {
-  const r = compile(`s("bd").delay(.5).delayfeedback(1.5)`);
+  const r = one(`sound("bd").delay(.5, .25, 1.5)`);
   assert.equal(r.score.orbits[0]!.delayfeedback, 0.98);
 });
 
 test("too many distinct reverbs are rejected", () => {
   assert.throws(
-    () => compile(`s("bd*20").room(.5).roomsize(run(20).add(1).mul(.4))`),
+    () => one(`sound("bd*20").room(.5, saw.range(.4, 8))`),
     CompileError,
+  );
+});
+
+test("each changes every track", () => {
+  const r = compile(
+    song(
+      `a: sound("bd").room(.2), b: sound("hh").room(.4)`,
+      "bars: 1, each: (track) => track.roomsize(5)",
+    ),
+  );
+  assert.equal(r.score.orbits[0]!.roomsize, 5);
+  assert.throws(
+    () => compile(song(`a: sound("bd")`, "each: 3")),
+    /each must be a function/,
+  );
+  assert.throws(
+    () => compile(song(`a: sound("bd")`, "each: () => 3")),
+    /must return the track/,
   );
 });
 
 // ---- ducking --------------------------------------------------------------------------------
 
-test("Walzer .duck(): the ducked track gets its own orbit; kicks trigger it", () => {
-  const r = compile(`kick: s("bd*2")
-bass: note("c2*4").s("sawtooth").duck(0.3, 0.2)
-hats: s("hh*4")`);
+test(".duck(): the ducked track gets its own bus; kicks trigger it", () => {
+  const r = compile(
+    song(`kick: sound("bd*2"),
+  bass: note("c2*4").sound("sawtooth").duck(0.3, 0.2),
+  hats: sound("hh*4")`),
+  );
   const { score } = r;
   assert.deepEqual(
     score.orbits.map((o) => o.label),
     [1, "1:bass"],
   );
   const kicks = score.events.filter((e) => e.track === 0);
+  assert.equal(kicks.length, 2);
   for (const k of kicks)
     assert.deepEqual(k.p, {
       duckorbit: [1],
@@ -462,9 +596,35 @@ hats: s("hh*4")`);
     assert.equal(h.p, undefined);
 });
 
-test("duckorbit targets are mapped to dense orbits", () => {
+test(".duck() by another track: its notes trigger, the kick does not", () => {
+  const { score } = compile(
+    song(`kick: sound("bd*2"),
+  snare: sound("~ sd"),
+  pad: note("c3").sound("sawtooth").duck(0.5, 0.3, "snare")`),
+  );
+  const triggers = score.events.filter((e) => e.p?.duckorbit);
+  assert.deepEqual(
+    triggers.map((e) => score.tracks[e.track]!.name),
+    ["snare"],
+  );
+  assert.deepEqual(triggers[0]!.p!.duckdepth, [0.5]);
+  assert.throws(() => events(`sound("bd").duck(2)`), /between 0 and 0.9/);
+});
+
+test(".duck() by a track the song does not have warns", () => {
   const r = compile(
-    `$: s("bd*2").duckorbit(2).duckdepth(.5)\n$: note("c2").s("sine").orbit(2)`,
+    song(`kick: sound("bd*4"), bass: note("c2*4").duck(.5, .2, "kik")`),
+  );
+  assert.deepEqual(r.warnings, [
+    '.duck() of "bass" names the track "kik", which the song does not have; nothing ducks it.',
+  ]);
+});
+
+test("duckorbit targets are mapped to dense buses", () => {
+  const r = compile(
+    song(
+      `a: sound("bd*2").set({ duckorbit: 2, duckdepth: .5 }), b: note("c2").sound("sine").bus(2)`,
+    ),
   );
   const [k] = r.score.events.filter((e) => e.track === 0);
   assert.deepEqual(k!.p, {
@@ -477,62 +637,116 @@ test("duckorbit targets are mapped to dense orbits", () => {
 
 // ---- tracks, limits ----------------------------------------------------------------
 
-test("intensity: song() groups and .intensity() become track thresholds", () => {
-  const r = compileProgram(
-    evaluate(
-      `song({ bars: 2 }, { a: s("bd"), b: s("hh").intensity(.4), 0.7: { c: s("sd") } })`,
+test("intensity groups of song() become track thresholds, lowest first", () => {
+  const r = compile(
+    song(
+      `0.7: { c: sound("sd") }, a: sound("bd"), 1: { d: sound("oh") }, 0.4: { b: sound("hh"), b2: sound("cp") }`,
+      "bars: 2",
     ),
   );
   assert.deepEqual(r.score.tracks, [
     { name: "a" },
     { name: "b", intensity: 0.4 },
+    { name: "b2", intensity: 0.4 },
     { name: "c", intensity: 0.7 },
+    { name: "d", intensity: 1 },
   ]);
+  // Every event belongs to its track, whatever the order written.
+  const sounds = r.score.events.map((e) => [e.track, sample(e)]);
+  assert.ok(sounds.some(([t, s]) => t === 3 && s === "uzu/sd/0"));
+  assert.ok(sounds.some(([t, s]) => t === 0 && s === "uzu/bd/0"));
 });
 
-test("limits: tracks, loop length", () => {
-  const many = Array.from({ length: 33 }, (_, i) => `t${i}: s("bd")`).join(
-    "\n",
+test("limits: tracks, song length", () => {
+  const many = Array.from({ length: 33 }, (_, i) => `t${i}: sound("bd")`).join(
+    ", ",
   );
-  assert.throws(() => compile(many), /at most 32 tracks/);
+  assert.throws(() => compile(song(many)), /at most 32 tracks/);
   assert.throws(
-    () =>
-      compileProgram(
-        evaluate(`setcps(0.01)\nsong({ bars: 30 }, { a: s("bd") })`),
-      ),
+    () => compile(song(`a: sound("bd")`, "bpm: 20, bars: 200")),
     /at most 2048 s/,
   );
 });
 
+test("errors of a part name its track", () => {
+  assert.throws(
+    () => compile(song(`lead: degree("0 2").add(.5)`)),
+    (error: unknown) =>
+      error instanceof CompileError &&
+      error.message === 'Track "lead": Scale degrees are whole numbers.',
+  );
+});
+
+test("a step that cannot be read names its line and its track", () => {
+  for (const [part, message] of [
+    [`note("c4 zz")`, /^Line 3: Track "lead": .*zz/],
+    [
+      `degree("0 x").scale("C4:minor")`,
+      /^Line 3: Track "lead": degree\(\) takes whole numbers, not "x"/,
+    ],
+    [`chord("C Xq")`, /^Line 3: Track "lead": .*Xq/],
+  ] as const)
+    assert.throws(
+      () =>
+        compile(
+          `const kick = sound("bd");\n\nconst lead = ${part};\nexport default song({ bars: 1 }, { kick, lead });`,
+        ),
+      (error: unknown) =>
+        error instanceof CompileError && message.test(error.message),
+      part,
+    );
+});
+
 test("source locations are kept per event", () => {
-  const source = `$: s("bd sd")`;
+  const source = song(`a: sound("bd sd").struct("x x")`);
   const r = compile(source);
   assert.deepEqual(
-    r.locations.map((l) => source.slice(l![0]!.start, l![0]!.end)),
-    ["bd", "sd"],
+    r.locations.map((l) => l!.map((x) => source.slice(x.start, x.end))),
+    [
+      ["bd", "x"],
+      ["sd", "x"],
+    ],
   );
 });
 
-test("old chord() songs are voiced when the chords have no notes", () => {
-  const ev = events(`chord("<C Am>").s("sawtooth")`);
-  assert.ok(ev.length >= 3);
-  assert.ok(ev.every((e) => typeof e.note === "number"));
+test("chord() plays the notes of its chords", () => {
+  const ev = events(`chord("<C Am>").sound("sawtooth")`, "bars: 2");
+  assert.deepEqual(
+    ev.map((e) => [e.t, e.note]),
+    [
+      [0, 48],
+      [0, 52],
+      [0, 55],
+      [2, 57],
+      [2, 60],
+      [2, 64],
+    ],
+  );
 });
 
-test("compiling is deterministic", () => {
-  const code = `$: s("hh*8?").gain(rand)\n$: note("<c e g>").s("sine").room(.3)`;
+test("compiling is deterministic, and the seed changes what is random", () => {
+  const code = (seed: number) =>
+    song(
+      `a: sound("hh*8?").gain(rand), b: note("<c e g>").sound("sine").room(.3)`,
+      `bars: 4, seed: ${seed}`,
+    );
   assert.equal(
-    JSON.stringify(compile(code).score),
-    JSON.stringify(compile(code).score),
+    JSON.stringify(compile(code(1)).score),
+    JSON.stringify(compile(code(1)).score),
+  );
+  assert.notEqual(
+    JSON.stringify(compile(code(1)).score.events),
+    JSON.stringify(compile(code(2)).score.events),
   );
 });
 
-test("a 2000-event loop compiles quickly", () => {
-  const code = `setcps(.5)
-$: s("hh*16").gain(".4 .6").pan(sine)
-$: note("c2 eb2 g2 bb2".fast(2)).s("sawtooth").lpf(sine.range(300,900)).decay(.2)
-$: n("0 2 4 7").scale("C:minor").s("triangle").fast(2).room(.3)
-song({ bars: 64 }, {})`;
+test("a 2000-event song compiles quickly", () => {
+  const code = song(
+    `hats: sound("hh*16").gain(".4 .6").pan(sine),
+  bass: note("c2 eb2 g2 bb2").fast(2).sound("sawtooth").lpf(sine.range(300, 900)).decay(.2),
+  lead: degree("0 2 4 7").scale("C:minor").sound("triangle").fast(2).room(.3)`,
+    "bars: 64",
+  );
   const program = evaluate(code);
   compileProgram(program); // warm up
   const start = performance.now();
@@ -557,7 +771,7 @@ test("registry coverage", () => {
 });
 
 test("the validator rejects malformed scores", () => {
-  const { score } = compile(`s("bd sd")`);
+  const { score } = one(`sound("bd sd")`);
   assert.deepEqual(validateScore(score), []);
   const bad = structuredClone(score) as unknown as Record<string, unknown>;
   (bad.events as Record<string, unknown>[])[0]!.t = -1;

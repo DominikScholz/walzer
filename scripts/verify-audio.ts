@@ -21,9 +21,6 @@ const module = await WebAssembly.compile(
   await readFile("public/engine/music-engine.wasm"),
 );
 const reports: Record<string, unknown>[] = [];
-/** Errors of examples that still use names the pattern language dropped. */
-const V1_ONLY =
-  /\b(highpass|humanize|sweep|backwards|prob|synth|veltrack|keytrack|filterEnv|weight|rest|preDelay)\b/;
 const selection = process.argv.slice(2);
 const examples = (await readdir("examples").catch(() => [] as string[]))
   .filter((f) => f.endsWith(".music.js"))
@@ -117,17 +114,9 @@ for (const file of examples.filter(
   (f) => !selection.length || selection.includes(f.replace(".music.js", "")),
 )) {
   const id = file.replace(".music.js", "");
-  let compiled: CompileResult;
-  try {
-    compiled = compileCode(await readFile(`examples/${file}`, "utf8"));
-  } catch (error) {
-    // Examples still written in Walzer's v1 API are being rewritten; any other error fails.
-    const text = error instanceof Error ? error.message : String(error);
-    if (!V1_ONLY.test(text)) throw error;
-    console.warn(`${id}: skipped, still uses the v1 API (${text})`);
-    reports.push({ id, skipped: text });
-    continue;
-  }
+  const compiled: CompileResult = compileCode(
+    await readFile(`examples/${file}`, "utf8"),
+  );
   const prepared = await nodePrepared(compiled);
   const skipped = skippedText(prepared);
   const report = await compare(id, compiled, prepared, 1);
@@ -190,9 +179,11 @@ if (!selection.length) {
   console.log(JSON.stringify(report));
 }
 
-// Scheduling: at 0.5 cps a quarter of a cycle is 0.5 s = 24000 frames; nothing may sound
+// Scheduling: at 120 bpm a quarter of a bar is 0.5 s = 24000 frames; nothing may sound
 // before it, and the note must start right there.
-const onsetCode = `setcps(0.5)\n$: note("~ c4 ~ ~").s("sine").release(0.01)`;
+const onsetCode = `export default song({ bpm: 120, bars: 1 }, {
+  lead: note("~ c4 ~ ~").sound("sine").release(0.01),
+});`;
 const onsetCompiled = compileCode(onsetCode);
 const onsetPrepared = await nodePrepared(onsetCompiled);
 const render = () =>
@@ -217,9 +208,10 @@ assert.deepEqual(
 );
 
 // Native and WASM agree on a song that loops twice through its wrap.
-const loopCode = `setcps(0.5)
-$: s("bd ~ sd ~, hh*4").room(0.3)
-$: note("<c3 eb3>").s("sawtooth").lpf(800).release(0.8).delay(0.4)`;
+const loopCode = `export default song({ bpm: 120, bars: 2 }, {
+  drums: sound("bd ~ sd ~, hh*4").room(0.3),
+  bass: note("<c3 eb3>").sound("sawtooth").lpf(800).release(0.8).delay(0.4),
+});`;
 const loopCompiled = compileCode(loopCode);
 const loopReport = await compare(
   "inline-loop",

@@ -777,28 +777,6 @@ kbd + kbd {
   display: inline-flex;
   gap: 4px;
 }
-/* Labels | Module: a two-way switch; the pressed side is the style the code is in. */
-.code-style {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--chip);
-}
-.code-style .text-button {
-  min-height: 28px;
-  padding: 0 10px;
-  color: var(--dim);
-  background: transparent;
-}
-.code-style .text-button:hover {
-  color: var(--text);
-  background: var(--chip-hover);
-}
-.code-style .text-button[aria-pressed="true"] {
-  color: var(--text);
-  background: var(--chip-hover);
-  cursor: default;
-}
 .text-button svg {
   width: 15px;
   height: 15px;

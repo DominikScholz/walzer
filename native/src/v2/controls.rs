@@ -18,7 +18,7 @@ pub enum Kind {
     Pair,
     /// A bytebeat expression, compiled at load.
     Expr,
-    /// Accepted so pasted code loads; no effect.
+    /// Accepted so a score that names it loads; no effect.
     Ignored,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

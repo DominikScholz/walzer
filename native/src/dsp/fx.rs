@@ -99,7 +99,7 @@ pub fn shape(amount: f32, x: f32) -> f32 {
     (1.0 + k) * x / (1.0 + k * x.abs())
 }
 /// Quantize to steps of 2 / `levels` across −1..1, rounding to the nearest step (zero is a
-/// step, so a signal smaller than half a step is silent, as in the reference).
+/// step, so a signal smaller than half a step is silent).
 #[inline]
 pub fn crush(levels: f32, x: f32) -> f32 {
     let half = (levels * 0.5).max(0.5);

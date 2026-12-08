@@ -32,7 +32,7 @@ const DEPTH = 2,
   // Layers and floor rows run on past the square as fading lines.
   TAIL = 0.9,
   // Layers ease down to the floor over this many points at each end, so they
-  // meet their tails flat, like the ridgelines of the reference.
+  // meet their tails flat, like ridgelines.
   EDGE = 4;
 const edge = (c: number) => {
   const t = Math.min(1, Math.min(c, COLS - 1 - c) / EDGE);

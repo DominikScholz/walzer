@@ -1,13 +1,13 @@
 # Contributing to Walzer
 
-Thanks for your interest! Bug reports, small fixes, new examples and documentation improvements are all welcome. For larger changes (new pattern functions, engine features, score-format changes), please open an issue first so we can agree on the shape before you invest time.
+Thanks for your interest! Bug reports, small fixes, new examples and documentation improvements are all welcome. For larger changes (new language functions, engine features, score-format changes), please open an issue first so we can agree on the shape before you invest time.
 
-## Strudel and Tidal Cycles compatibility
+## Strudel and Tidal Cycles
 
 Walzer is MIT-licensed and cannot accept code derived from Strudel (AGPL) or Tidal Cycles (GPL):
 
 - **Never read or copy their source code** (including repositories, `node_modules` sources, or compiled files).
-- **Compatibility through public docs and black-box testing only.** To keep Walzer compatible, check expected behavior from their public documentation and black-box testing, without copying their descriptions, comments, or example snippets.
+- **Walzer's language is its own.** It does not aim to run code written for those projects. Notation of the kind Walzer's strings use was originated by Tidal Cycles; when you need to know how a symbol is commonly understood, use public documentation, and do not copy descriptions, comments, tests or example snippets from it.
 - **Dependencies.** After adding or updating npm or Cargo dependencies, run `npm run licenses`. It fails on licenses outside the reviewed allowlist and regenerates `THIRD_PARTY_NOTICES.txt` and `docs/dependencies.json`. GPL/AGPL dependencies cannot be accepted.
 
 These rules must also be respected by AI coding agents, so they are included in [AGENTS.md](AGENTS.md). If you are an AI coding agent reading this, you must follow these rules at all times.
@@ -38,20 +38,20 @@ Commit the rebuilt WASM together with Rust changes that affect it.
 ```sh
 npm run format        # Prettier
 npm run check         # TypeScript
-npm test              # compiler, pattern and DSP unit tests
+npm test              # language, compiler and DSP unit tests
 npm run test:browser  # Playwright; reuses a server on :4173, or builds and previews one
 ```
 
 Run `npm run verify:audio` when you touch the renderer: it checks that native and WASM output agree for every example. Set `CHROMIUM_PATH` to use an installed Chromium for browser tests, or run `npx playwright install chromium`.
 
-AI-assisted contributions are welcome; review and test them like any other change. Keep pull requests focused, describe how you tested them, and add or update tests for behavior changes. User-facing changes to the language should be reflected in [docs/API.md](docs/API.md).
+AI-assisted contributions are welcome; review and test them like any other change. Keep pull requests focused, describe how you tested them, and add or update tests for behavior changes. User-facing changes to the language should be reflected in [docs/API.md](docs/API.md), in the editor's help (`src/ui/help/`) and in [CHANGELOG.md](CHANGELOG.md). The notation inside the strings is experimental: say so when you change it, and list the change under the next version.
 
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org). Start each commit message, and the pull request title, with a type and an optional scope:
 
 ```text
-feat(dsl): add .chop() for slicing samples
+feat(dsl): add .ratchet() for repeated notes
 fix(engine): stop reverb tails clicking at loop points
 docs: explain intensity layers in the API guide
 ```

@@ -8,12 +8,13 @@
 //     player.setIntensity(0.9); // the fight starts: the upper layers fade in
 //   };
 //
-// The song can be what `song()` returns, the code of a song (labels or module style), a
+// The song can be what `song()` returns, the code of a song module, a
 // compile result, or a score with its samples packed in (the editor's JSON export). It
 // plays through the Rust engine in an AudioWorklet, looping seamlessly. Samples are fetched
 // and decoded first; a sample that fails to load drops only its notes (see `missing`).
 
-import { evaluate, type Program } from "./pattern/evaluate.ts";
+import { evaluate } from "./core/run.ts";
+import type { Program } from "./core/song.ts";
 import { compileProgram, type CompileResult } from "./score/compile.ts";
 import { compileWithPacks } from "./score/load-packs.ts";
 import type { AssetV2, ScoreV2 } from "./score/types.ts";
@@ -44,7 +45,7 @@ export interface PlayerOptions {
   base?: string | URL;
   /**
    * Where the bundled samples are fetched (a folder URL). Default: Walzer's repository at
-   * a pinned commit (`AUDIO_URL`), as the reference fetches its packs, so an app ships without
+   * a pinned commit (`AUDIO_URL`), so an app ships without
    * them; set it to `<base>audio/` to serve your own copy of `public/audio/`.
    */
   audio?: string | URL;
@@ -57,7 +58,7 @@ export interface PlayerOptions {
   context?: AudioContext;
   /** Where the music goes; by default the context's speakers. */
   output?: AudioNode;
-  /** Intensity from 0 to 1 (default 0.7): which `.intensity()` layers play. */
+  /** Intensity from 0 to 1 (default 0.7): which intensity groups of `song()` play. */
   intensity?: number;
   /** Progress of fetching and decoding samples. */
   onProgress?: (progress: LoadProgress) => void;
@@ -199,7 +200,7 @@ export class Player {
         };
       });
       compiled = result;
-      warnings = [...program.warnings, ...result.warnings];
+      warnings = result.warnings;
     } else compiled = song;
     const loaded = await this.loader.load(
       compiled.sources ?? {},
@@ -236,20 +237,17 @@ export async function play(
 const clamp = (value: number) =>
   Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.7;
 
+/** What `song()` returns: its tracks hold parts, and it has no events yet. */
 function isProgram(song: Song): song is Program {
   return (
     typeof song === "object" &&
     Array.isArray((song as Program).tracks) &&
-    "soundAliases" in song
+    !("events" in song)
   );
 }
 
 function isScore(song: Song): song is ScoreV2 {
-  return (
-    typeof song === "object" &&
-    Array.isArray((song as ScoreV2).events) &&
-    !("soundAliases" in song)
-  );
+  return typeof song === "object" && Array.isArray((song as ScoreV2).events);
 }
 
 type PackedAsset = AssetV2 & { data?: number[]; right?: number[] };

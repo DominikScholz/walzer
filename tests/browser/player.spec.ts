@@ -13,7 +13,7 @@ test.beforeEach(({ page }) => meterAudio(page));
 const playing = (page: Page) =>
   expect(page.locator("#status")).toContainText("Playing", { timeout: 20000 });
 
-test("play() starts a module-style song and the app drives its intensity", async ({
+test("play() starts a song module and the app drives its intensity", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -55,7 +55,7 @@ test("play() also takes code, and a Player can use the app's AudioContext", asyn
     const context = new AudioContext();
     const player = new walzer.Player({ base, context, intensity: 1 });
     await player.load(
-      `setcpm(30);\nkick: s("bd*4");\nlead: note("c4 e4").s("sine").intensity(0.5);`,
+      `const kick = sound("bd*4");\nconst lead = note("c4 e4").sound("sine");\nexport default song({ bpm: 120 }, { kick, 0.5: { lead } });`,
     );
     await player.play();
     await new Promise((r) => setTimeout(r, 600));
@@ -65,7 +65,9 @@ test("play() also takes code, and a Player can use the app's AudioContext", asyn
     await context.close();
     let error = "";
     try {
-      await walzer.play(`kick: s("bd"`, { base });
+      await walzer.play(`export default song({}, { kick: sound("bd" });`, {
+        base,
+      });
     } catch (e) {
       error = String(e);
     }

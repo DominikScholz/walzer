@@ -2,19 +2,16 @@
 //
 // A control is found on the method chain of the call under the pointer:
 // `note("c").lpf(800).lpq(4)` sets `cutoff` and `resonance`. A value can be edited when it
-// is written as a plain number (`.lpf(800)`), as a part of a colon-separated string
-// (`.adsr(".01:.2:.5:.3")`), or as the ends of a signal's range (`.lpf(sine.range(200,
-// 2000))`). Anything else (a pattern, a computed value) is shown as code and left alone;
-// a control the chain does not set is added as a new call after the one under the pointer.
-// Nothing here runs the code: it reads the syntax tree and returns text replacements.
+// is written as a plain number (`.lpf(800)`, each argument of `.adsr(.01, .2, .5, .3)`),
+// as one word (`.ftype("ladder")`), or as the ends of a signal's range
+// (`.lpf(sine.range(200, 2000))`). Anything else (a notation string, a computed value) is
+// shown as code and left alone; a control the chain does not set is added as a new call
+// after the one under the pointer. Nothing here runs the code: it reads the syntax tree
+// and returns text replacements.
 
 import type { SyntaxNode } from "@lezer/common";
-import {
-  COMPOSITES,
-  CONTROLS,
-  DISTORTION_TYPES,
-  canonicalControl,
-} from "../pattern/controls.ts";
+import { SOUND_METHODS } from "../core/controls.ts";
+import { VOICE_DEFAULTS } from "../score/controls.ts";
 import {
   argNodes,
   calleeName,
@@ -44,22 +41,20 @@ export type Reading =
 
 const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?$/i;
 const WORD = /^\w[\w-]*$/;
-/** In the reference, `room("l:s")` writes `size`; Walzer stores it as `roomsize`. */
-const NORMALIZE: Record<string, string> = { size: "roomsize" };
 
 /**
- * The controls a call sets, in the order of its colon-separated parts: `adsr` sets attack,
+ * The score parameters a method sets, in the order of its arguments: `adsr` sets attack,
  * decay, sustain and release, `lpf` sets cutoff, resonance and lpenv, `gain` only gain.
  */
 export function controlKeys(name: string): readonly string[] | undefined {
-  if (Object.hasOwn(COMPOSITES, name))
-    return COMPOSITES[name as keyof typeof COMPOSITES];
-  if ((DISTORTION_TYPES as readonly string[]).includes(name))
-    return ["distort", "distortvol"];
-  const canonical = canonicalControl(name);
-  if (!canonical) return;
-  const split = CONTROLS.get(canonical)!.split;
-  return split.length ? split.map((k) => NORMALIZE[k] ?? k) : [canonical];
+  return SOUND_METHODS.get(name);
+}
+
+/** The method that sets `key` with its first argument: `lpf` for cutoff, `gate` for clip. */
+export function methodFor(key: string): string {
+  if (SOUND_METHODS.get(key)?.[0] === key) return key;
+  for (const [name, keys] of SOUND_METHODS) if (keys[0] === key) return name;
+  return key;
 }
 
 /** The value of plain arithmetic on numbers (`3 / 16`, `-(1 + 2)`), if it is that. */
@@ -110,51 +105,24 @@ function numberAt(
   return { value: Number(text), from: node.from, to: node.to };
 }
 
-/** The colon-separated parts of a string literal: numbers and words; null for a pattern. */
-function stringParts(code: Code, node: SyntaxNode) {
-  const text = slice(code, node);
-  if (node.name !== "String" || text.includes("\\")) return null;
-  const parts: { text: string; from: number; to: number }[] = [];
-  let at = node.from + 1;
-  for (const piece of text.slice(1, -1).split(":")) {
-    const lead = piece.length - piece.trimStart().length;
-    const trimmed = piece.trim();
-    if (!NUMBER.test(trimmed) && !WORD.test(trimmed)) return null;
-    parts.push({
-      text: trimmed,
-      from: at + lead,
-      to: at + lead + trimmed.length,
-    });
-    at += piece.length + 1;
-  }
-  return parts;
-}
-
-/** What argument `arg` of a call says about the control at part `index` of its value. */
-function readArg(
-  code: Code,
-  arg: SyntaxNode,
-  index: number,
-): Reading | undefined {
+/** What an argument of a call says about the control it sets. */
+function readArg(code: Code, arg: SyntaxNode): Reading {
   if (arg.name === "String") {
-    const parts = stringParts(code, arg);
-    if (!parts)
-      // A pattern string: its steps may set every part ("300:10 600:2").
-      return index === 0 || slice(code, arg).includes(":")
-        ? { kind: "code", text: slice(code, arg) }
-        : undefined;
-    const part = parts[index];
-    if (!part) return;
-    return NUMBER.test(part.text)
-      ? {
-          kind: "number",
-          value: Number(part.text),
-          from: part.from,
-          to: part.to,
-        }
-      : { kind: "word", value: part.text, from: part.from, to: part.to };
+    const text = slice(code, arg);
+    const body = text.slice(1, -1).trim();
+    const from = arg.from + 1 + text.slice(1).indexOf(body);
+    if (!text.includes("\\") && NUMBER.test(body))
+      return {
+        kind: "number",
+        value: Number(body),
+        from,
+        to: from + body.length,
+      };
+    if (!text.includes("\\") && WORD.test(body))
+      return { kind: "word", value: body, from, to: from + body.length };
+    // A notation string: the value changes from step to step.
+    return { kind: "code", text };
   }
-  if (index > 0) return;
   const number = numberAt(code, arg);
   if (number) return { kind: "number", ...number };
   if (arg.name === "CallExpression") {
@@ -162,7 +130,7 @@ function readArg(
     const [lo, hi] = argNodes(arg.getChild("ArgList")).map((n) =>
       numberAt(code, n),
     );
-    if ((name === "range" || name === "rangex") && lo && hi)
+    if ((name === "range" || name === "exp") && lo && hi)
       return { kind: "range", lo, hi };
   }
   return { kind: "code", text: slice(code, arg), value: arithmetic(code, arg) };
@@ -182,12 +150,11 @@ function readCall(
   const hash = key.indexOf("#");
   if (hash > 0) {
     const arg = args[Number(key.slice(hash + 1))];
-    return name === key.slice(0, hash) && arg
-      ? readArg(code, arg, 0)
-      : undefined;
+    return name === key.slice(0, hash) && arg ? readArg(code, arg) : undefined;
   }
   const index = controlKeys(name)?.indexOf(key) ?? -1;
-  return index >= 0 && args[0] ? readArg(code, args[0], index) : undefined;
+  const arg = index >= 0 ? args[index] : undefined;
+  return arg ? readArg(code, arg) : undefined;
 }
 
 const same = (a: SyntaxNode, b: SyntaxNode) =>
@@ -262,11 +229,13 @@ export function writeParam(
   if (typeof value === "string") {
     if (reading.kind === "word") return replace(reading, value);
     if (reading.kind !== "absent") return [];
+    const later = laterArgument(code, anchor, key, `"${value}"`);
+    if (later) return later;
     return [
       {
         from: anchor.to,
         to: anchor.to,
-        insert: `.${options.insert ?? key}("${value}")`,
+        insert: `.${options.insert ?? methodFor(key)}("${value}")`,
       },
     ];
   }
@@ -282,33 +251,62 @@ export function writeParam(
       return [];
   }
   const args = argNodes(anchor.getChild("ArgList"));
-  const hash = key.indexOf("#");
-  if (hash > 0) {
-    // The next argument of the function: `.duck(.4)` → `.duck(.4, .2)`.
-    const index = Number(key.slice(hash + 1));
-    if (
-      calleeName(code, anchor) !== key.slice(0, hash) ||
-      index !== args.length
-    )
-      return [];
-    const list = anchor.getChild("ArgList");
+  const list = anchor.getChild("ArgList");
+  // The next argument of the call itself: `.duck(.4)` → `.duck(.4, .2)`,
+  // `.adsr(.01, .2)` → `.adsr(.01, .2, .5)`.
+  const next = (index: number): SourceChange[] => {
     const at = args.at(-1)?.to ?? (list ? list.from + 1 : -1);
+    const like = args[0] && code.sliceDoc(args[0].from, args[0].to);
     return at < 0
       ? []
-      : [{ from: at, to: at, insert: (index ? ", " : "") + number() }];
+      : [{ from: at, to: at, insert: (index ? ", " : "") + number(like) }];
+  };
+  const hash = key.indexOf("#");
+  if (hash > 0) {
+    const index = Number(key.slice(hash + 1));
+    return calleeName(code, anchor) === key.slice(0, hash) &&
+      index === args.length
+      ? next(index)
+      : [];
   }
-  // The next part of the call's own value: `.adsr(".01:.2")` → `.adsr(".01:.2:.5")`.
-  const keys = controlKeys(calleeName(code, anchor) ?? "");
-  const parts = args[0] && stringParts(code, args[0]);
-  if (parts && keys && keys.indexOf(key) === parts.length) {
-    const at = args[0]!.to - 1;
-    return [{ from: at, to: at, insert: `:${number(parts[0]?.text)}` }];
-  }
+  const index = controlKeys(calleeName(code, anchor) ?? "")?.indexOf(key) ?? -1;
+  if (index > 0 && index === args.length) return next(index);
   return [
     {
       from: anchor.to,
       to: anchor.to,
-      insert: `.${options.insert ?? key}(${number()})`,
+      insert: `.${options.insert ?? methodFor(key)}(${number()})`,
+    },
+  ];
+}
+
+/**
+ * The edit that writes `key` as a later argument of the call itself, with the engine's
+ * defaults for the arguments in between: `.distort(3)` → `.distort(3, 1, "fold")`.
+ * Nothing when the call does not take the key there.
+ */
+function laterArgument(
+  code: Code,
+  anchor: SyntaxNode,
+  key: string,
+  text: string,
+): SourceChange[] | undefined {
+  const list = anchor.getChild("ArgList");
+  const args = argNodes(list);
+  const keys = controlKeys(calleeName(code, anchor) ?? "");
+  const index = keys?.indexOf(key) ?? -1;
+  if (!keys || !list || index < 1 || index < args.length) return;
+  const between = keys
+    .slice(args.length, index)
+    .map((k) => (VOICE_DEFAULTS as Record<string, unknown>)[k]);
+  if (!between.every((v) => typeof v === "number")) return;
+  const at = args.at(-1)?.to ?? list.from + 1;
+  const added = [...between.map((v) => formatNumber(v as number)), text];
+  return [
+    {
+      from: at,
+      to: at,
+      insert: (args.length ? ", " : "") + added.join(", "),
     },
   ];
 }
@@ -335,7 +333,7 @@ export function controlCall(
     const arg = node.parent?.name === "UnaryExpression" ? node.parent : node;
     call = arg.parent?.name === "ArgList" ? arg.parent.parent : null;
     const name = call && calleeName(code, call);
-    if (call && (name === "range" || name === "rangex")) {
+    if (call && (name === "range" || name === "exp")) {
       const list = chainTop(call).parent;
       call = list?.name === "ArgList" ? list.parent : null;
     }

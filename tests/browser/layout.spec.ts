@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { open, write } from "./helpers.ts";
+import { open, songOf, write } from "./helpers.ts";
 
 test("code on the left, transport and screen over the tracks beside it", async ({
   page,
 }) => {
   await open(page);
-  await write(page, `setcps(1)\n$: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   const box = async (selector: string) =>
     (await page.locator(selector).boundingBox())!;
   const editor = await box(".editor-pane"),
@@ -57,7 +57,7 @@ test("compositions open in a modal from the top bar or with O", async ({
   page,
 }) => {
   await open(page);
-  await write(page, `setcps(1)\n$: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   const library = page.locator("#library");
   // Each song is listed once, with a button per model that wrote a version of it;
   // Kanal comes first, and its first version is open.
@@ -85,15 +85,14 @@ test("compositions open in a modal from the top bar or with O", async ({
   await expect(songs.first().getByText("Neon")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(songs.nth(1).getByText("Neon")).toBeFocused();
-  // The syntax reference covers the language, and says what pasted code may expect.
+  // The syntax reference covers the language.
   await expect(page.locator(".reference-body h3")).toHaveText([
-    "Tracks are labels",
-    "Mini-notation",
-    "Controls",
+    "A song",
+    "Notation",
+    "Sound",
     "Harmony",
+    "Arrangement",
     "Sounds",
-    "Song",
-    "Pasted code",
   ]);
   await page.keyboard.press("Escape");
   await expect(library).toBeHidden();

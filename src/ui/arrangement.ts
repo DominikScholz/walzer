@@ -18,7 +18,7 @@ export interface ArrangementEditing {
   setWindows(track: string, windows: BarWindow[]): boolean;
   /** `current` is the lane's level as it plays now; patterned gains are scaled from it. */
   setGain(track: string, gain: number, current: number): boolean;
-  /** Why a track cannot be edited from the timeline (a `$:` track, …); undefined if it can. */
+  /** Why a track cannot be edited from the timeline (not written as a key of song(), …); undefined if it can. */
   locked?(track: string): string | undefined;
 }
 type DragMode = "move" | "start" | "end";

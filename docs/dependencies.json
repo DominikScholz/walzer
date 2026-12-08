@@ -376,14 +376,6 @@
     "web": false
   },
   {
-    "name": "@tonaljs/scale-type",
-    "version": "4.10.3",
-    "license": "MIT",
-    "source": "https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3",
-    "scope": "Pattern library (scale data)",
-    "web": true
-  },
-  {
     "name": "ZzFX",
     "version": "unversioned",
     "license": "MIT",

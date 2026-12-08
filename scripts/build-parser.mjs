@@ -9,7 +9,7 @@ const bundle = await rolldown({
 });
 try {
   await bundle.write({
-    file: "src/pattern/javascript-parser.js",
+    file: "src/core/javascript-parser.js",
     format: "esm",
     exports: "named",
   });

@@ -1,240 +1,286 @@
 # Language reference
 
-Walzer songs are written in a Strudel-compatible pattern language: JavaScript where every
-string is a pattern in cycle-based mini-notation, every parameter can be patterned, and the
-music loops. Walzer adds named tracks, intensity layers, sections inside the loop and song
-settings. Walzer's own songs, these docs and the editor are written in this language. Code
-written for other environments is an experimental extra with no guarantee
-([pasting code from elsewhere](#pasting-code-from-elsewhere-experimental)). Walzer has its
-own independent evaluator and audio engine.
+A Walzer song is a JavaScript module. Each track is a **part**: a notation string for the
+notes of a bar, and method calls for the rhythm, the pitch and the sound. `song()` takes the
+settings and the parts by track name, and the song loops.
+
+> [!IMPORTANT]
+> **The notation inside the strings is experimental and subject to change**, and so are the
+> function names. They may change between versions; [CHANGELOG.md](../CHANGELOG.md) lists
+> every change and how to migrate a song. **AI agents: always reference the latest docs**
+> (this file, for the version in use) before writing or changing a song, and do not rely on
+> what you remember of this or any similar language.
+
+Walzer reads a part bar by bar and turns it into a plain list of notes; that list becomes the
+score the engine plays. Nothing else runs behind a song: every setting is read once for each
+note, at the moment the note starts.
 
 ## A song
 
 <!-- prettier-ignore -->
 ```js
 // A small world: four bars that loop.
-setcpm(110 / 4);
+import { chord, note, song, sound } from "walzerjs";
 
-const changes = "<Cm7 Ab^7 Fm7 G7>";
+const changes = "<Cm7 Abmaj7 Fm7 G7>";
 
-kick: s("bd*4").gain(0.9);
-hats: s("~ hh ~ hh*2").gain(0.5).during("2-4");
-bass: n("0 ~ 0 [~ 2]").chord(changes).mode("root").anchor("c2").voicing()
-  .s("bass").gain(0.2).duck(0.4);
-keys: chord(changes).voicing().s("keys").gain(0.06).room(0.3).intensity(0.5);
+const kick = sound("bd*4").gain(0.9);
+const hats = sound("~ hh ~ hh*2").gain(0.5).during("2-4");
+const bass = chord(changes).rootNotes(2).struct("x ~ x [~ x]")
+  .sound("bass").gain(0.2).duck(0.4);
+const keys = chord(changes).voicing().sound("keys").gain(0.06).room(0.3);
 
-song({ title: "A small world", bars: 4 });
+export default song(
+  { title: "A small world", bpm: 110, bars: 4 },
+  { kick, hats, bass, 0.5: { keys } },
+);
 ```
 
-- **Tracks.** Each `name: pattern` line is a track with that name. `$: pattern` adds an
-  unnamed track (`$1`, `$2`, …), a leading underscore (`_hats: …`) mutes one, and
-  `.p("name")` names a pattern from inside an expression. Code with no track at all plays its
-  last pattern as `main`. Tracks can also be listed in `song()` (see
-  [Walzer extras](#walzer-extras)).
-- **Tempo.** One cycle is one bar of four beats. `setcpm(cycles per minute)` sets the tempo,
-  so `setcpm(110 / 4)` is 110 beats per minute; `setcps(x)` takes cycles per second, and
-  `song({ bpm: 110 })` does the same as the first. Without any of them a song runs at
-  0.5 cycles per second (120 bpm).
-- **Loops.** A song is one loop that repeats seamlessly, with notes, echoes and reverb tails
-  carried across the wrap. `song({ bars })` sets its length. Without it the length is found
-  from the tracks: the shortest number of bars after which every track repeats (random
-  choices count as fixed), at most 64, and long enough to hold every `.during()` window.
-  Write the whole arrangement into the loop, and let its end lead back into its start.
-- **Everything is a pattern.** `.gain("0.9 0.5")`, `.lpf(saw.range(400, 4000).slow(8))` and
-  `.room("<0 0.4>")` all work: any argument may be a number, a mini-notation string or a
-  pattern. Double-quoted and backtick strings are mini-notation; single-quoted strings are
-  plain text.
+- **Tracks.** The second argument of `song()` lists the parts by track name. A number groups
+  the tracks that enter once the intensity reaches it ([intensity](#intensity)).
+- **Tempo.** A bar has four beats. `bpm` is beats per minute (120 by default).
+- **Loops.** A song is one loop of `bars` bars (8 by default) that repeats seamlessly, with
+  notes, echoes and reverb tails carried across the wrap. Write the whole arrangement into
+  the loop, and let its end lead back into its start. `loop: false` plays it once.
+- **One round per bar.** A notation string describes one bar and starts again in the next;
+  `"<a b>"` moves on by one item per bar. Bars count from 0.
+- **Imports.** In the editor and with `evaluate()` the import line is optional: every name
+  of the language is in scope. Only `walzerjs` can be imported there.
 
-The examples in [`examples/`](../examples/) are complete songs in this style.
+The examples in [`examples/`](../examples/) are complete songs.
 
-## Mini-notation
+## Notation
 
-| Syntax         | Meaning                                                            | Example                  |
-| -------------- | ------------------------------------------------------------------ | ------------------------ |
-| `a b c`        | steps share the cycle equally                                      | `s("bd sd bd sd")`       |
-| `~` or `-`     | rest                                                               | `s("bd ~ sd ~")`         |
-| `[a b]`        | a group that fits into one step                                    | `s("bd [sd sd]")`        |
-| `a . b c`      | `.` separates groups, like brackets                                | `s("bd . sd sd")`        |
-| `<a b>`        | one step per cycle, in turn                                        | `note("<c3 g2>")`        |
-| `a, b`         | layers played together (top level or inside brackets)              | `note("[c3,e3,g3]")`     |
-| `a*2`, `a/2`   | faster or slower inside the step                                   | `s("hh*8")`, `"<a b>/2"` |
-| `a!3`, `a !`   | repeat the step as separate steps                                  | `s("bd!3 sd")`           |
-| `a@3`, `a _ _` | relative length (weight)                                           | `note("c4@3 e4")`        |
-| `a?`, `a?0.2`  | leave the event out at random (half the time, or with probability) | `s("hh*16?0.1")`         |
-| `a \| b`       | pick one alternative at random each cycle                          | `s("[bd \| cp] sd")`     |
-| `a(3,8)`       | Euclidean rhythm: 3 hits spread over 8 steps, `(3,8,2)` rotates    | `s("rim(5,16)")`         |
-| `a:2`          | attach a value: the sample number (`bd:2`), a scale's root         | `s("bd:2 sd:1")`         |
-| `0 .. 3`       | a numeric range, expanded into steps                               | `n("0 .. 7")`            |
-| `{a b, c d e}` | polymeter: every layer steps at the rate of the first              | `n("{0 2 4, 7 9}")`      |
-| `{a b c}%4`    | polymeter with four steps per cycle                                | `n("{0 2 4}%4")`         |
+Experimental and subject to change (see the note at the top).
 
-Factors and Euclid arguments can be patterns themselves (`"hh*<4 8>"`, `"bd(<3 5>,8)"`).
-Note names are letters with an optional `#`/`b` and octave (`c4`, `F#2`, `eb3`; octave 3
-when omitted). Hover a pattern in the editor to see what each cycle plays.
+| Syntax        | Meaning                                                                    | Example                      |
+| ------------- | -------------------------------------------------------------------------- | ---------------------------- |
+| `a b c`       | steps share the bar (or the group around them) evenly                      | `sound("bd sd bd sd")`       |
+| `~`, `-`, `.` | a rest                                                                     | `sound("bd ~ sd ~")`         |
+| `[a b]`       | a group that takes one step                                                | `sound("bd [sd sd]")`        |
+| `<a b>`       | one item per bar, in turn                                                  | `note("<c3 g2>")`            |
+| `[a, b]`      | at the same time                                                           | `note("[c3, e3, g3]")`       |
+| `[a\|b]`      | one of them, picked at random each bar                                     | `sound("[bd\|cp] sd")`       |
+| `a _ _`       | `_` holds the step before it                                               | `note("c4 _ _ e4")`          |
+| `a*2`, `a/2`  | twice inside its step; stretched over two rounds                           | `sound("hh*8")`, `"[a b]/2"` |
+| `a@3`         | three times as long as its neighbours                                      | `note("c4@3 e4")`            |
+| `a!3`         | the same step three times                                                  | `sound("bd!3 sd")`           |
+| `a?`, `a?.2`  | left out at random: half the time, or with this chance                     | `sound("hh*16?.1")`          |
+| `0..3`        | the steps 0 1 2 3                                                          | `degree("0..7")`             |
+| `a(3,8)`      | 3 hits spread as evenly as possible over 8 steps; `(3,8,2)` starts 2 later | `sound("rim(5,16)")`         |
+| `[a b c]%8`   | 8 steps a bar taken from the group, carrying on where the last bar stopped | `degree("[0 2 4]%8")`        |
+| `name:2`      | variant 2 of a sound that has several files                                | `sound("bd:2 sd:1")`         |
 
-## Functions
+- Brackets nest. A string holds one sequence; write the same thing with brackets when in
+  doubt (`"[a b] [c d]"`).
+- The numbers of a rhythm may change by bar: `"bd(<3 5>,8)"`. So may a `*` or `/` factor
+  written as a group around the step: `"<hh*4 hh*8>"`.
+- Note names are a letter with optional `#` or `b` and an octave: `c4` (middle C), `f#2`,
+  `eb3`. Without an octave a note is in octave 3. Numbers are MIDI numbers (`60` is `c4`).
+- Random choices (`?`, `|`) are fixed by the song's `seed`: the same song always plays the
+  same.
+- A mistake is reported with its line and the character it is about:
+  `Line 4: "]" is missing.`
 
-Every function is a method (`s("bd sd").fast(2)`) and a global that takes the pattern last
-(`fast(2, s("bd sd"))`). Called without the pattern, a global returns a function, so
-`.lastOf(4, rev)` and `.every(3, fast(2))` work.
+Hover a string in the editor to see what each bar plays.
 
-**Building patterns**
+## Parts
 
-| Function                                  | Does                                                          |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| `seq(a, b, …)`                            | items in one cycle, like `"a b"`                              |
-| `cat(a, b, …)`                            | one item per cycle, like `"<a b>"`                            |
-| `stack(a, b, …)`                          | items together, like `"a, b"`                                 |
-| `arrange([4, a], [8, b], …)`              | sections of so many cycles each, then round again             |
-| `timecat([3, a], [1, b])`, `polymeter(…)` | one cycle split by weight; steps aligned across patterns      |
-| `run(8)`, `pure(x)`, `silence`            | `0 1 … 7`; one event per cycle; nothing                       |
-| `sine saw tri square cosine isaw`         | continuous signals from 0 to 1 over a cycle; `.range(lo, hi)` |
+Four functions start a part from notation, and `stack()` joins parts:
 
-**Time**
+| Function                  | Does                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `note("c3 e3 [g3 c4]")`   | pitches by name or MIDI number; `.sound()` names what plays them                     |
+| `sound("kick ~ snare ~")` | sounds by name: drums and other samples that need no pitch                           |
+| `degree("0 2 4")`         | scale degrees, 0 the root; `.scale("C4:minor")` names the scale (default `C4:major`) |
+| `chord("<Dm7 G7 Cmaj7>")` | chord symbols, in root position; `.voicing()` voices them closely                    |
+| `stack(a, b, …)`          | several parts as one track                                                           |
 
-| Function                                                 | Does                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| `fast(n)`, `slow(n)`, `hurry(n)`                         | speed up, slow down (`hurry` also raises the sample speed)   |
-| `early(t)`, `late(t)`, `off(t, fn)`                      | shift in cycles; `off` adds a shifted, changed copy          |
-| `ply(n)`, `segment(n)`                                   | repeat each event n times; sample a signal n times per cycle |
-| `rev()`, `palindrome()`, `iter(n)`                       | reverse each cycle; every other cycle; rotate each cycle     |
-| `swingBy(x, n)`, `swing(n)`                              | delay the second half of each of n slices by x of a slice    |
-| `inside(n, fn)`, `outside(n, fn)`                        | apply a function at another time scale                       |
-| `compress(a, b)`, `zoom(a, b)`, `linger(x)`, `ribbon(…)` | squeeze into, play part of, or repeat part of a cycle        |
-| `chop(n)`, `striate(n)`, `slice(n, i)`, `splice(n, i)`   | cut samples into pieces (see Sampling)                       |
+A part is never changed: every method returns a new one, so a part can be kept in a constant
+and used for several tracks. A note without `.sound()` plays a triangle wave. A method on a
+`stack()` applies to each of its parts by itself: `.arp()` and `.struct()` read the notes of
+one part, so write the notes of a chord in one string (`note("[c4, e4, g4]")`) to arpeggiate
+them.
 
-**Structure**
+### Time
 
-| Function                                    | Does                                                         |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| `struct("x ~ x x")`                         | take the rhythm from another pattern                         |
-| `mask("1 0 1 1")`                           | keep only the events where the mask is true                  |
-| `euclid(3, 8)`, `euclidRot`, `euclidLegato` | Euclidean rhythms as functions                               |
-| `brak()`, `press()`, `invert()`             | breakbeat shift every other cycle; play off the beat; invert |
+| Method                   | Does                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `.fast(times)`           | fits `times` rounds of the notation into a bar                                                   |
+| `.slow(times)`           | stretches one round over `times` bars                                                            |
+| `.late(bars)`            | moves every note later; `.early(bars)` earlier. In a loop the notes wrap around                  |
+| `.nudge(seconds)`        | moves each note by seconds: `.nudge(rand.range(0, 0.01))` loosens the timing                     |
+| `.swing(amount, slices)` | cuts the bar into `slices` (4) and delays the second half of each by `amount` (0–1) of that half |
+| `.during("0-8 16-24")`   | plays only in these bars (from 0, the end not included; fractions work)                          |
 
-**Conditions**
+### Rhythm
 
-| Function                                          | Does                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| `every(n, fn)`, `firstOf(n, fn)`, `lastOf(n, fn)` | apply `fn` on the first (or last) of every n cycles        |
-| `when("0 1", fn)`, `within(a, b, fn)`             | apply where a pattern is true; inside part of the cycle    |
-| `chunk(n, fn)`, `chunkBack(n, fn)`                | apply to one quarter (n-th) of the cycle, moving each time |
-| `pick([…])`, `inhabit({…})`, `squeeze(…)`         | choose between patterns with a pattern of names or indices |
+| Method                    | Does                                                                      |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `.struct("x ~ x x")`      | takes the rhythm from the string: each `x` plays what the part holds then |
+| `.arp("0 2 1")`           | plays the notes that sound together one after the other, picked by number |
+| `.mask("1 0 1 1")`        | keeps the notes that start where the string holds `1` (or `x`)            |
+| `.ply(times)`             | repeats every note `times` times within its own length                    |
+| `.rev()`                  | plays every bar backwards                                                 |
+| `.prob(chance)`           | keeps each note with this chance (0 to 1)                                 |
+| `.every(bars, part => …)` | in every `bars`-th bar, plays the changed part instead                    |
+| `.off(bars, part => …)`   | adds a copy, `bars` later and changed by the function                     |
+| `.superimpose(part => …)` | adds a changed copy on top                                                |
 
-**Randomness** (seeded: the same song always plays the same; `song({ seed })` changes it)
+`.struct()`, `.arp()`, `.mask()`, `.ply()` and `.rev()` apply in the order written.
+`.every()` counts the bars of the song: a note belongs to the bar it ends up in, also after
+`.late()` or `.off()` moved it there.
 
-| Function                                                   | Does                                         |
-| ---------------------------------------------------------- | -------------------------------------------- |
-| `degradeBy(0.3)`, `degrade()`, `undegradeBy(x)`            | drop events at random                        |
-| `sometimes(fn)`, `often`, `rarely`, `sometimesBy(0.3, fn)` | apply `fn` to some events                    |
-| `someCyclesBy(0.3, fn)`, `someCycles(fn)`                  | apply `fn` to whole cycles                   |
-| `rand`, `irand(8)`, `perlin`, `choose(a, b)`, `wchoose(…)` | random signals and choices                   |
-| `shuffle(n)`, `scramble(n)`                                | play n slices of the cycle in a random order |
+### Pitch and chords
 
-**Layering**
+| Method                  | Does                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `.add(amount)`          | adds to the written values: semitones for `note()` and `chord()`, degrees for `degree()`           |
+| `.transpose(semitones)` | moves the finished pitch by semitones                                                              |
+| `.scale("C4:minor")`    | the scale `degree()` counts in: a root with its octave, a colon, the scale's name                  |
+| `.note("d2")`           | sets the pitch of a part made with `sound()`, or replaces the notes written                        |
+| `.voicing()`            | voices the chords of `chord()` closely under an anchor note (`c5`)                                 |
+| `.anchor("c5")`         | the note a voicing stays next to; `"<b4 d5>"` gives one per bar                                    |
+| `.mode("below")`        | where a voicing sits: its top `"below"` the anchor, its bottom `"above"` it, or its `"root"` there |
+| `.rootNotes(octave)`    | only the bass note of each chord, in this octave (2 by default)                                    |
 
-| Function                              | Does                                                 |
-| ------------------------------------- | ---------------------------------------------------- |
-| `superimpose(fn)`, `layer(f, g)`      | add a changed copy; play several transformations     |
-| `off(1/8, fn)`                        | add a copy later in time                             |
-| `echo(times, time, feedback)`, `stut` | repeat events, each quieter                          |
-| `jux(fn)`, `juxBy(0.5, fn)`           | the pattern on the left, a changed copy on the right |
+Scales: `major`, `minor`, `dorian`, `phrygian`, `lydian`, `mixolydian`, `locrian`,
+`harmonicMinor`, `melodicMinor`, `pentatonic`, `minorPentatonic`, `blues`, `wholeTone` and
+`chromatic`. Degrees go on above and below the octave (`7` is the octave of a seven-note
+scale, `-1` the note under the root).
 
-**Arithmetic**
+Chord symbols are a root and a quality, with an optional bass note after a slash (`D/F#`):
+`C`, `Cm`, `C5`, `C6`, `Cm6`, `C69`, `C7`, `Cmaj7`, `Cm7`, `CmM7`, `Cdim`, `Cdim7`, `Cm7b5`,
+`Caug`, `Csus2`, `Csus4`, `C7sus4`, `Cadd9`, `Cmadd9`, `C9`, `Cmaj9`, `Cm9`, `C11`, `Cm11`,
+`C13`, `C7b9`, `C7#9`, `C7#11` and `C7b13`. `C3:m7` gives the root its octave. Without
+`.voicing()` a chord sounds in root position from octave 3, a slash bass below it.
 
-| Function                                                | Does                                                |
-| ------------------------------------------------------- | --------------------------------------------------- |
-| `add(x)`, `sub`, `mul`, `div`, `mod`                    | numbers; `"0 7".add("<c2 g1>")` works on note names |
-| `add(n(2))`, `add(note(12))`                            | change one control of a control pattern             |
-| `range(lo, hi)`, `rangex(lo, hi)`, `round()`, `floor()` | map signals from 0–1 (linearly or exponentially)    |
-
-**Harmony**
-
-| Function                                          | Does                                                                    |
-| ------------------------------------------------- | ----------------------------------------------------------------------- |
-| `n("0 2 4").scale("C4:minor")`                    | scale degrees; any named scale (`major`, `dorian`, `C:pentatonic`)      |
-| `scaleTranspose(2)`, `transpose(12)`              | move along the scale; by semitones                                      |
-| `chord("<Dm7 G7 C^7>").voicing()`                 | chord symbols, voiced close together under an anchor (C5 by default)    |
-| `anchor("g4")`, `mode("below")`, `dict("triads")` | where voicings sit; `below above root duck`; which voicing style        |
-| `n("0 1 2 3").chord(changes).voicing()`           | pick notes of each chord by number, from the bottom of the voicing      |
-| `chord(changes).rootNotes(2)`                     | each chord's bass note in octave 2 (the note after the slash in `D/F#`) |
-| `arp("0 2 1 3")`                                  | step through the notes of a chord by index                              |
-
-Chord symbols: a root and a quality such as `m`, `7`, `^7` (also `maj7`), `m7`, `m9`, `sus4`,
-`add9`, `o` (dim), `h7` (half-diminished), `13`, and an optional bass note after a slash
-(`D/F#`). Walzer also reads `Cmaj7`-style long names and `C3:m7` with the root's octave.
-
-Voicings are built from the chord's tones by rule. `dict` picks the style: `ireal` (the
-default: four voices, root, third, seventh and the written tensions, spread as open drop-2
-voicings), `ireal-ext` (five voices, with an added ninth or other colour tone), `lefthand`
-(rootless: third, fifth, seventh, ninth), `triads`, `guidetones` (third and seventh) and
-`legacy` (four voices in close position). `.offset(k)` steps through a style's voicings;
-`mode("root")` starts from the voicing with the root at the bottom.
 Write the progression once, as a string, and give it to every part:
 
 <!-- prettier-ignore -->
 ```js
-setcpm(84 / 4);
-const changes = "<Dm7 G7 C^7 Am7>";
+import { chord, song } from "walzerjs";
 
-keys: chord(changes).voicing().struct("x@3 x@3 x@2").s("keys").gain(0.06);
-bass: n("0 ~ ~ 0 ~ 2 ~ 1").chord(changes).mode("root").anchor("a2").voicing()
-  .s("bass").gain(0.15);
-arp: n("0 1 2 3 2 1 2 3").chord(changes).anchor("e5").voicing().s("pluck").gain(0.05);
+const changes = "<Dm7 G7 Cmaj7 Am7>";
+
+const keys = chord(changes).voicing().struct("x@3 x@3 x@2").sound("keys").gain(0.06);
+const bass = chord(changes).rootNotes(2).struct("x ~ ~ x ~ x ~ x").sound("bass").gain(0.15);
+const arp = chord(changes).voicing().anchor("e5").arp("0 1 2 3 2 1 2 3")
+  .sound("pluck").gain(0.05);
+
+export default song({ bpm: 84, bars: 4 }, { keys, bass, arp });
 ```
 
-**Sampling**
+### Dynamics
 
-| Function                               | Does                                                             |
-| -------------------------------------- | ---------------------------------------------------------------- |
-| `chop(4)`, `striate(4)`                | cut each sample into pieces played in turn                       |
-| `slice(8, "0 3 2 7")`, `splice(8, …)`  | play chosen slices (`splice` also fits their speed to the step)  |
-| `loopAt(2)`, `fit()`                   | stretch a sample to two cycles; to its event                     |
-| `begin(0.25)`, `end(0.5)`, `speed(-1)` | play part of a sample; play it backwards                         |
-| `samples('github:user/repo')`          | load a sample pack (in the editor, fetched when the track plays) |
+| Method                       | Does                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `.accent(factor)`            | scales each note's velocity: `.accent("1 .6 .8 .6")`                       |
+| `.humanize(amount)`          | varies each note's velocity at random, by up to `amount` (0 to 1) below it |
+| `.duck(amount, release, by)` | dips the part whenever the kick plays ([ducking](#ducking))                |
+| `.set({ name: value })`      | sets score parameters by name ([sound methods](#sound-methods))            |
 
-A repository loaded with `samples('github:user/repo')` needs a sample map named
-`strudel.json` at its root; `samples(url)` takes the URL of such a map.
+## Values that change
 
-`samples()` takes an options object as its last argument: `samples('github:user/repo',
-{ overwrite: false })`, `samples({ bd: 'kick.wav' }, 'https://example.com/', { overwrite:
-false })`. With `overwrite: true` the source's sounds replace Walzer's own of the same name
-for that song (`bd`, `sd`, presets, bundled and on-demand sounds; synth waves such as
-`sine` stay first). With `overwrite: false` they only add names Walzer does not have. The
-default is `true`, except for packs without a permissive licence, which default to
-`false`; the two Walzer knows of are Dirt-Samples and the drum machines pack
-([below](#opt-in-packs-dirt-samples-and-drum-machines)).
+Every setting takes a number, a notation string, a signal or (for a few) a list of numbers.
+It is read when a note starts, and it always counts song bars, whatever `.fast()` and
+`.slow()` do to the notes. "When a note starts" is its place in the rhythm of the part:
+`.late()`, `.early()`, `.swing()` and `.nudge()` move the note afterwards and do not change
+what it reads, and `.anchor()` is read where its chord starts. Notes that start together
+read the same value, also from `rand` and `.prob()`: a chord stays or goes as a whole.
 
-Walzer cannot read the licence of a pack loaded by address, so such a pack defaults to
-`overwrite: true`. To know which of its sounds replace Walzer's, the editor fetches its
-sample map, uncached, once the code has rested for a second (`compileWithPacks` does the
-same); an address that fails is not tried again for a minute. Until the map has arrived,
-and when it cannot be fetched (the compiler then warns), the pack only fills gaps. Its
-audio stays labelled as unknown licence: it is not cached, and exports of a song that uses
-it warn.
+| Written as                            | The note gets                                               |
+| ------------------------------------- | ----------------------------------------------------------- |
+| `.gain(0.5)`                          | 0.5                                                         |
+| `.gain("0.9 0.5")`                    | what the string holds when the note starts: one round a bar |
+| `.room("<0 0.4>")`                    | 0 in even bars, 0.4 in odd ones                             |
+| `.lpf(sine.slow(8).range(400, 2000))` | the signal's value at that moment                           |
+| `.partials([1, 0.5, 0.25])`           | the list, for the settings that take one                    |
 
-## Sound controls
+**Signals** move between 0 and 1, one round per bar:
 
-Controls set how each event sounds. They are methods (`.lpf(800)`) and globals
-(`lpf("800 1200")`), and a value may be written as one string with colons:
-`.delay(".3:.25:.5")` sets delay, delay time and feedback. Hover any control in the editor
-for its range, default and aliases.
+| Signal       | Shape                                                               |
+| ------------ | ------------------------------------------------------------------- |
+| `sine`       | a sine wave, starting in the middle and rising                      |
+| `saw`        | rises from 0 to 1, then starts again                                |
+| `tri`        | rises over half a bar and falls back over the other half            |
+| `square`     | 0 for the first half of a bar, 1 for the second                     |
+| `rand`       | a new random number wherever a note starts, fixed by the `seed`     |
+| `perlin`     | smooth random movement: a new level every bar, eased between them   |
+| `curve([…])` | moves smoothly through the given values, one per bar; the ends hold |
 
-| Group            | Controls                                                                                      |
-| ---------------- | --------------------------------------------------------------------------------------------- |
-| Source           | `s` (`sound`), `n`, `note`, `freq`, `bank`, `unison`, `detune`, `spread`, `pw`, `partials`    |
-| Level            | `gain` (default 0.8), `velocity`, `postgain`, `clip` (`legato`), `duration`                   |
-| Envelope         | `attack`, `decay`, `sustain`, `release`, `adsr(".01:.2:.5:.3")`                               |
-| Pitch            | `speed`, `transpose`, `vib("5:0.2")`, `penv`, `fm`/`fmh` (FM index and ratio), `accelerate`   |
-| Filters          | `lpf`/`cutoff`, `lpq`, `hpf`, `hpq`, `bpf`, `bpq`, `lpenv`, `lpattack` … `lprelease`, `vowel` |
-| Shaping          | `shape`, `distort`, `crush`, `coarse`, `tremolo`, `phaser`, `compressor`                      |
-| Space            | `pan` (0 left, 1 right), `orbit`, `jux`                                                       |
-| Delay and reverb | `delay`, `delaytime`, `delayfeedback`, `room`, `size` (`roomsize`), `roomlp`, `roomfade`      |
-| Samples          | `begin`, `end`, `loop`, `cut`, `unit`, `loopBegin`, `loopEnd`                                 |
+| Signal method       | Does                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `.range(low, high)` | scales 0…1 to low…high                                            |
+| `.exp(low, high)`   | the same in equal ratios, as pitch and cutoff are heard           |
+| `.slow(bars)`       | one round takes this many bars; `.fast(times)` that many a bar    |
+| `.shift(bars)`      | starts this many bars later                                       |
+| `.seed(key)`        | another stream of a random signal: `rand.seed(1)`, `rand.seed(2)` |
+| `.map(value => …)`  | changes every value with a function                               |
 
-Delay and reverb are shared per orbit: tracks on the same orbit share one
-delay line and one room, so give them the same `size`, or put a track with a different room on
-its own `.orbit(2)`. `all((x) => x.size(3))` sets one hall for every track.
+<!-- prettier-ignore -->
+```js
+import { curve, note, perlin, rand, saw, song, sound } from "walzerjs";
+
+// The filter opens over the eight bars; every hat sits somewhere else.
+const bass = note("c2*8").sound("sawtooth").lpf(curve([300, 600, 2400]).slow(4)).gain(0.2);
+const hats = sound("hh*16").pan(rand.range(0.3, 0.7)).gain(perlin.range(0.2, 0.5));
+const rise = sound("white*16").hpf(saw.exp(400, 8000)).gain(0.05).during("7-8");
+
+export default song({ bars: 8 }, { bass, hats, rise });
+```
+
+## Notation in code
+
+The builders write notation from JavaScript values, so a part can be computed. Each returns
+exactly the string it stands for and is accepted wherever a notation string is:
+
+| Builder                     | Is                                      |
+| --------------------------- | --------------------------------------- |
+| `seq(a, b, …)`              | `"[a b …]"`: the items share the bar    |
+| `cat(a, b, …)`              | `"<a b …>"`: one item per bar           |
+| `stack(a, b, …)`            | `"[a, b, …]"`: the items together       |
+| `weight(item, n)`           | `"a@n"`; also `.weight(n)` on a builder |
+| `rest`                      | `"~"`, written without parentheses      |
+| `euclid(hits, steps, turn)` | `"x ~ ~ x ~ ~ x ~"` for `euclid(3, 8)`  |
+
+Items are numbers, strings, arrays (a sequence), `rest` or other builders. A builder has
+`.fast(times)`, `.slow(times)` and `.weight(n)`:
+`note(cat(...roots.map((root) => seq(root, root + 7).fast(2))))`.
+
+## Sound methods
+
+Sound methods set how each note sounds. A method with several arguments sets several
+parameters in order (`.adsr(0.01, 0.2, 0.5, 0.3)`, `.lpf(800, 4)`); an argument left out is
+not set. Hover any method in the editor for its range and what it does, and drag the curve it
+shows.
+
+| Group            | Methods                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source           | `.sound("sawtooth")`, `.variant(number)`, `.bank("name")`, `.unison(voices)`, `.detune(semitones)`, `.spread(amount)`, `.noise(amount)`                                                  |
+| Waves            | `.pw(width, rate, sweep)`, `.pwrate(hz)`, `.pwsweep(depth)`, `.partials([…])`, `.phases([…])`                                                                                            |
+| Level            | `.gain(level)` (default 0.8), `.velocity(amount)`, `.postgain(level)`, `.gate(factor)` (the note's length as a part of its step)                                                         |
+| Envelope         | `.adsr(attack, decay, sustain, release)`, `.attack(seconds)`, `.decay(seconds)`, `.sustain(level)`, `.release(seconds)`, `.hold(seconds)`, `.transient(amount)`                          |
+| Pitch            | `.speed(ratio)`, `.accelerate(amount)`, `.vib(hz, depth)`, `.vibmod(semitones)`, `.penv(semitones)`, `.pattack`, `.pdecay`, `.psustain`, `.prelease`, `.pcurve`, `.panchor`              |
+| FM               | `.fm(amount, ratio)`, `.fmh(ratio)`, `.fmattack`, `.fmdecay`, `.fmsustain`, `.fmrelease`, `.fmenv("exp")`, `.fmwave("sine")`                                                             |
+| Low-pass         | `.lpf(hz, resonance, envelope)`, `.lpq(resonance)`, `.lpenv(octaves)`, `.lpattack`, `.lpdecay`, `.lpsustain`, `.lprelease`, `.lprate(hz)`, `.lpsync(rounds)`, `.lpdepth(depth)`          |
+| High-pass        | `.hpf(hz, resonance, envelope)`, `.hpq(resonance)`, `.hpenv(octaves)`, `.hpattack`, `.hpdecay`, `.hpsustain`, `.hprelease`                                                               |
+| Band-pass        | `.bpf(hz, narrowness, envelope)`, `.bpq(narrowness)`, `.bpenv(octaves)`, `.bpattack`, `.bpdecay`, `.bpsustain`, `.bprelease`                                                             |
+| Filter character | `.ftype("ladder")`, `.drive(amount)`, `.fanchor(amount)`, `.vowel("a")`, `.djf(amount)`                                                                                                  |
+| Shaping          | `.shape(amount, level)`, `.distort(amount, level, "curve")`, `.crush(bits)`, `.coarse(factor)`, `.triode(amount)`, `.krush(amount)`, `.kcutoff(hz)`                                      |
+| Modulation       | `.tremolo(hz, depth, skew, phase)`, `.tremolosync(rounds)`, `.tremolodepth(depth)`, `.phaser(hz, depth, center, sweep)`, `.phaserdepth`, `.phasercenter`, `.phasersweep`, `.chorus(mix)` |
+| Samples          | `.begin(position)`, `.end(position)`, `.loop(1)`, `.loopBegin(position)`, `.loopEnd(position)`, `.cut(group)`                                                                            |
+| Space            | `.pan(position)` (0 left, 1 right), `.bus(number)`, `.dry(level)`                                                                                                                        |
+| Delay            | `.delay(send, time, feedback)`, `.delaytime(seconds)`, `.delayfeedback(amount)`, `.delaysync(bars)`                                                                                      |
+| Reverb           | `.room(send, size)`, `.roomsize(size)`, `.roomfade(seconds)`, `.roomlp(hz)`, `.roomdim(hz)`, `.roompredelay(seconds)`                                                                    |
+
+Delay and reverb belong to a **bus**: the tracks on one bus share one delay line and one
+room, so give them the same `.roomsize()`, or put a track with another room on its own
+`.bus(2)`. `song({ each: (track) => track.roomsize(3) }, …)` gives every track one hall.
+
+The engine reads more parameters than have a method. `.set({ squiz: 2, sound: "hh", variant:
+3 })` sets any of them by name; a name the compiler does not know warns. Parameter names
+are whole words: there are no one-letter names.
 
 ## Sounds
 
@@ -242,7 +288,7 @@ Bundled with Walzer, so they play offline and can ship in apps and games:
 
 | Sounds                                                                                                                     | What they are                                    | License   |
 | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --------- |
-| `sine`, `triangle`, `sawtooth`, `square`, `pulse`, `supersaw`, `user`, `white`, `pink`, `brown`, `z_*`                     | synthesizers (a note without `s` plays triangle) | MIT       |
+| `sine`, `triangle`, `sawtooth`, `square`, `pulse`, `supersaw`, `user`, `white`, `pink`, `brown`, `z_*`                     | synthesizers                                     | MIT       |
 | `keys`, `bell`, `bass`, `sub`, `lead`, `pluck`, `pad`, `kickSynth`, `snareSynth`, `hatSynth`, `clap`                       | Walzer's synth presets: a wave with its envelope | MIT       |
 | `bd`, `sd`, `hh`, `oh`, `cp`, `rim`, `cr`, `rd`, `lt`, `mt`, `ht`, `cb`, `sh`, `tb`, `misc`, `pulseKick`                   | the default drum kit (uzu-drumkit), `bd:3` etc.  | Unlicense |
 | `kick`, `kick808`, `kickSoft`, `snare`, `snareSoft`, `snareElectronic`, `hat`, `openhat`, `crash`, `tom`, `snap`, `swoosh` | drum and transition recordings (Sonic Pi)        | CC0       |
@@ -261,10 +307,38 @@ you give it):
 | VCSL instruments (`glockenspiel`, `sax`, `flute`, …)     | Versilian Community Sample Library | CC0                       |
 | anything loaded with `samples(...)`                      | the URL or repository it names     | whatever that source says |
 
-Pitched samples play their recorded pitch without a note and follow `note()` against their
-root. Recordings ring to their natural end unless `clip`, `release` or `loop` cuts them. An
-unknown name warns (`Unknown sound "nope"; it plays as a sine.`). See
+Pitched samples play their recorded pitch without a note and follow the note against their
+root. Recordings ring to their natural end unless `.gate()`, `.release()` or `.loop()` cuts
+them. A sound with several files plays the first; `"bd:2"` or `.variant(2)` picks another,
+wrapping around. An unknown name warns (`Unknown sound "nope"; it plays as a sine.`). See
 [LICENSING.md](LICENSING.md) for where each sound comes from.
+
+### Your own samples
+
+`samples()` loads sounds for the song that follows it:
+
+| Call                                                                                     | Loads                                                                                                    |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `samples({ thud: "thud.wav", hats: ["a.wav", "b.wav"] }, "https://example.com/sounds/")` | files by name; a list gives a sound its variants                                                         |
+| `samples({ keys: { c3: "k3.wav", c4: "k4.wav" } }, base)`                                | a pitched instrument: files by the note they were recorded at                                            |
+| `samples("https://example.com/sounds/map.json")`                                         | a sample map: a JSON file of names and files                                                             |
+| `samples("github:user/repo")`                                                            | the sample map named `strudel.json` at the root of a repository (`github:user/repo/branch` for a branch) |
+
+`samples()` takes an options object as its last argument: `samples("github:user/repo",
+{ overwrite: false })`. With `overwrite: true` the source's sounds replace Walzer's own of
+the same name for that song (`bd`, `sd`, presets, bundled and on-demand sounds; synth waves
+such as `sine` stay first). With `overwrite: false` they only add names Walzer does not
+have. The default is `true`, except for packs without a permissive licence, which default to
+`false`; the two Walzer knows of are Dirt-Samples and the drum machines pack
+([below](#opt-in-packs-dirt-samples-and-drum-machines)).
+
+Walzer cannot read the licence of a pack loaded by address, so such a pack defaults to
+`overwrite: true`. To know which of its sounds replace Walzer's, the editor fetches its
+sample map, uncached, once the code has rested for a second (`compileWithPacks` does the
+same); an address that fails is not tried again for a minute. Until the map has arrived,
+and when it cannot be fetched (the compiler then warns), the pack only fills gaps. Its
+audio stays labelled as unknown licence: it is not cached, and exports of a song that uses
+it warn.
 
 ### Opt-in packs: Dirt-Samples and drum machines
 
@@ -279,96 +353,65 @@ samples('github:geikha/tidal-drum-machines'); // no licence published: fetched a
 
 Both default to `overwrite: false` (they only add names Walzer does not have unless you pass
 `{ overwrite: true }`). Without the opt-in line, a Dirt-Samples name warns and plays a sine
-and a bank's events are dropped; when you paste code that needs one, the editor adds the
+and a bank's notes are dropped; when you paste a song that needs one, the editor adds the
 line for you. Do not ship songs or exports that use them. See
 [LICENSING.md](LICENSING.md#sounds-loaded-on-demand) for the full rules.
 
-## Walzer extras
+## The song
 
-**Named tracks and intensity.** A game or app sets an intensity from 0 to 1 while the song
-plays. `.intensity(0.5)` makes a track join once the intensity reaches 0.5; tracks without one
-always play. Layers stay in time while silent and fade in and out smoothly. The same can be
-written in `song()`, whose second argument lists tracks by name and groups them under numeric
-thresholds:
+`song(options, tracks)`, once per file, is what the module exports:
 
-<!-- prettier-ignore -->
-```js
-setcpm(132 / 4);
-const pad = chord("<Em7 C^7>").voicing().s("pad").gain(0.03);
-const kick = s("bd ~ bd ~");
-const snare = s("~ sd ~ [sd sd]").gain(0.5);
-const lead = n("7 [9 11] 12 ~").scale("E4:minor").s("lead").gain(0.05);
-
-song({ title: "Encounter", bars: 4 }, { pad, 0.35: { kick, snare }, 0.75: { lead } });
-```
-
-**Sections.** `.during("0-8 16-24")` plays a track only in those bars of the loop (counted from
-0, end excluded; fractions work). The track keeps its phase across the gaps, so its
-`<…>` alternations stay aligned to song bars, and notes and echoes ring through a break.
-Several tracks can share windows through a constant: `const groove = "2-8 10-16"`. A later `.during()`
-replaces an earlier one. For sections that change what a track plays, use `arrange()`.
-
-**Song settings.** `song(options)` or `song(options, tracks)`, once per song:
-
-| Option   | Meaning                                                            |
-| -------- | ------------------------------------------------------------------ |
-| `title`  | shown in the editor and stored in the score                        |
-| `bpm`    | beats per minute, four beats per bar (or `cpm`, cycles per minute) |
-| `bars`   | loop length in bars; without it the length is detected             |
-| `seed`   | seed of every random choice (default 1)                            |
-| `loop`   | `false` plays the song once and then `tail` seconds (0–15)         |
-| `master` | the output stage, below                                            |
+| Option      | Meaning                                                                   |
+| ----------- | ------------------------------------------------------------------------- |
+| `title`     | shown in the editor and stored in the score                               |
+| `bpm`       | beats per minute, four beats per bar (120 by default; 20 to 999)          |
+| `bars`      | length of the loop in bars (8 by default; up to 1024)                     |
+| `seed`      | fixes every random choice (1 by default)                                  |
+| `loop`      | `false` plays the song once and then `tail` seconds (0–15) of ringing out |
+| `polyphony` | the most voices that sound at once (1 to 256)                             |
+| `each`      | a function every track goes through: `(track) => track.roomsize(3)`       |
+| `master`    | the output stage, below                                                   |
 
 `master` takes `gain` (default 1, up to 4), `dc` (a high-pass at 5 Hz, 0 turns it off),
 `limiter` (`"soft"`, `"hard"` or `"none"`), `ceiling` (dBFS) and an optional `compressor`
 with `threshold`, `ratio`, `knee`, `attack`, `release` and `makeup`. For a plain
 output without that processing, use `master: { gain: 1, dc: 0, limiter: "none" }`.
 
-**Ducking.** `.duck(amount, release)` dips a track under the kick drums (`bd`, `kick…`, or a
-track named `kick`), for the pumping of house and trance bass and pads: `.duck(0.5, 0.2)`
-lowers it by half and recovers over 0.2 seconds.
+### Intensity
 
-Walzer's older spellings still work where they map cleanly: `.sound()` for `s`, `.gate(x)`
-for `clip`, `.reverb(send, { size, lowpass })` for `room`/`size`/`roomlp`, and
-`.delay(mix, time, feedback)`.
-
-## Labels or a module
-
-A song can be written in two styles that play the same. In the **label style** above
-each labeled line is a track. It needs the editor (or `evaluate()`) to run, since
-a label is not a variable in JavaScript and a quoted string is a pattern only to Walzer's
-transpiler. The **module style** is plain JavaScript that runs wherever `walzerjs` is installed:
-the tracks are constants, `song()` lists them under their intensity, and the module exports
-the song.
+A game or app sets an intensity from 0 to 1 while the song plays. In `song()`, a number
+groups the tracks that join once the intensity reaches it; tracks written directly always
+play. Layers stay in time while silent and fade in and out smoothly.
 
 <!-- prettier-ignore -->
 ```js
-import { chord, note, s, setcpm, song } from "walzerjs";
+import { chord, degree, song, sound } from "walzerjs";
 
-setcpm(104 / 4);
+const pad = chord("<Em7 Cmaj7>").voicing().sound("pad").gain(0.03);
+const kick = sound("bd ~ bd ~");
+const snare = sound("~ sd ~ [sd sd]").gain(0.5);
+const lead = degree("7 [9 11] 12 ~").scale("E4:minor").sound("lead").gain(0.05);
 
-const kick = s("bd*4");
-const bass = note("c2 ~ g1 ~").s("bass").gain(0.2).duck(0.4);
-const keys = chord("<Cm7 Ab^7>").voicing().s("keys").gain(0.06).room(0.3)
-  .during("2-4 6-8");
-
-export default song({ title: "Eight bars", bars: 8 }, { kick, bass, 0.5: { keys } });
+export default song(
+  { title: "Encounter", bpm: 132, bars: 4 },
+  { pad, 0.35: { kick, snare }, 0.75: { lead } },
+);
 ```
 
-The **Labels / Module** switch above the editor converts between the two as one undoable
-edit; the module style also plays and edits in the editor. Converting changes only what
-differs: labels become constants, a trailing `.intensity(n)` becomes a group of `song()`, the
-names the code uses are imported, and a string that a method is called on is parsed with
-`m()` (`m("0 7").add(…)`). Comments and all other code stay as they are, and converting back
-gives the original code. In the editor the lanes follow the order of the code in both styles,
-so converting changes neither the lanes nor their colors. A label that names something the
-code also uses gets a constant with another name (`note: note(…)` becomes
-`const noteTrack = note(…)` and `{ note: noteTrack }`). Code that
-`song()` does not list by name, such as `song({}, tracks)`, cannot be converted.
+### Sections
 
-The same conversion is available as functions: `toModule(code)`, `toLabels(code)` and
-`codeStyle(code)`. Tempo, `samples()`, `all()` and the other song-wide calls apply to the
-next `song()` in a module, which starts the one after it afresh.
+`.during("0-8 16-24")` plays a track only in those bars of the loop (counted from 0, end
+excluded; fractions work). The track keeps counting bars across the gaps, so its `<…>`
+items stay aligned to song bars, and notes and echoes ring through a break. Several tracks
+can share windows through a constant: `const groove = "2-8 10-16"`. A later `.during()`
+replaces an earlier one. For a section that plays something else, write another part with
+its own `.during()` and `stack()` the two.
+
+### Ducking
+
+`.duck(amount, release, by)` dips a track under the kick drums (`bd`, `kick…`, or a track
+named `kick`), for the pumping of house and trance bass and pads: `.duck(0.5, 0.2)` lowers
+it by half and recovers over 0.2 seconds. `by` names another track to duck under.
 
 ## Playing a song in an app
 
@@ -386,7 +429,7 @@ startButton.onclick = async () => {
 };
 ```
 
-A song is what `song()` returns, the code of a song as a string (either style; it runs with
+A song is what `song()` returns, the code of a song module as a string (it runs with
 `new Function`, so pass only code you trust), a `compileProgram()` result, or a score with
 its samples packed in (the editor's **JSON** export, parsed). For a player that loads first
 and starts later, use the class:
@@ -398,7 +441,7 @@ and starts later, use the class:
 | `play(from = 0)`             | starts at `from` seconds within the loop                                 |
 | `pause()`, `resume()`        | holds and continues playback                                             |
 | `seek(seconds)`              | jumps within the loop; echoes and held notes there sound at once         |
-| `setIntensity(0..1)`         | which `.intensity()` layers play; they fade in and out smoothly          |
+| `setIntensity(0..1)`         | which intensity groups play; they fade in and out smoothly               |
 | `setTrackLevel(name, level)` | one track at `level` (1 as written, 0 silent; `undefined` restores)      |
 | `update(song)`               | replaces the song at the next bar, without stopping                      |
 | `position()`, `loops()`      | seconds within the loop, completed passes                                |
@@ -421,8 +464,7 @@ The samples are not part of the package. They are fetched from
 Walzer's repository, pinned to a commit (`AUDIO_URL`, exported): the files live in
 `public/audio/` there, and a pinned URL always serves the same bytes. Set `audio` to a folder
 of your own (a copy of `public/audio/`, e.g. `audio: base + "audio/"`) to serve them
-yourself. While the repository is private, those URLs answer only to its members; serve
-the samples yourself until it is public. Other packs (VCSL, soundfonts, and the opt-in
+yourself. Other packs (VCSL, soundfonts, and the opt-in
 Dirt-Samples and drum machines) load from their own URLs. [embed.html](../embed.html) is a page that plays a
 song this way.
 
@@ -444,36 +486,26 @@ cache and is requested with `no-store`, so it is fetched again on each visit.
 The editor starts playing as soon as the sounds of the first four seconds have arrived; the
 others join at a bar line once they are in. Its dev server serves `public/audio/` itself. A
 production build fetches from `AUDIO_URL` and leaves the samples out of `dist/` (3 MB
-instead of 23 MB); `VITE_WALZER_AUDIO=local npm run build` ships them with it (needed while
-the repository is private), and `VITE_WALZER_AUDIO=<folder URL>` fetches from another copy.
+instead of 23 MB); `VITE_WALZER_AUDIO=local npm run build` ships them with it, and
+`VITE_WALZER_AUDIO=<folder URL>` fetches from another copy.
 
 After adding or changing samples: commit and push them, then run
 `node scripts/pin-audio.mjs` to move the pin (`tests/audio-url.test.ts` fails until then).
 
-## Pasting code from elsewhere (experimental)
-
-Functions and controls not used in Walzer's own songs and docs are kept for pasted Strudel
-code. They are experimental: they may behave differently, change or be removed, and pasted
-code is not guaranteed to work.
-
-Walzer reads the forms that code written for the Strudel REPL uses: `$:` and named
-blocks, `setcps`/`setcpm`, `samples(...)`, `await`, `register`, `all` and a final
-`stack(...)`. Pasted code that needs Dirt-Samples or drum machines gets the opt-in line
-added automatically ([opt-in packs](#opt-in-packs-dirt-samples-and-drum-machines)).
-
-- **Ignored without an error:** live-coding visuals, external outputs (MIDI, OSC, Hydra, etc.) and live inputs (mouse, keyboard, gamepad, sliders).
-- **Known differences:** songs loop over a finite length (auto-detected up to 64 bars, or set with `song({ bars })`) rather than running forever; random values, reverb tails and chord voicings are Walzer's own (deterministic and repeating with the loop).
-
 ## Agent workflow
 
-1. Start from an example in [`examples/`](../examples/) or the song above. Keep one track per
-   label, comment what each part does, and write the chords once.
-2. Compile and read the result. `evaluate` runs the code; `compileProgram` returns the Score
+1. **Read this file first, every time.** The notation and the function names are
+   experimental and change between versions. Always reference the latest docs: this file
+   and [CHANGELOG.md](../CHANGELOG.md) of the version you are working with. Do not write a
+   song from memory of an earlier version or of a similar language; code written for other
+   environments does not run in Walzer.
+2. Start from an example in [`examples/`](../examples/) or the song above. Keep one constant
+   per track, comment what each part does, and write the chords once.
+3. Compile and read the result. `evaluate` runs the code; `compileProgram` returns the Score
    v2 JSON and its warnings:
 
    ```ts
-   import { evaluate } from "./src/pattern/evaluate.ts";
-   import { compileProgram, validateScore } from "./src/score/index.ts";
+   import { compileProgram, evaluate, validateScore } from "walzerjs";
 
    const program = evaluate(source); // throws EvaluationError with line and column
    const { score, warnings } = compileProgram(program);
@@ -481,14 +513,15 @@ added automatically ([opt-in packs](#opt-in-packs-dirt-samples-and-drum-machines
    console.log(validateScore(score)); // [] when valid
    ```
 
-   Check the loop length (`score.cycles`), the event count per track and that there are no
-   warnings (unknown sounds, tracks that do not repeat, missing bank sounds).
+   Check the loop length in bars (`score.cycles`), the number of notes per track and that
+   there are no warnings (unknown sounds, unknown parameters, missing bank sounds). In this
+   repository, import from `./src/index.ts` instead.
 
-3. Render and listen: `npm run render -- song.music.js --wasm` writes a WAV to `artifacts/`;
+4. Render and listen: `npm run render -- song.music.js --wasm` writes a WAV to `artifacts/`;
    add `--intensity=0.2` or `--intensity=0.95` for other layers. The native renderer
    (`npm run native:build`, then `target/release/music-render score.json out.wav 48000 0.7
 public/audio --loops 2`) renders a score for several loops, so the wrap can be checked.
-4. Check the levels (no clipping, an RMS like the examples') and that the loop wrap has no gap
+5. Check the levels (no clipping, an RMS like the examples') and that the loop wrap has no gap
    or click. Keep the seed when comparing versions.
 
 Compilation is deterministic for a given source and seed; avoid `Math.random()` and
@@ -497,7 +530,11 @@ sandbox, so run only trusted code there.
 
 ## Limits
 
-A loop is at most 1024 bars and 2048 seconds, with up to 32 tracks, 16 orbits and 100,000
-events; detected loops are at most 64 bars. A score may use 16 different reverbs with at most
-40 seconds of room size between them. Sources are limited to 100,000 characters. Tempo is
-20–999 bpm.
+A loop is at most 1024 bars and 2048 seconds, with up to 32 tracks, 16 buses and 100,000
+notes. A score may use 16 different reverbs with at most 40 seconds of room size between
+them. A notation string has at most 10,000 characters and 16 levels of brackets, and a song's
+code at most 100,000 characters. The numbers after `*` and `/` lie between 1/64 and 64, `!`
+and the steps of a rhythm go up to 64, `@` up to 256. Tempo is 20–999 bpm.
+
+Mistakes stop the song with a message: a string that cannot be read, a word where a setting
+takes a number (`.lpf("bright")`), a method or a `song()` option that does not exist.

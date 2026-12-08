@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline conversion of pinned WebAudioFont instrument data to portable PCM zones.
-No WebAudioFont player or reference-implementation runtime is used. libsndfile is a build-time decoder.
+No WebAudioFont player runtime is used. libsndfile is a build-time decoder.
 """
 import array, base64, ctypes as C, ctypes.util, hashlib, json, re, sys, urllib.request, wave
 from pathlib import Path

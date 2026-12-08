@@ -1,7 +1,7 @@
 node_modules/
 dist/
 dist-lib/
-src/pattern/javascript-parser.js
+src/core/javascript-parser.js
 target/
 .tools/
 .cache/
@@ -9,5 +9,4 @@ artifacts/
 test-results/
 *.log
 .DS_Store
-reference/
 __pycache__/

@@ -1038,8 +1038,7 @@ JSON with samples, WAV) contain their audio: do not ship those.
 
 IMPORTED INSTRUMENT DATA
 Converted offline from pinned WebAudioFont data files of webaudiofontdata
-(github.com/felixroos/webaudiofontdata). No WebAudioFont player code is bundled, nor any
-code of the AGPL-3.0 JavaScript pattern library named in Walzer's README.
+(github.com/felixroos/webaudiofontdata). No WebAudioFont player code is bundled.
 The webaudiofontdata files are published under MIT. FluidR3 is MIT (see LICENSE-FluidR3.txt).
 Do not describe these recordings collectively as CC0 or wholly original Walzer assets.
 
@@ -3852,36 +3851,6 @@ https://crates.io/crates/winnow/1.0.4
 Declared license: MIT
 
 --- LICENSE-MIT: word for word the text of portable-atomic 1.15.0 (LICENSE-MIT) above ---
-
-========================================================================
-@tonaljs/scale-type 4.10.3
-Pattern library (scale data)
-https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3
-Declared license: MIT
-
---- LICENSE-Tonal.txt ---
-The MIT License (MIT)
-
-Copyright (c) 2015 danigb
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 
 ========================================================================
 ahash 0.8.12
