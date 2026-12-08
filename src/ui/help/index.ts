@@ -13,6 +13,8 @@ import { parseNotation, stepsBetween } from "../../core/notation.ts";
 import {
   CHORDS,
   SCALE_NAMES,
+  VOICING_NAMES,
+  invertVoicing,
   midiOf,
   noteName as nameOfMidi,
   parseChord,
@@ -20,6 +22,7 @@ import {
   scaleNote,
   voiceChord,
   type VoicingMode,
+  type VoicingName,
 } from "../../core/theory.ts";
 import {
   SYNTH_PRESETS,
@@ -102,6 +105,16 @@ export function nameHelp(
 const hz = (midi: number) => `${(440 * 2 ** ((midi - 69) / 12)).toFixed(2)} Hz`;
 const noteName = (midi: number) =>
   Number.isInteger(midi) ? nameOfMidi(midi) : `MIDI ${midi}`;
+
+/** What each voicing of `.voicing()` is, for hovers and completions. */
+const VOICINGS: Record<VoicingName, string> & Record<string, string> = {
+  full: "the root at the bottom and three voices or more over it (the default)",
+  rootless:
+    "four voices without the root, with the ninth or thirteenth that suits the chord, as a pianist plays over a bass",
+  drop2:
+    "four voices in close position with the second from the top an octave lower",
+  close: "every note of the chord once, as near together as they go",
+};
 
 const QUALITY: Record<string, string> = {
   "": "major",
@@ -244,6 +257,12 @@ function chordLines(atom: string, chain: ChainInfo): string[] {
   const lines = [
     `Chord ${atom}: ${QUALITY[quality] ?? quality}, ${voiceChord(chord).map(noteName).join(" ")} in root position.`,
   ];
+  // A whole number written on the chain; one that changes over time is left out.
+  const steps = Number(chain.inversion);
+  const inverted =
+    Number.isInteger(steps) && steps !== 0 && Math.abs(steps) <= 24;
+  const invert = (notes: number[]) =>
+    inverted ? invertVoicing(notes, steps) : notes;
   if (chain.voicing || chain.anchor !== undefined || chain.mode !== undefined) {
     const anchorText =
       typeof chain.anchor === "string" || typeof chain.anchor === "number"
@@ -255,10 +274,24 @@ function chordLines(atom: string, chain: ChainInfo): string[] {
         ? chain.mode
         : "below"
     ) as VoicingMode;
+    const name = VOICING_NAMES.find((n) => n === chain.voicing) ?? "full";
+    const notes = invert(voiceChord(chord, { anchor, mode, name }))
+      .map(noteName)
+      .join(" ");
+    const place = `${mode} ${noteName(anchor)}`;
     lines.push(
-      `Voiced ${mode} ${noteName(anchor)}: ${voiceChord(chord, { anchor, mode }).map(noteName).join(" ")}.`,
+      // The root mode is root position, and a close voicing sits at its anchor: only the
+      // others follow the chord before.
+      mode === "root"
+        ? `Voiced ${place}: ${notes}.`
+        : name === "close"
+          ? `Voiced close ${place}: ${notes}.`
+          : `Voiced ${name} ${place}: ${notes} by itself; after another chord, the voicing nearest to that one.`,
     );
-  }
+  } else if (inverted)
+    lines.push(
+      `Inversion ${steps}: ${invert(voiceChord(chord)).map(noteName).join(" ")}.`,
+    );
   return lines;
 }
 
@@ -403,12 +436,27 @@ export function valueLines(atom: string, context: StringUse): string[] {
       const modes: Record<string, string> = {
         below: "the top note at or below the anchor (the default)",
         above: "the bottom note at or above the anchor",
-        root: "the chord's root (or slash bass) at or above the anchor, the rest over it",
+        root: "the chord's root (or slash bass) at or above the anchor, the rest over it in root position",
       };
       return modes[atom]
         ? [`Voicing mode ${atom}: ${modes[atom]}.`]
         : [`Voicing modes are below, above and root.`];
     }
+    case "voicing":
+      return VOICINGS[atom]
+        ? [
+            `Voicing ${atom}: ${VOICINGS[atom]}.`,
+            atom === "close"
+              ? "It sits right under (or over) the anchor, whatever came before."
+              : "The notes are chosen by Tonal's voicing rules, within two octaves of the anchor and as near the chord before as they go.",
+          ]
+        : [`Voicings are ${VOICING_NAMES.join(", ")}.`];
+    case "inversion":
+      return [
+        /^-?\d+$/.test(atom)
+          ? `Inversion ${atom}: every note of the chord moves ${Math.abs(Number(atom))} of its own notes ${Number(atom) < 0 ? "down" : "up"} (1 turns c e g into e g c).`
+          : `"${atom}" is not a whole number of chord notes.`,
+      ];
     case "arp":
       return [
         `Note ${atom} of the ones sounding together: counted from 0, the first as written, wrapping round.`,
@@ -665,7 +713,15 @@ export function patternGrid(
 /** Whether a string's use plays a step grid (bar windows and names do not). */
 export function hasGrid(context: StringUse): boolean {
   const kind = kindOf(context.use);
-  return !["during", "scale", "bank", "mode", "samples", "duck"].includes(kind);
+  return ![
+    "during",
+    "scale",
+    "bank",
+    "mode",
+    "voicing",
+    "samples",
+    "duck",
+  ].includes(kind);
 }
 
 /* ---------- Completions ---------- */
@@ -685,6 +741,7 @@ export interface Completions {
   scales: Completion[];
   chords: Completion[];
   modes: Completion[];
+  voicings: Completion[];
   vowels: Completion[];
 }
 
@@ -777,6 +834,12 @@ export function completions(): Completions {
     type: "enum",
     detail: "voicing mode",
   }));
+  const voicings = VOICING_NAMES.map((label): Completion => ({
+    label,
+    type: "enum",
+    detail: "voicing",
+    info: `${VOICINGS[label]}.`,
+  }));
   const vowels = "a e i o u ae aa oe ue y uh un en an on"
     .split(" ")
     .map((label): Completion => ({ label, type: "enum", detail: "vowel" }));
@@ -789,6 +852,7 @@ export function completions(): Completions {
     scales,
     chords,
     modes,
+    voicings,
     vowels,
   };
   return built;

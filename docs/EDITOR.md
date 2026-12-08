@@ -34,7 +34,7 @@ Hover or click any built-in name, value, or notation symbol for inline help. Cli
 - **Names:** One-line docs for every function, method, signal and `song()` option, with the arguments in order. Names you declare yourself are not shadowed.
 - **Notation & values:** Explains the symbols of a notation string and context-aware values: the source and licence of a name in `sound()`, MIDI number and frequency in `note()`, scale degrees in `degree()`, the notes of a symbol in `chord()`, and bar windows in `during()`. A live step grid below shows what each bar plays with a moving playhead.
 - **Interactive control widgets:** Hovering a sound control (envelopes, filters, distortions, `pw`, `fm`, `vib`, `tremolo`, `phaser`, `delay`, `room`/`roomsize`, `duck`, `pan`, synth waves) draws the engine's curve and lets you drag handles, sliders, or wave choices to edit the code live (one drag = one undo step).
-- **Completion:** Typing or **Ctrl+Space** offers functions, methods, signals, your own constants/tracks, `song()` options, and context-aware string completions (sounds, scales, chords, voicing modes, vowels). Help data loads on first use.
+- **Completion:** Typing or **Ctrl+Space** offers functions, methods, signals, your own constants/tracks, `song()` options, and context-aware string completions (sounds, scales, chords, voicings and their modes, vowels). Help data loads on first use.
 
 ## Pasting code and opt-in packs
 

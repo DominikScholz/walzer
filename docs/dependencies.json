@@ -120,10 +120,58 @@
     "web": true
   },
   {
+    "name": "@tonaljs/chord",
+    "version": "6.8.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/chord/v/6.8.1",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/chord-detect",
+    "version": "4.12.0",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/chord-detect/v/4.12.0",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/chord-type",
+    "version": "5.4.3",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/chord-type/v/5.4.3",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
     "name": "@tonaljs/collection",
     "version": "4.9.4",
     "license": "MIT",
     "source": "https://www.npmjs.com/package/@tonaljs/collection/v/4.9.4",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/interval",
+    "version": "5.2.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/interval/v/5.2.1",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/midi",
+    "version": "4.11.3",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/midi/v/4.11.3",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/note",
+    "version": "4.14.1",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/note/v/4.14.1",
     "scope": "Browser editor",
     "web": true
   },
@@ -168,10 +216,42 @@
     "web": true
   },
   {
+    "name": "@tonaljs/range",
+    "version": "4.9.11",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/range/v/4.9.11",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
     "name": "@tonaljs/scale-type",
     "version": "4.10.3",
     "license": "MIT",
     "source": "https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/voice-leading",
+    "version": "5.2.5",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/voice-leading/v/5.2.5",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/voicing",
+    "version": "5.4.5",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/voicing/v/5.4.5",
+    "scope": "Browser editor",
+    "web": true
+  },
+  {
+    "name": "@tonaljs/voicing-dictionary",
+    "version": "5.1.17",
+    "license": "MIT",
+    "source": "https://www.npmjs.com/package/@tonaljs/voicing-dictionary/v/5.1.17",
     "scope": "Browser editor",
     "web": true
   },

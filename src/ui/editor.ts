@@ -429,6 +429,8 @@ async function dslCompletion(
       };
     }
     if (use === "mode") return { from, options: lists.modes, validFor: valid };
+    if (use === "voicing")
+      return { from, options: lists.voicings, validFor: valid };
     if (use === "vowel")
       return { from, options: lists.vowels, validFor: valid };
     return null;

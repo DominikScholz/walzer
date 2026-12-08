@@ -116,6 +116,7 @@ const CHAIN_KEYS: Record<string, string> = {
   bank: "bank",
   anchor: "anchor",
   mode: "mode",
+  inversion: "inversion",
   variant: "variant",
 };
 
@@ -125,10 +126,14 @@ function chainInfo(state: EditorState, call: SyntaxNode): ChainInfo {
   // Innermost first, so the outermost call (the one written last) is read last and wins,
   // as it does when the part plays.
   for (const { name, call: c } of chainCalls(state, call).reverse()) {
-    if (name === "voicing") info.voicing = true;
     const key = CHAIN_KEYS[name];
+    const value =
+      c === call
+        ? undefined
+        : staticValue(state, argNodes(c.getChild("ArgList"))[0]);
+    // `.voicing()` voices the chords also without a name.
+    if (name === "voicing") info.voicing = value ?? true;
     if (!key || c === call) continue;
-    const value = staticValue(state, argNodes(c.getChild("ArgList"))[0]);
     if (value !== undefined) info[key] = value;
   }
   return info;

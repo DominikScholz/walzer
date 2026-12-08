@@ -93,7 +93,7 @@ Four functions start a part from notation, and `stack()` joins parts:
 | `note("c3 e3 [g3 c4]")`   | pitches by name or MIDI number; `.sound()` names what plays them                     |
 | `sound("kick ~ snare ~")` | sounds by name: drums and other samples that need no pitch                           |
 | `degree("0 2 4")`         | scale degrees, 0 the root; `.scale("C4:minor")` names the scale (default `C4:major`) |
-| `chord("<Dm7 G7 Cmaj7>")` | chord symbols, in root position; `.voicing()` voices them closely                    |
+| `chord("<Dm7 G7 Cmaj7>")` | chord symbols, in root position; `.voicing()` spreads them into a full voicing       |
 | `stack(a, b, …)`          | several parts as one track                                                           |
 
 A part is never changed: every method returns a new one, so a part can be kept in a constant
@@ -133,16 +133,17 @@ them.
 
 ### Pitch and chords
 
-| Method                  | Does                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `.add(amount)`          | adds to the written values: semitones for `note()` and `chord()`, degrees for `degree()`           |
-| `.transpose(semitones)` | moves the finished pitch by semitones                                                              |
-| `.scale("C4:minor")`    | the scale `degree()` counts in: a root with its octave, a colon, the scale's name                  |
-| `.note("d2")`           | sets the pitch of a part made with `sound()`, or replaces the notes written                        |
-| `.voicing()`            | voices the chords of `chord()` closely under an anchor note (`c5`)                                 |
-| `.anchor("c5")`         | the note a voicing stays next to; `"<b4 d5>"` gives one per bar                                    |
-| `.mode("below")`        | where a voicing sits: its top `"below"` the anchor, its bottom `"above"` it, or its `"root"` there |
-| `.rootNotes(octave)`    | only the bass note of each chord, in this octave (2 by default)                                    |
+| Method                  | Does                                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.add(amount)`          | adds to the written values: semitones for `note()` and `chord()`, degrees for `degree()`                                                                  |
+| `.transpose(semitones)` | moves the finished pitch by semitones                                                                                                                     |
+| `.scale("C4:minor")`    | the scale `degree()` counts in: a root with its octave, a colon, the scale's name                                                                         |
+| `.note("d2")`           | sets the pitch of a part made with `sound()`, or replaces the notes written                                                                               |
+| `.voicing("full")`      | voices the chords of `chord()` under an anchor note (`c5`), each near the chord before; `"full"` is the default, also without a name (**Voicings** below) |
+| `.anchor("c5")`         | the note a voicing stays next to; `"<b4 d5>"` gives one per bar                                                                                           |
+| `.mode("below")`        | where a voicing sits: its top `"below"` the anchor, its bottom `"above"` it, or its `"root"` there                                                        |
+| `.inversion(steps)`     | moves each chord up along its own notes: `1` turns c e g into e g c, `-1` into g c e; `"<0 1>"` gives one per bar                                         |
+| `.rootNotes(octave)`    | only the bass note of each chord, in this octave (2 by default)                                                                                           |
 
 Degrees go on above and below the octave (`7` is the octave of a seven-note scale, `-1` the
 note under the root).
@@ -160,6 +161,37 @@ Chord symbols are a root and a quality, with an optional bass note after a slash
 `Caug`, `Csus2`, `Csus4`, `C7sus4`, `Cadd9`, `Cmadd9`, `C9`, `Cmaj9`, `Cm9`, `C11`, `Cm11`,
 `C13`, `C7b9`, `C7#9`, `C7#11` and `C7b13`. `C3:m7` gives the root its octave. Without
 `.voicing()` a chord sounds in root position from octave 3, a slash bass below it.
+
+**Voicings.** `.voicing()` spreads the notes of each chord by the voicing rules of
+[Tonal](https://github.com/tonaljs/tonal) (`@tonaljs/voicing`, MIT), so a chord part sounds
+full. `.voicing("rootless")` names another voicing:
+
+| Name         | The notes                                                                                                                                                           | `"<Dm7 G7 Cmaj7>"`                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `"full"`     | the root at the bottom, alone in the lowest octave of the range (from `c3`), and three voices over it (one more for each note a chord has beyond four). The default | d3 c4 f4 a4, g3 b3 d4 f4, c3 b3 e4 g4 |
+| `"rootless"` | four voices without the root, with the ninth or thirteenth that suits the chord, as a pianist plays over a bass                                                     | f3 a3 c4 e4, f3 a3 b3 e4, e3 g3 b3 d4 |
+| `"drop2"`    | four voices in close position with the second from the top an octave lower                                                                                          | d3 a3 c4 f4, d3 g3 b3 f4, c3 g3 b3 e4 |
+| `"close"`    | every note of the chord once, right under the anchor                                                                                                                | d4 f4 a4 c5, d4 f4 g4 b4, e4 g4 b4 c5 |
+
+- **Where.** The notes lie between the anchor (`c5` unless `.anchor()` names another note)
+  and two octaves under it, but not under `c3`, where chords turn to mud. An anchor below
+  `c4` leaves the octave under it. `.mode("above")` turns this round: from the anchor up
+  to two octaves over it, but not over `c6`. `.mode("root")` plays root position from the
+  anchor up, whatever the voicing.
+- **Movement.** Each chord takes the voicing nearest to the chord before it, so the voices
+  move by small steps. In a looping song the first chord follows the last. `"close"` does
+  not look back: it always sits right at its anchor.
+- **Which notes.** `"full"`, `"drop2"` and `"close"` play only the notes the symbol names,
+  a triad with one of them doubled. `"rootless"` adds a ninth or a thirteenth to a seventh
+  chord: write `G7b9` or `G7b13` where the plain ones do not suit the key. A triad has no
+  rootless voicing and keeps its own notes. A slash bass (`D/F#`) is left to the bass part
+  (`.rootNotes()`), so every part can share one progression.
+- A chord that has no voicing of the name asked for, or none in the range, is voiced
+  `"full"`, and failing that `"close"`.
+- `.inversion(steps)` moves a chord afterwards, voiced or in root position: every voice
+  goes `steps` notes of the chord up, or down for a negative number.
+
+Which notes a voicing picks may change between versions, like the notation.
 
 Write the progression once, as a string, and give it to every part:
 

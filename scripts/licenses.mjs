@@ -92,7 +92,7 @@ for (const pkg of metadata.packages) {
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
 // Start with the editor's direct dependencies and follow the lockfile. Their
 // code ships in the page, and the library also bundles the JavaScript parser and
-// Tonal's scale dictionary.
+// Tonal's scale dictionary and voicing packages.
 const bundled = new Set();
 function includeBundled(directory) {
   if (bundled.has(directory)) return;

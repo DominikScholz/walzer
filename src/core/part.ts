@@ -27,12 +27,16 @@ import { randAt, streamSeed } from "./seeded.ts";
 import { Signal } from "./signal.ts";
 import { rangeIn, sourceOf, type Source } from "./sites.ts";
 import {
+  invertVoicing,
   midi,
   parseChord,
   parseScale,
   scaleNote,
   voiceChord,
+  VOICING_NAMES,
+  type Chord,
   type VoicingMode,
+  type VoicingName,
 } from "./theory.ts";
 
 /** What a setting takes: a number, a notation string, a signal, or a list of numbers. */
@@ -62,7 +66,9 @@ interface Leaf {
   speed: number;
   ops: readonly Op[];
   scale: string;
-  voicing: { anchor: Setting; mode: VoicingMode } | null;
+  voicing: { anchor: Setting; mode: VoicingMode; name: VoicingName } | null;
+  /** Notes each chord is moved up along itself. */
+  inversion: Setting | null;
   rootOctave: number | null;
   /** Added to the written values (degrees for `degree()`, semitones otherwise). */
   adds: readonly Setting[];
@@ -397,25 +403,49 @@ export class Part {
           ...(leaf.voicing ?? {
             anchor: { kind: "fixed", value: "c5" },
             mode: "below",
+            name: "full",
           }),
           ...change,
         },
       };
     });
   }
-  /** Voices the chords of `chord()` closely under an anchor note (c5) instead of in root position. */
-  voicing(): Part {
-    return this.voiced({});
+  /**
+   * Voices the chords of `chord()` instead of playing them in root position: within two
+   * octaves under an anchor note (c5), each as near the chord before as it goes. "full"
+   * (the default) puts the root at the bottom and three voices or more over it;
+   * "rootless", "drop2" and "close" are the other voicings.
+   */
+  voicing(name: VoicingName = "full"): Part {
+    if (!VOICING_NAMES.includes(name))
+      throw new Error(
+        `voicing() takes ${VOICING_NAMES.map((n) => `"${n}"`).join(", ")}, or nothing for "full".`,
+      );
+    return this.voiced({ name });
   }
   /** The note a voicing stays next to: `.anchor("g4")`, or one per bar: `.anchor("<b4 d5>")`. */
   anchor(note: Value): Part {
     return this.voiced({ anchor: setting(note, "anchor()") });
   }
-  /** Where a voicing sits: its top "below" the anchor, its bottom "above" it, or its "root" there. */
+  /**
+   * Where a voicing sits: its top "below" the anchor, its bottom "above" it, or its "root"
+   * there (the chord in root position from the anchor up, whatever the voicing).
+   */
   mode(mode: VoicingMode): Part {
     if (!["below", "above", "root"].includes(mode))
       throw new Error('mode() takes "below", "above" or "root".');
     return this.voiced({ mode });
+  }
+  /**
+   * Moves each chord of `chord()` up along its own notes: `.inversion(1)` turns c e g into
+   * e g c, `.inversion(-1)` into g c e. `"<0 1>"` gives one per bar.
+   */
+  inversion(steps: Value): Part {
+    const inversion = setting(steps, "inversion()");
+    return this.each((leaf) => {
+      if (leaf.mode !== "chord") throw new Error("inversion() needs chord().");
+      return { ...leaf, inversion };
+    });
   }
   /** Plays only the bass note of each chord of `chord()`, in this octave. */
   rootNotes(octave = 2): Part {
@@ -522,6 +552,7 @@ function make(mode: Mode, notation: unknown, name: string): Part {
       ops: [],
       scale: "C4:major",
       voicing: null,
+      inversion: null,
       rootOctave: null,
       adds: [],
       transposes: [],
@@ -602,7 +633,34 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
 
   // 1. The notation, laid out over the song.
   let tones: Tone[] = [];
-  for (const step of stepsBetween(leaf.tree, 0, bars * leaf.speed, seed)) {
+  const steps = stepsBetween(leaf.tree, 0, bars * leaf.speed, seed);
+  const { voicing } = leaf;
+  /**
+   * The voicing of a chord that starts at `start`, as near `before` (the voicing of the
+   * chord before) as it goes.
+   */
+  const voice = (symbol: Chord, start: number, before?: number[]) =>
+    voiceChord(symbol, {
+      anchor: readNumber(voicing!.anchor, start, seed, "anchor()", true) ?? 72,
+      mode: voicing!.mode,
+      name: voicing!.name,
+      previous: before,
+    });
+  let voicedBefore: number[] | undefined;
+  // The first chord of a loop follows its last: one round ahead finds what it comes from.
+  if (leaf.mode === "chord" && voicing && leaf.rootOctave === null && ctx.loop)
+    try {
+      for (const step of steps)
+        voicedBefore = voice(
+          parseChord(step.value),
+          step.start / leaf.speed,
+          voicedBefore,
+        );
+    } catch {
+      // The step that cannot be read is reported below, with its place.
+      voicedBefore = undefined;
+    }
+  for (const step of steps) {
     const start = step.start / leaf.speed;
     const length = step.length / leaf.speed;
     const sites = site(leaf.source, step.at, step.value.length);
@@ -643,11 +701,15 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
         pitches = [
           12 * (leaf.rootOctave + 1) + (symbol.bass ?? symbol.root % 12),
         ];
-      else if (leaf.voicing) {
-        const anchor =
-          readNumber(leaf.voicing.anchor, start, seed, "anchor()", true) ?? 72;
-        pitches = voiceChord(symbol, { anchor, mode: leaf.voicing.mode });
-      } else pitches = voiceChord(symbol);
+      else if (voicing)
+        pitches = voicedBefore = voice(symbol, start, voicedBefore);
+      else pitches = voiceChord(symbol);
+      if (leaf.inversion && leaf.rootOctave === null) {
+        const by = readNumber(leaf.inversion, start, seed, "inversion()") ?? 0;
+        if (!Number.isInteger(by) || Math.abs(by) > 24)
+          throw new Error("inversion() takes whole numbers from -24 to 24.");
+        pitches = invertVoicing(pitches, by);
+      }
       for (const pitch of pitches) tones.push({ start, length, pitch, sites });
     }
   }

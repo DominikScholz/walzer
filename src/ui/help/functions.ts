@@ -31,7 +31,7 @@ const SECTIONS: [string, Form, string][] = [
 note | ("c3 e3 [g3 c4]") | A part of pitches: note names (c4 is middle C, f#3, bb2) or MIDI numbers, one round of the string per bar; .sound() names what plays them.
 sound | ("kick ~ snare ~") | A part of sounds by name, one per step: drums and other samples that need no pitch; "hh:3" is variant 3 of a set.
 degree | ("0 2 4") | A part of scale degrees, 0 the root; .scale("C4:minor") names the scale (C4:major without it).
-chord | ("<Dm7 G7 Cmaj7>") | A part of chord symbols, played in root position; .voicing() voices them closely.
+chord | ("<Dm7 G7 Cmaj7>") | A part of chord symbols, played in root position; .voicing() spreads them into a full voicing.
 stack | (a, b, …) | Several parts as one track, playing together. With notation items instead, the items at the same time, like "[a, b]".
 `,
   ],
@@ -112,9 +112,10 @@ add | (amount) | Adds to the written values: semitones for note() and chord(), s
 transpose | (semitones) | Moves the finished pitch by semitones.
 scale | ("C4:minor") | The scale the degrees of degree() count in: a root with its octave, then the scale's name.
 note | ("d2") | Sets the pitch: for a part made with sound(), or over the notes written.
-voicing | () | Voices the chords of chord() closely under an anchor note (c5) instead of in root position.
+voicing | () | Voices the chords of chord() within two octaves under an anchor note (c5), each as near the chord before as it goes: the root at the bottom, three voices or more over it. .voicing("rootless"), .voicing("drop2") and .voicing("close") name other voicings.
 anchor | ("c5") | The note a voicing stays next to; "<b4 d5>" gives one per bar.
-mode | ("below") | Where a voicing sits: its top "below" the anchor, its bottom "above" it, or its "root" there.
+mode | ("below") | Where a voicing sits: its top "below" the anchor, its bottom "above" it, or its "root" there (root position from the anchor up).
+inversion | (steps) | Moves each chord of chord() up along its own notes: 1 turns c e g into e g c, -1 into g c e. "<0 1>" gives one per bar.
 rootNotes | (octave) | Plays only the bass note of each chord of chord(), in this octave (2 by default).
 `,
   ],

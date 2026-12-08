@@ -39,6 +39,8 @@ import {
   CHORDS,
   SCALES,
   SCALE_NAMES,
+  VOICING_NAMES,
+  invertVoicing,
   isNoteName,
   midi,
   midiOf,
@@ -374,19 +376,27 @@ test("chords: every quality in the table is spelled from its root", () => {
     assert.equal(new Set(intervals).size, intervals.length, quality);
     assert.ok(intervals.length >= 2 && intervals.at(-1)! <= 24, quality);
     const parsed = parseChord(`F#${quality}`);
-    assert.deepEqual(parsed, { root: 54, intervals, bass: null }, quality);
+    assert.deepEqual(
+      parsed,
+      { root: 54, intervals, bass: null, quality },
+      quality,
+    );
     assert.deepEqual(parseChord(`F#2:${quality}`).root, 42, quality);
   }
   assert.deepEqual(parseChord("Bb"), {
     root: 58,
     intervals: CHORDS[""],
     bass: null,
+    quality: "",
   });
   assert.deepEqual(parseChord("D/F#"), {
     root: 50,
     intervals: CHORDS[""],
     bass: 6,
+    quality: "",
   });
+  assert.equal(parseChord("Bbm7/Eb").quality, "m7");
+  assert.equal(parseChord("C3:m7").quality, "m7");
   assert.deepEqual(parseChord("Am7/G").bass, 7);
   assert.throws(() => parseChord("H"), /Unknown chord "H"/);
   assert.throws(() => parseChord("c"), /Unknown chord "c"/);
@@ -395,20 +405,20 @@ test("chords: every quality in the table is spelled from its root", () => {
   assert.throws(() => parseChord("x3:m"), /is not a note/);
 });
 
-test("voicings keep every chord tone and sit where the anchor says", () => {
+test("close voicings and the root mode keep every chord tone and sit where the anchor says", () => {
   const classes = (notes: number[]) =>
     [...new Set(notes.map((n) => n % 12))].sort();
   for (const symbol of ["C", "Am7", "F#maj7", "Bbm9", "G7", "Dsus4", "Edim"]) {
     const chord = parseChord(symbol);
     const tones = classes(chord.intervals.map((i) => chord.root + i));
     for (const anchor of [48, 55, 60, 67, 72]) {
-      const low = voiceChord(chord, { anchor, mode: "below" });
+      const low = voiceChord(chord, { anchor, mode: "below", name: "close" });
       assert.deepEqual(classes(low), tones, `${symbol} below ${anchor}`);
       assert.ok(
         low.at(-1)! <= anchor && low[0]! > anchor - 12,
         `${symbol} below ${anchor}`,
       );
-      const high = voiceChord(chord, { anchor, mode: "above" });
+      const high = voiceChord(chord, { anchor, mode: "above", name: "close" });
       assert.deepEqual(classes(high), tones, `${symbol} above ${anchor}`);
       assert.ok(
         high[0]! >= anchor && high.at(-1)! < anchor + 12,
@@ -435,9 +445,219 @@ test("voicings keep every chord tone and sit where the anchor says", () => {
     [42, 45, 50],
   );
   assert.deepEqual(
-    voiceChord(parseChord("D/F#"), { anchor: 60, mode: "below" }),
+    voiceChord(parseChord("D/F#"), {
+      anchor: 60,
+      mode: "below",
+      name: "close",
+    }),
     [50, 54, 57],
   );
+});
+
+const C3 = 48,
+  C5 = 72,
+  C6 = 84;
+const classesOf = (chord: ReturnType<typeof parseChord>) =>
+  new Set(chord.intervals.map((i) => (chord.root + i) % 12));
+
+test("a full voicing has the root at the bottom and three voices or more over it", () => {
+  const spans: number[] = [];
+  for (const quality of Object.keys(CHORDS))
+    for (const root of ["C", "F#", "Bb"]) {
+      const symbol = `${root}${quality}`;
+      const chord = parseChord(symbol);
+      const tones = classesOf(chord);
+      const notes = voiceChord(chord, { anchor: C5, mode: "below" });
+      assert.deepEqual(
+        notes,
+        [...notes].sort((a, b) => a - b),
+        symbol,
+      );
+      assert.equal(new Set(notes).size, notes.length, symbol);
+      // Four notes, or as many as a chord of five or six has: never fewer than close
+      // position. Three where the two notes of a power chord have no room for a fourth.
+      assert.ok(
+        notes.length >= (tones.size > 2 ? Math.max(4, tones.size) : 3) &&
+          notes.length <= Math.max(4, tones.size),
+        `${symbol}: ${notes}`,
+      );
+      // Between c3 and the anchor, c5, and a major sixth wide or more.
+      assert.ok(notes[0]! >= C3 && notes.at(-1)! <= C5, `${symbol}: ${notes}`);
+      spans.push(notes.at(-1)! - notes[0]!);
+      assert.ok(spans.at(-1)! >= 9, `${symbol}: ${notes}`);
+      // The root alone in the octave from c3, the rest from g3 up.
+      assert.equal(notes[0]! % 12, chord.root % 12, symbol);
+      assert.ok(
+        notes[0]! < C3 + 12 && notes[1]! >= C3 + 7,
+        `${symbol}: ${notes}`,
+      );
+      // Only notes of the chord, the third (or what stands for it) and the seventh among them.
+      for (const note of notes) assert.ok(tones.has(note % 12), symbol);
+      for (const interval of chord.intervals)
+        if ([2, 3, 4, 5, 10, 11].includes(interval))
+          assert.ok(
+            notes.some((n) => n % 12 === (chord.root + interval) % 12),
+            `${symbol} keeps ${interval}`,
+          );
+    }
+  // Wider than an octave on average: close position is narrower than one.
+  assert.ok(spans.reduce((sum, span) => sum + span, 0) / spans.length > 12);
+  assert.deepEqual(
+    voiceChord(parseChord("Am7"), { anchor: C5, mode: "below" }),
+    [57, 60, 64, 67],
+  );
+  assert.deepEqual(
+    voiceChord(parseChord("C"), { anchor: C5, mode: "below", name: "full" }),
+    [48, 64, 67, 72],
+  );
+  // A slash bass is left to the bass part.
+  assert.deepEqual(
+    voiceChord(parseChord("C/E"), { anchor: C5, mode: "below" }),
+    [48, 64, 67, 72],
+  );
+});
+
+test("voicings stay within two octaves of the anchor, out of the mud and the squeak", () => {
+  const symbols = ["C", "Am7", "F#maj7", "Bbm9", "G7", "Dsus4", "Edim", "A13"];
+  for (const name of ["full", "rootless", "drop2"] as const)
+    for (const symbol of symbols) {
+      const chord = parseChord(symbol);
+      for (let anchor = 60; anchor <= 96; anchor++) {
+        const what = `${name} ${symbol} at ${anchor}`;
+        const low = voiceChord(chord, { anchor, mode: "below", name });
+        assert.ok(low.length >= 3, what);
+        assert.ok(low.at(-1)! <= anchor, `${what}: top ${low.at(-1)}`);
+        assert.ok(
+          low[0]! >= Math.max(anchor - 24, C3),
+          `${what}: bottom ${low[0]}`,
+        );
+        const high = voiceChord(chord, {
+          anchor: anchor - 24,
+          mode: "above",
+          name,
+        });
+        assert.ok(high.length >= 3, what);
+        assert.ok(high[0]! >= anchor - 24, `${what}: bottom ${high[0]}`);
+        assert.ok(
+          high.at(-1)! <= Math.min(anchor, Math.max(anchor - 12, C6)),
+          `${what}: top ${high.at(-1)}`,
+        );
+      }
+    }
+  // An anchor under c4 leaves one octave: the chord is in close position there, as it
+  // is wherever Tonal has no voicing for it.
+  for (const name of ["full", "rootless", "drop2"] as const)
+    assert.deepEqual(
+      voiceChord(parseChord("Dm7"), { anchor: 36, mode: "below", name }),
+      [26, 29, 33, 36],
+      name,
+    );
+});
+
+test("the named voicings: rootless, drop2 and close", () => {
+  const voiced = (symbol: string, name: "rootless" | "drop2" | "close") =>
+    voiceChord(parseChord(symbol), { anchor: C5, mode: "below", name });
+  // Rootless: the third, fifth, seventh and ninth of a seventh chord, without its root.
+  assert.deepEqual(voiced("Dm7", "rootless"), [53, 57, 60, 64]);
+  for (const symbol of [
+    "Dm7",
+    "G7",
+    "Cmaj7",
+    "F#m7",
+    "Bb7",
+    "Ebmaj7",
+    "Am9",
+    "D13",
+  ]) {
+    const chord = parseChord(symbol);
+    const notes = voiced(symbol, "rootless");
+    assert.equal(notes.length, 4, symbol);
+    assert.ok(
+      notes[0]! >= C3 + 2 && notes.at(-1)! <= C5,
+      `${symbol}: ${notes}`,
+    );
+    assert.ok(
+      !notes.some((n) => n % 12 === chord.root % 12),
+      `${symbol}: ${notes}`,
+    );
+    for (const interval of [3, 4, 10, 11])
+      if (chord.intervals.includes(interval))
+        assert.ok(
+          notes.some((n) => n % 12 === (chord.root + interval) % 12),
+          `${symbol} keeps ${interval}`,
+        );
+  }
+  // The note a symbol names stays: where the rootless voicing would swap the #9 of C7#9
+  // for another, the chord is voiced "full".
+  assert.ok(voiced("C7#9", "rootless").some((n) => n % 12 === 3));
+  assert.ok(voiced("C7#11", "rootless").some((n) => n % 12 === 6));
+  // A triad has no rootless voicing: it gets four voices of its own notes.
+  assert.deepEqual(
+    voiced("C", "rootless").map((n) => n % 12),
+    [0, 4, 7, 0],
+  );
+  // Drop 2: the second voice from the top of a close voicing, an octave lower.
+  assert.deepEqual(voiced("Cmaj7", "drop2"), [48, 55, 59, 64]);
+  for (const symbol of ["Dm7", "G7", "F#m7b5", "Bb6", "Ebmaj7"]) {
+    const notes = voiced(symbol, "drop2");
+    assert.equal(notes.length, 4, symbol);
+    const span = notes.at(-1)! - notes[0]!;
+    assert.ok(span > 12 && span < 24, `${symbol}: ${notes}`);
+    for (const note of notes)
+      assert.ok(classesOf(parseChord(symbol)).has(note % 12), symbol);
+  }
+  assert.deepEqual(voiced("Am7", "close"), [64, 67, 69, 72]);
+  assert.deepEqual(VOICING_NAMES, ["full", "rootless", "drop2", "close"]);
+});
+
+test("a voicing moves as little as it can from the one before", () => {
+  const lead = (symbols: string[], name?: "full" | "rootless" | "drop2") => {
+    let previous: number[] | undefined;
+    return symbols.map(
+      (symbol) =>
+        (previous = voiceChord(parseChord(symbol), {
+          anchor: C5,
+          mode: "below",
+          name,
+          previous,
+        })),
+    );
+  };
+  const top = (notes: number[]) => notes.at(-1)!;
+  for (const name of ["full", "rootless", "drop2"] as const)
+    for (const changes of [
+      "Dm7 G7 Cmaj7 Am7",
+      "Cm7 Abmaj7 Fm7 G7",
+      "C Am F G",
+      "Em7 Cmaj7 Gmaj7 Dsus2",
+      "F#m7 B7 Emaj7 C#m7",
+    ]) {
+      const voicings = lead(changes.split(" "), name);
+      for (let i = 1; i < voicings.length; i++) {
+        const what = `${name} ${changes}: chord ${i}`;
+        const led = voicings[i]!;
+        assert.ok(led[0]! >= C3 && top(led) <= C5, what);
+        // The top note moves a fourth at the most; by itself the chord may sit further off.
+        assert.ok(Math.abs(top(led) - top(voicings[i - 1]!)) <= 5, what);
+      }
+    }
+  // The same chord again keeps its voicing.
+  const twice = lead(["Dm7", "Dm7"]);
+  assert.deepEqual(twice[1], twice[0]);
+  // Led from a high voicing and from a low one, a chord ends up near each.
+  const chord = parseChord("G7");
+  const after = (previous: number[]) =>
+    voiceChord(chord, { anchor: C5, mode: "below", name: "drop2", previous });
+  assert.ok(top(after([57, 64, 67, 72])) > top(after([50, 57, 60, 65])));
+});
+
+test("invertVoicing() moves every voice along the chord", () => {
+  assert.deepEqual(invertVoicing([60, 64, 67], 1), [64, 67, 72]);
+  assert.deepEqual(invertVoicing([60, 64, 67], 2), [67, 72, 76]);
+  assert.deepEqual(invertVoicing([60, 64, 67], -1), [55, 60, 64]);
+  assert.deepEqual(invertVoicing([60, 64, 67], 0), [60, 64, 67]);
+  assert.deepEqual(invertVoicing([48, 59, 64, 67], 1), [52, 60, 67, 71]);
+  assert.deepEqual(invertVoicing([], 2), []);
 });
 
 test("song(): defaults, settings and their limits", () => {

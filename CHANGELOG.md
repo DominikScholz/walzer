@@ -29,7 +29,8 @@ A new language for songs. Songs written for 0.1.0 need the changes under
 - **One-letter names.** `s()`, `.s()`, `n()`, `.n()` and the parameter names `s` and `n` in
   `.set()`.
 - **Loop-length detection.** `bars` is 8 unless the song sets it.
-- **Voicing dictionaries** (`dict()`, `offset()`).
+- **Voicing dictionaries** (`dict()`, `offset()`). `.voicing()` takes the name of a voicing
+  instead, and `.inversion()` moves a chord along its notes (see Added).
 
 ### Added
 
@@ -53,6 +54,15 @@ sustain, release)`, `.lpf(hz, resonance, envelope)`, `.delay(send, time, feedbac
 - **Scale names as one word.** The scales are those of Tonal's dictionary
   (`@tonaljs/scale-type`, MIT), which is now an npm dependency. Besides
   `"C4:harmonic minor"`, `"C4:harmonicMinor"` is read too.
+- **Full voicings.** `.voicing()` takes the notes of each chord from Tonal's voicing rules
+  (`@tonaljs/voicing`, with `@tonaljs/voicing-dictionary` and `@tonaljs/voice-leading`,
+  MIT, now npm dependencies). The default, `"full"`, puts the root in the octave from `c3`
+  and three voices or more over it, up to the anchor (`c5`): four notes also for a triad,
+  and wider than an octave. Each chord takes the voicing nearest to the chord before, and
+  the first chord of a loop follows the last. `.voicing("rootless")`,
+  `.voicing("drop2")` and `.voicing("close")` name the other voicings; `"close"` is every
+  note once, right under the anchor. `.inversion(steps)` moves a chord along its own
+  notes.
 - **Mistakes are errors.** A word where a setting takes a number (`.lpf("bright")`, the
   colon strings of 0.1.0) and an option `song()` does not have (`cpm`) stop the song with a
   message instead of being ignored. A note name, scale degree or chord that cannot be read

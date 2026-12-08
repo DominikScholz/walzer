@@ -64,7 +64,7 @@ test("hover help explains names and notation by where a string is used", async (
   // A constant takes its kind from its use: chord symbols with their voicing.
   help = await hover(page, "<Am7", 0, 2);
   await expect(help).toContainText("Chord Am7: minor seventh");
-  await expect(help).toContainText("Voiced below c5");
+  await expect(help).toContainText("Voiced full below c5");
   // The arguments of a method, rhythms, random removal, masks.
   help = await hover(page, "300, 10", 0, 6);
   await expect(help).toContainText("10: sets resonance");
@@ -143,6 +143,9 @@ test("completions offer functions, methods, sounds with their source and harmony
   await expect(
     await complete('const a = chord("C").voicing().mode("'),
   ).toContainText("below");
+  await expect(await complete('const a = chord("C").voicing("')).toContainText(
+    "rootless",
+  );
   await expect(
     await complete('const a = degree("0 2").scale("C4:dor'),
   ).toContainText("dorian");

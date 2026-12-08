@@ -1,6 +1,7 @@
 // Note names, scales and chords.
 
 import { all as tonalScales } from "@tonaljs/scale-type";
+import { get as tonalVoicing, invert as tonalInvert } from "@tonaljs/voicing";
 
 const LETTERS: Record<string, number> = {
   c: 0,
@@ -160,6 +161,8 @@ export interface Chord {
   intervals: readonly number[];
   /** Pitch class of the note after a slash (`D/F#`), or null. */
   bass: number | null;
+  /** The quality as written: `m7` in `Bbm7`, `` in `G`. */
+  quality: string;
 }
 
 const pitchClass = (letter: string, accidentals: string) => {
@@ -177,7 +180,7 @@ export function parseChord(symbol: string): Chord {
     const [root = "", quality = ""] = symbol.split(":");
     const intervals = CHORDS[quality];
     if (!intervals) throw new Error(`Unknown chord quality "${quality}".`);
-    return { root: midi(root), intervals, bass: null };
+    return { root: midi(root), intervals, bass: null, quality };
   }
   const m = /^([A-G])([#b]*)([^/]*)(?:\/([A-G])([#b]*))?$/.exec(symbol);
   const intervals = m ? CHORDS[m[3]!] : undefined;
@@ -189,10 +192,34 @@ export function parseChord(symbol: string): Chord {
     root: 48 + pitchClass(m[1]!, m[2]!),
     intervals,
     bass: m[4] ? pitchClass(m[4], m[5] ?? "") : null,
+    quality: m[3]!,
   };
 }
 
 export type VoicingMode = "below" | "above" | "root";
+
+/**
+ * How `.voicing()` spreads the notes of a chord:
+ *
+ * - "full": the root at the bottom and three voices over it, more for a chord of five or
+ *   six notes.
+ * - "rootless": four voices without the root, with the ninth or thirteenth that suits the
+ *   chord, as a pianist plays over a bass player.
+ * - "drop2": four voices in close position with the second from the top an octave lower.
+ * - "close": every note of the chord once, as near together as they go.
+ */
+export const VOICING_NAMES = ["full", "rootless", "drop2", "close"] as const;
+export type VoicingName = (typeof VOICING_NAMES)[number];
+
+export interface Voicing {
+  /** The note the voicing stays next to, as a MIDI number. */
+  anchor: number;
+  mode: VoicingMode;
+  /** "full" when left out. */
+  name?: VoicingName;
+  /** The voicing of the chord before: this one moves as little as possible from it. */
+  previous?: readonly number[];
+}
 
 /** Highest MIDI number of pitch class `pc` at or below `limit`. */
 const below = (pc: number, limit: number) =>
@@ -201,28 +228,140 @@ const below = (pc: number, limit: number) =>
 const above = (pc: number, limit: number) =>
   limit + ((((pc - limit) % 12) + 12) % 12);
 
+/** Close position: every pitch class once, under or over the anchor. */
+function closePosition(chord: Chord, anchor: number, mode: VoicingMode) {
+  const classes = [
+    ...new Set(chord.intervals.map((i) => (chord.root + i) % 12)),
+  ];
+  return classes
+    .map((pc) => (mode === "below" ? below(pc, anchor) : above(pc, anchor)))
+    .sort((a, b) => a - b);
+}
+
+const TONAL_NAMES = "C Db D Eb E F F# G Ab A Bb B".split(" ");
+/** A MIDI number as Tonal writes a note: 61 is `Db4`. */
+const tonalNote = (midiNumber: number) =>
+  `${TONAL_NAMES[((midiNumber % 12) + 12) % 12]}${Math.floor(midiNumber / 12) - 1}`;
+
+/** `c3` and `c6`: a voicing reaches past them only when its anchor is nearer than an octave. */
+const FLOOR = 48;
+const CEILING = 84;
+
+/**
+ * Where the notes of a voicing may be: two octaves under the anchor ("below") or over it
+ * ("above"), but not into the mud under c3 or over c6, and an octave at the least.
+ */
+function reach(anchor: number, mode: VoicingMode): [low: number, high: number] {
+  return mode === "below"
+    ? [Math.max(anchor - 24, Math.min(anchor - 12, FLOOR)), anchor]
+    : [anchor, Math.min(anchor + 24, Math.max(anchor + 12, CEILING))];
+}
+
+/**
+ * The options Tonal's `Voicing.get` (`@tonaljs/voicing`, MIT) is asked with; the first
+ * that gives a voicing wins. `size` is how many different notes the chord has.
+ */
+function tonalOptions(
+  name: VoicingName,
+  low: number,
+  high: number,
+  size: number,
+) {
+  const range = (from: number, to: number): [string, string] => [
+    tonalNote(from),
+    tonalNote(to),
+  ];
+  if (name === "rootless")
+    return [
+      {
+        template: "rootless",
+        voices: 4,
+        range: range(Math.min(low + 2, high - 12), high),
+      },
+    ];
+  if (name === "drop2")
+    return [{ spacing: "drop2" as const, voices: 4, range: range(low, high) }];
+  // The root alone in the lowest octave, as a pianist's left hand plays it, and the other
+  // notes from a fifth over the bottom to the top: three voices over the root, and one for
+  // every note the chord has beyond four. Fewer where the range has no room for them.
+  const options = [];
+  for (let voices = Math.max(3, size - 1); voices >= 2; voices--)
+    options.push({
+      bass: "root" as const,
+      bassRange: range(low, low + 11),
+      voices,
+      range: range(Math.min(low + 7, high - 12), high),
+    });
+  return options;
+}
+
+const voiced = new Map<string, readonly number[]>();
+
+/** A chord voiced by Tonal; empty when Tonal has no voicing for it there. */
+function tonalNotes(chord: Chord, voicing: Voicing & { name: VoicingName }) {
+  const { name, mode, previous } = voicing;
+  const anchor = Math.round(voicing.anchor);
+  const rootClass = ((chord.root % 12) + 12) % 12;
+  const symbol = `${TONAL_NAMES[rootClass]}${chord.quality}`;
+  const key = `${name} ${mode} ${anchor} ${symbol} ${previous?.join(",") ?? ""}`;
+  const known = voiced.get(key);
+  if (known) return [...known];
+
+  const [low, high] = reach(anchor, mode);
+  const classes = new Set(chord.intervals.map((i) => (rootClass + i) % 12));
+  // What a voicing without the root must keep: every note but the root and the fifth.
+  const kept = chord.intervals
+    .filter((i) => i % 12 !== 0 && i % 12 !== 7)
+    .map((i) => (rootClass + i) % 12);
+  const led = previous?.length ? { previous: previous.map(tonalNote) } : {};
+  let notes: number[] = [];
+  for (const options of tonalOptions(name, low, high, classes.size)) {
+    let found: number[];
+    try {
+      found = tonalVoicing(symbol, { ...options, ...led }).map(midi);
+    } catch {
+      // A symbol or a note Tonal and Walzer do not write alike: no voicing from Tonal.
+      found = [];
+    }
+    // Tonal may read a symbol differently. Only the notes Walzer names for the chord
+    // count; a rootless voicing adds a ninth or a thirteenth, and must not swap the
+    // notes the symbol asks for (the #9 of C7#9) for others.
+    const fits =
+      found.every((note) => note >= low && note <= high) &&
+      (name === "rootless"
+        ? kept.every((pc) => found.some((note) => note % 12 === pc))
+        : found.every((note) => classes.has(note % 12)));
+    if (found.length >= 2 && fits) {
+      notes = found.sort((a, b) => a - b);
+      break;
+    }
+  }
+  if (voiced.size > 4096) voiced.clear();
+  voiced.set(key, notes);
+  return [...notes];
+}
+
 /**
  * The notes of a chord, lowest first.
  *
  * Without a voicing: root position from the chord's own root, a slash bass below it.
- * "below": close position with its top note at or below the anchor.
- * "above": close position with its bottom note at or above the anchor.
+ * "below": the voicing's top note at or below the anchor.
+ * "above": its bottom note at or above the anchor.
  * "root": the bass (the root, or the note after a slash) at or above the anchor, the
  * rest stacked over it.
- * "below" and "above" are the upper notes only: they leave a slash bass to the bass part,
- * so every part can share one progression.
+ * "below" and "above" take their notes from Tonal's voicings (`VOICING_NAMES`), within two
+ * octaves of the anchor (`reach`) and as near the voicing before as they go. A chord Tonal
+ * has no voicing for is voiced "full", and failing that in close position. They are the
+ * upper notes only: they leave a slash bass to the bass part, so every part can share one
+ * progression.
  */
-export function voiceChord(
-  chord: Chord,
-  voicing?: { anchor: number; mode: VoicingMode },
-): number[] {
+export function voiceChord(chord: Chord, voicing?: Voicing): number[] {
   const { root, intervals, bass } = chord;
-  const classes = [...new Set(intervals.map((i) => (root + i) % 12))];
   if (!voicing) {
     const notes = intervals.map((i) => root + i);
     return bass === null ? notes : [below(bass, root - 1), ...notes];
   }
-  const { anchor, mode } = voicing;
+  const { anchor, mode, name = "full" } = voicing;
   if (mode === "root") {
     if (bass === null) {
       const low = above(root % 12, anchor);
@@ -231,13 +370,27 @@ export function voiceChord(
     const low = above(bass, anchor);
     return [
       low,
-      ...classes
+      ...[...new Set(intervals.map((i) => (root + i) % 12))]
         .filter((pc) => pc !== bass)
         .map((pc) => above(pc, low + 1))
         .sort((a, b) => a - b),
     ];
   }
-  return classes
-    .map((pc) => (mode === "below" ? below(pc, anchor) : above(pc, anchor)))
-    .sort((a, b) => a - b);
+  for (const tried of new Set<VoicingName>([name, "full"])) {
+    if (tried === "close") break;
+    const notes = tonalNotes(chord, { ...voicing, name: tried });
+    if (notes.length) return notes;
+  }
+  return closePosition(chord, anchor, mode);
+}
+
+/**
+ * A voicing moved `steps` notes up along its own chord (down for a negative number): each
+ * voice goes to the next note of the chord, so `1` turns c e g into e g c. Tonal's
+ * `Voicing.invert`.
+ */
+export function invertVoicing(notes: readonly number[], steps: number) {
+  if (!steps || !notes.length) return [...notes];
+  const moved = tonalInvert(notes.map(tonalNote), steps).map(midi);
+  return moved.length === notes.length ? moved : [...notes];
 }

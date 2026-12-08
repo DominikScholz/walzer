@@ -102,7 +102,7 @@ Open http://127.0.0.1:4173, pick an example and press **Play** (or Ctrl/Cmd+Ente
 ## Features
 
 - **Notes:** notation strings for the steps of a bar, methods for time, rhythm and layering, signals (`sine`, `saw`, `rand`, `perlin`, `curve()`) for values that move, and seeded randomness that repeats with the loop.
-- **Harmony:** scales, chord symbols (`"<G A Bm7 D/F#>"`) in root position or voiced closely next to an anchor note, bass notes and arpeggios; write the progression once and let chords, bass and arpeggios follow it.
+- **Harmony:** scales, chord symbols (`"<G A Bm7 D/F#>"`) in root position or in full voicings that move smoothly from chord to chord, bass notes and arpeggios; write the progression once and let chords, bass and arpeggios follow it.
 - **Sounds:** synths (supersaw, pulse, FM, additive, noise, ZzFX), the uzu-drumkit as the default drums, a sampled grand piano, orchestral percussion and vocal syllables, with General MIDI soundfonts and VCSL instruments loaded on demand; filters with envelopes, distortion, phaser, delay, reverb and sidechain ducking.
 - **Editor:** highlighting of the notes that are sounding, completion, hover help for every notation string, and a timeline whose clips you can drag to rewrite the code.
 - **Embedding:** seamless loops, sample-accurate scheduling, an intensity control that fades layers in and out, and a C ABI for native apps and game engines (with an optional [Firewheel](https://github.com/BillyDM/firewheel) node).

@@ -211,9 +211,47 @@ test("strings are explained by where they are used", () => {
   assert.deepEqual(valueLines("Am7", { use: "chord" }), [
     "Chord Am7: minor seventh, a3 c4 e4 g4 in root position.",
   ]);
+  // A voicing is shown as the chord has it by itself: later chords follow the one before.
   assert.equal(
     valueLines("Am7", { use: "chord", chain: { voicing: true } })[1],
-    "Voiced below c5: e4 g4 a4 c5.",
+    "Voiced full below c5: a3 c4 e4 g4 by itself; after another chord, the voicing nearest to that one.",
+  );
+  assert.equal(
+    valueLines("Am7", { use: "chord", chain: { voicing: "close" } })[1],
+    "Voiced close below c5: e4 g4 a4 c5.",
+  );
+  assert.match(
+    valueLines("Dm7", { use: "chord", chain: { voicing: "rootless" } })[1]!,
+    /^Voiced rootless below c5: f3 a3 c4 e4 by itself/,
+  );
+  assert.equal(
+    valueLines("Am7", {
+      use: "chord",
+      chain: { mode: "root", anchor: "c3" },
+    })[1],
+    "Voiced root c3: a3 c4 e4 g4.",
+  );
+  assert.equal(
+    valueLines("C", { use: "chord", chain: { inversion: 1 } })[1],
+    "Inversion 1: e3 g3 c4.",
+  );
+  assert.equal(
+    valueLines("C", {
+      use: "chord",
+      chain: { voicing: "close", inversion: -1 },
+    })[1],
+    "Voiced close below c5: c4 e4 g4.",
+  );
+  assert.match(
+    valueLines("rootless", { use: "voicing" })[0]!,
+    /^Voicing rootless: four voices without the root/,
+  );
+  assert.deepEqual(valueLines("wide", { use: "voicing" }), [
+    "Voicings are full, rootless, drop2, close.",
+  ]);
+  assert.match(
+    valueLines("-1", { use: "inversion" })[0]!,
+    /^Inversion -1: every note of the chord moves 1 of its own notes down/,
   );
   assert.match(
     valueLines("C4:minor", { use: "scale" })[0]!,
@@ -325,6 +363,7 @@ test("the step grid comes from the reader that plays the song", () => {
   assert.equal(patternGrid("[a b c]%4").period, 3);
   assert.throws(() => patternGrid("bd [sd"), /"\]" is missing/);
   assert.equal(hasGrid({ use: "during" }), false);
+  assert.equal(hasGrid({ use: "voicing" }), false);
   assert.equal(hasGrid({ use: "note" }), true);
 });
 
@@ -402,6 +441,10 @@ test("completions cover functions, methods, sounds and harmony", () => {
   assert.ok(labels(c.scales).has("minor"));
   assert.ok(labels(c.chords).has("m7"));
   assert.ok(labels(c.modes).has("above"));
+  assert.deepEqual(
+    c.voicings.map((v) => v.label),
+    ["full", "rootless", "drop2", "close"],
+  );
   assert.ok(labels(c.vowels).has("a"));
 });
 
