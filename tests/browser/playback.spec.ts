@@ -1,6 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { meterAudio, open, peak, playing, songOf, write } from "./helpers.ts";
+import {
+  meterAudio,
+  open,
+  peak,
+  playing,
+  ready,
+  songOf,
+  timelinePixels,
+  write,
+} from "./helpers.ts";
 
 test.beforeEach(({ page }) => meterAudio(page));
 
@@ -60,7 +69,9 @@ test("plays, stops and exports one loop plus its tail as WAV, and the score as J
   expect(errors).toEqual([]);
 });
 
-test("intensity changes the actual audio amplitude", async ({ page }) => {
+test("intensity changes the actual audio amplitude and the timeline", async ({
+  page,
+}) => {
   await open(page);
   await write(
     page,
@@ -69,9 +80,13 @@ test("intensity changes the actual audio amplitude", async ({ page }) => {
       "bpm: 120, bars: 4",
     ),
   );
-  // The slider marks where the layer comes in.
+  // The slider marks where the layer comes in; below it the timeline draws the layer
+  // faded out.
   await expect(page.locator("#intensity-marks > *")).toHaveCount(1);
+  await ready(page);
+  const shown = await timelinePixels(page);
   await page.locator("#intensity").fill("0");
+  await expect.poll(() => timelinePixels(page)).not.toBe(shown);
   await page.locator("#play").click();
   await expect(page.locator("#status")).toContainText("Playing");
   await expect.poll(() => peak(page)).toBeLessThan(0.0001);
@@ -107,35 +122,4 @@ test("errors name their line; warnings show in the status line", async ({
   );
   await page.locator("#stop").click();
   expect(errors).toEqual([]);
-});
-
-test("playback lights the notation that sounds", async ({ page }) => {
-  await open(page);
-  await write(page, songOf(`drums: sound("bd hh sd hh")`, "bpm: 120, bars: 1"));
-  await playing(page);
-  const seen = new Set<string>();
-  for (let i = 0; i < 30; i++) {
-    // A span caught while the editor redraws can be empty; it shows nothing.
-    for (const text of await page.locator(".cm-live-note").allTextContents())
-      if (text) seen.add(text);
-    await page.waitForTimeout(80);
-  }
-  expect([...seen].sort()).toEqual(["bd", "hh", "sd"]);
-  await page.locator("#stop").click();
-  await expect(page.locator(".cm-live-note")).toHaveCount(0);
-});
-
-test("mobile layout has no horizontal overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page);
-  await write(page, songOf(`drums: sound("bd sd")`));
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.screenshot({
-    path: "artifacts/browser/mobile.png",
-    fullPage: true,
-  });
 });

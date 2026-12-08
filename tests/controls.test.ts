@@ -99,6 +99,16 @@ test("defaults the compiler leaves out are the engine's defaults", () => {
     assert.ok(VOICE_CONTROLS.has(name), name);
     assert.equal(engine.get(name)?.value, value, name);
   }
+  // Defaults both sides rely on.
+  for (const [name, value] of [
+    ["gain", 0.8],
+    ["spread", 0.6],
+    ["detune", 0.2],
+    ["density", 0.03],
+    ["resonance", 1],
+    ["vibmod", 0.5],
+  ] as const)
+    assert.equal(engine.get(name)?.value, value, name);
 });
 
 test("every parameter belongs to exactly one group", () => {
@@ -134,19 +144,4 @@ test("every method of a part sets parameters the compiler knows", () => {
   // No parameter of a one-letter name, in a method or in .set().
   for (const name of KNOWN_CONTROLS)
     assert.ok(name.length > 1, `"${name}" is a one-letter parameter`);
-});
-
-test(".set() reaches every parameter by its name, and warns about any other", () => {
-  const set = compile(
-    songCode(
-      `a: note("c").set({ sound: "hh", variant: 2, squiz: 2, lpsync: 2 })`,
-    ),
-  );
-  assert.deepEqual(set.warnings, []);
-  assert.equal(set.score.events[0]!.p?.squiz, 2);
-  for (const key of ["s", "n", "i", "nope"]) {
-    const { warnings } = compile(songCode(`a: sound("hh").set({ ${key}: 1 })`));
-    assert.equal(warnings.length, 1, key);
-    assert.match(warnings[0]!, new RegExp(`"${key}"`), key);
-  }
 });

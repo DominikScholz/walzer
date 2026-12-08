@@ -37,7 +37,7 @@ const INTERNAL = new Set([
 const methodsOf = (type: { prototype: object }) =>
   Object.getOwnPropertyNames(type.prototype).filter((n) => !INTERNAL.has(n));
 
-test("every function and signal of the language has help", () => {
+test("everything a song can call has help: functions, signals and methods", () => {
   const names = Object.keys(language);
   assert.ok(names.length >= 19, "the language is found");
   assert.deepEqual(
@@ -52,9 +52,7 @@ test("every function and signal of the language has help", () => {
       name,
     );
   }
-});
-
-test("every method of a part, a signal and built notation has help", () => {
+  // Every method of a part, a signal and built notation too.
   const part = methodsOf(Part);
   assert.ok(part.includes("during") && part.includes("lpf"), "methods found");
   for (const name of [...part, ...methodsOf(Signal), ...methodsOf(Notation)])
@@ -367,7 +365,7 @@ test("the step grid comes from the reader that plays the song", () => {
   assert.equal(hasGrid({ use: "note" }), true);
 });
 
-test("completions cover functions, methods, sounds and harmony", () => {
+test("completions cover functions, methods, sounds with their licence, and harmony", () => {
   const c = completions();
   const labels = (list: { label: string }[]) =>
     new Set(list.map((x) => x.label));
@@ -446,21 +444,24 @@ test("completions cover functions, methods, sounds and harmony", () => {
     ["full", "rootless", "drop2", "close"],
   );
   assert.ok(labels(c.vowels).has("a"));
-});
 
-test("the catalogue gives zoned instruments the licence of the files they play", () => {
-  const sounds = new Map(completions().sounds.map((s) => [s.label, s]));
+  // The catalogue gives zoned instruments the licence of the files they play.
+  const catalogue = new Map(c.sounds.map((s) => [s.label, s]));
   for (const name of ["warmPad", "brassChord", "brassLead"]) {
     assert.match(
-      sounds.get(name)!.detail!,
+      catalogue.get(name)!.detail!,
       /^FluidR3 GM soundfont · bundled/,
       name,
     );
-    assert.match(String(sounds.get(name)!.info), /License: MIT/, name);
-    assert.doesNotMatch(String(sounds.get(name)!.info), /CC0/, name);
+    assert.match(String(catalogue.get(name)!.info), /License: MIT/, name);
+    assert.doesNotMatch(String(catalogue.get(name)!.info), /CC0/, name);
   }
   for (const name of ["piano", "grand", "vibraphone"]) {
-    assert.match(sounds.get(name)!.detail!, /^VCSL · bundled/, name);
-    assert.match(String(sounds.get(name)!.info), /License: CC0-1\.0\./, name);
+    assert.match(catalogue.get(name)!.detail!, /^VCSL · bundled/, name);
+    assert.match(
+      String(catalogue.get(name)!.info),
+      /License: CC0-1\.0\./,
+      name,
+    );
   }
 });

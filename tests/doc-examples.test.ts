@@ -37,23 +37,21 @@ function blocks(file: string): { lang: string; code: string; line: number }[] {
   return found;
 }
 
-for (const file of DOCS) {
-  const songs = blocks(file).filter((b) => b.lang === "js");
-
-  test(`${file} has song examples`, () => {
-    assert.ok(songs.length > 0);
-  });
-
-  for (const { code, line } of songs)
-    test(`${file}:${line} compiles`, () => {
+test("every song in the documentation compiles", () => {
+  for (const file of DOCS) {
+    const songs = blocks(file).filter((b) => b.lang === "js");
+    assert.ok(songs.length > 0, `${file} has song examples`);
+    for (const { code, line } of songs) {
+      const at = `${file}:${line}`;
       const program = evaluate(code);
       const { score, warnings } = compileProgram(program);
-      assert.deepEqual(program.warnings, []);
-      assert.deepEqual(warnings, []);
-      assert.deepEqual(validateScore(score), []);
-      assert.ok(score.events.length > 0, "plays something");
-    });
-}
+      assert.deepEqual(program.warnings, [], `${at}: runs without warnings`);
+      assert.deepEqual(warnings, [], `${at}: compiles without warnings`);
+      assert.deepEqual(validateScore(score), [], `${at}: valid score`);
+      assert.ok(score.events.length > 0, `${at}: plays something`);
+    }
+  }
+});
 
 test("every chord symbol is voiced, with a slash bass or an octave too", () => {
   const symbols = [
@@ -192,7 +190,7 @@ test("the shipped material is found", () => {
   assert.ok(names.filter((n) => n.startsWith("docs/API.md")).length >= 4);
 });
 
-test("the help tables' examples name no sound or bank of an opt-in pack", () => {
+test("the help tables and the editor's quick reference name no sound or bank of an opt-in pack", () => {
   const names: HelpName[] = [];
   for (const file of readdirSync("src/ui/help")) {
     const text = readFileSync(`src/ui/help/${file}`, "utf8");
@@ -202,18 +200,18 @@ test("the help tables' examples name no sound or bank of an opt-in pack", () => 
   for (const use of ["sound", "bank"])
     assert.ok(
       names.some((n) => n.use === use),
-      `the ${use} examples are found`,
+      `the ${use} examples of the help tables are found`,
     );
-});
 
-test("the editor's quick reference names no sound or bank of an opt-in pack", () => {
-  // Inline examples too, not only the <pre><code> blocks that are compiled below.
+  // The quick reference's inline examples too, not only the <pre><code> blocks that are
+  // compiled below.
   const text = readFileSync("web/main.ts", "utf8");
   const spans = [...text.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) =>
     m[1]!.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"'),
   );
   assert.ok(spans.length >= 12, "the inline examples are found");
-  for (const span of spans) assert.deepEqual(optInExampleNames(span), [], span);
+  for (const span of spans)
+    assert.deepEqual(optInExampleNames(span), [], `web/main.ts: ${span}`);
 });
 
 test("the help-example check catches each form of an opt-in name", () => {
@@ -227,27 +225,28 @@ test("the help-example check catches each form of an opt-in name", () => {
     assert.deepEqual(optInExampleNames(row), [expected], row);
 });
 
-for (const { name, code } of SHIPPED)
-  test(`${name} selects only sounds with a verified licence`, () => {
+test("the shipped material selects only sounds with a verified licence", () => {
+  for (const { name, code } of SHIPPED) {
     const program = evaluate(code);
-    assert.deepEqual(program.warnings, []);
+    assert.deepEqual(program.warnings, [], `${name}: runs without warnings`);
     const { score, warnings, sources, needsOptIn } = compileProgram(program);
-    assert.ok(score.events.length > 0, "plays something");
-    assert.equal(needsOptIn, undefined, "needs no opt-in pack");
+    assert.ok(score.events.length > 0, `${name}: plays something`);
+    assert.equal(needsOptIn, undefined, `${name}: needs no opt-in pack`);
     assert.deepEqual(
       warnings.filter((w) => /unknown|no sound|samples\(/i.test(w)),
       [],
-      "no unknown or missing sound",
+      `${name}: no unknown or missing sound`,
     );
     for (const [id, source] of Object.entries(sources)) {
       assert.doesNotMatch(
         id,
         /^(dirt|tdm)\//,
-        `${id} comes from an opt-in pack`,
+        `${name}: ${id} comes from an opt-in pack`,
       );
       assert.ok(
         !isUnverifiedSource(source, id),
-        `${id} has a verified licence`,
+        `${name}: ${id} has a verified licence`,
       );
     }
-  });
+  }
+});

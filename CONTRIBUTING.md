@@ -49,6 +49,15 @@ Run `npm run verify:audio` when you touch the renderer: it checks that native an
 
 AI-assisted contributions are welcome; review and test them like any other change. Keep pull requests focused, describe how you tested them, and add or update tests for behavior changes. User-facing changes to the language should be reflected in [docs/API.md](docs/API.md), in the editor's help (`src/ui/help/`) and in [CHANGELOG.md](CHANGELOG.md). The notation inside the strings is experimental: say so when you change it, and list the change under the next version.
 
+## Tests
+
+Keep the suites small and wide: a test is worth its place when it fails for a real break that no other test catches.
+
+- **A fix adds a case, not a test.** Put the new assertion into the test of the method or area it belongs to. Write a new test only for a behavior that has none.
+- **Test once, at the lowest level that proves it.** Rules and texts belong in the unit tests (`tests/*.test.ts`). A browser test (`tests/browser/`) is for what needs a browser: sound through the worklet, the editor's wiring, pointer input, loading over the network, the sandbox and layout. It checks a rule once to prove the wiring, not once per case.
+- **Loop over files and cases.** Examples, docs snippets and tables of cases are one test each, with the file or case named in every assertion message.
+- **Delete with care.** Before you remove a test, name the one that still covers its behavior, or move its assertions there.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org). Start each commit message, and the pull request title, with a type and an optional scope:

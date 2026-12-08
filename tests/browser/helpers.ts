@@ -52,21 +52,6 @@ export const peak = (page: Page) =>
     ),
   );
 
-/** The strongest frequency of the output right now (Hz), from the analyser's spectrum. */
-export const dominant = (page: Page) =>
-  page.evaluate(() => {
-    const meters = (
-      window as typeof window & { meters: AnalyserNode[] }
-    ).meters.filter((m) => m.context.state === "running");
-    const m = meters[meters.length - 1];
-    if (!m) return 0;
-    const bins = new Float32Array(m.frequencyBinCount);
-    m.getFloatFrequencyData(bins);
-    let best = 0;
-    for (let i = 1; i < bins.length; i++) if (bins[i]! > bins[best]!) best = i;
-    return (best * m.context.sampleRate) / m.fftSize;
-  });
-
 /** The clock readout in seconds (whole seconds within the loop). */
 export const seconds = async (page: Page) => {
   const [m, s] = (await page.locator("#position").textContent())!.split(":");
@@ -118,6 +103,24 @@ export const code = (page: Page) =>
           .map((l) => l.textContent)
           .join("\n")
       : "";
+  });
+
+/** Waits until the timeline shows the waveforms of the code as it now compiles. */
+export async function ready(page: Page) {
+  await expect(page.locator("#compile-state")).toHaveText("compiles");
+  await expect(page.locator("#roll")).toHaveAttribute(
+    "data-waveforms",
+    "ready",
+  );
+}
+
+/** A digest of the timeline's pixels (PNG encodings of identical pixels can differ). */
+export const timelinePixels = (page: Page) =>
+  page.locator("#roll").evaluate(async (el) => {
+    const c = el as HTMLCanvasElement;
+    const pixels = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+    const digest = await crypto.subtle.digest("SHA-256", pixels.data);
+    return `${c.width}x${c.height}:${[...new Uint8Array(digest)].join(",")}`;
   });
 
 /** A mono 16-bit WAV of a decaying tone, for route-mocked sample URLs. */

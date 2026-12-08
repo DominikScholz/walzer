@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { meterAudio, open } from "./helpers.ts";
+import { open, timelinePixels } from "./helpers.ts";
 
 const source = (gain: number) =>
   `const lead = note("~ c4 ~ g4").sound("sine").gain(${gain}).release(0.2);
@@ -100,45 +100,11 @@ test("parallel lanes match one-worker output, including samples, sidechains and 
   expect(results[1]).toEqual(results[0]);
 });
 
-test("track waveforms show rendered audio and follow idle edits, intensity and score changes", async ({
+test("a newer score supersedes a long render; code that does not compile keeps the last waveforms", async ({
   page,
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  await page.locator("#editor").fill(source(0.8));
-  await expect(page.locator("#note-count")).toHaveText(
-    "24 notes · 2 layers · loops",
-  );
-  await expect(page.locator("#roll")).toHaveAttribute(
-    "data-waveforms",
-    "ready",
-  );
-  const lane = page.locator(".lane-label").first();
-  const peak = Number(await lane.getAttribute("data-peak"));
-  expect(peak).toBeGreaterThan(0.05);
-  // Compare decoded pixels: PNG encodings of identical pixels are not always identical.
-  const canvas = () =>
-    page.locator("#roll").evaluate(async (el) => {
-      const c = el as HTMLCanvasElement;
-      const pixels = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
-      const digest = await crypto.subtle.digest("SHA-256", pixels.data);
-      return `${c.width}x${c.height}:${[...new Uint8Array(digest)].join(",")}`;
-    });
-  const before = await canvas();
-  await page.locator("#intensity").fill("100");
-  await expect.poll(canvas).not.toBe(before);
-  await page.locator("#editor").fill(source(0.2));
-  await expect
-    .poll(async () => Number(await lane.getAttribute("data-peak")))
-    .toBeLessThan(peak * 0.3);
-  await expect(page.locator("#roll")).toHaveAttribute(
-    "data-waveforms",
-    "ready",
-  );
-  expect(Number(await lane.getAttribute("data-peak"))).toBeGreaterThan(
-    peak * 0.2,
-  );
-
   // A long render followed by a different score must never install stale rows.
   await page
     .locator("#editor")
@@ -157,53 +123,12 @@ test("track waveforms show rendered audio and follow idle edits, intensity and s
     "ready",
   );
   await expect(page.locator(".lane-label")).toHaveCount(2);
-  const settled = await canvas();
+  const settled = await timelinePixels(page);
   await page.waitForTimeout(300);
-  expect(await canvas()).toBe(settled);
+  expect(await timelinePixels(page)).toBe(settled);
 
   await page.locator("#editor").fill("const broken = ;");
   await expect(page.locator("#compile-state")).toHaveText("error");
-  expect(await canvas()).toBe(settled);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect
-    .poll(() =>
-      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    )
-    .toBe(true);
+  expect(await timelinePixels(page)).toBe(settled);
   expect(errors).toEqual([]);
-});
-
-test("waveforms follow a live edit at once; audio takes over at the bar", async ({
-  page,
-}) => {
-  await meterAudio(page);
-  await open(page);
-  await page.locator("#editor").fill(source(0.8));
-  await expect(page.locator("#note-count")).toHaveText(
-    "24 notes · 2 layers · loops",
-  );
-  await expect(page.locator("#roll")).toHaveAttribute(
-    "data-waveforms",
-    "ready",
-  );
-  const lane = page.locator(".lane-label").first();
-  const peak = Number(await lane.getAttribute("data-peak"));
-  await page.locator("#play").click();
-  await expect(page.locator("#status")).toContainText("Playing");
-  await page.locator("#editor").fill(source(0.2));
-  // The track view shows the code as written while the audio is still queued.
-  await expect
-    .poll(async () => Number(await lane.getAttribute("data-peak")))
-    .toBeLessThan(peak * 0.3);
-  await expect(page.locator("#compile-state")).toHaveText(/next: bar/);
-  await expect(page.locator("#compile-state")).toHaveText(/live from bar/);
-  await expect(page.locator("#roll")).toHaveAttribute(
-    "data-waveforms",
-    "ready",
-  );
-  expect(Number(await lane.getAttribute("data-peak"))).toBeGreaterThan(
-    peak * 0.2,
-  );
-  await expect(page.locator("#position")).not.toHaveText("0:00");
-  await page.locator("#stop").click();
 });

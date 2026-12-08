@@ -122,7 +122,7 @@ test("settings are read from the chain: numbers, words, ranges and code", () => 
   assert.equal(site(`const x = sound("bd").duck(.4, .2);`, ".2)").name, "duck");
 });
 
-test("edits keep the code's style and add what the chain does not set", () => {
+test("edits keep the code's style, add what the chain does not set, and change what the song plays", () => {
   assert.match(
     write(SONG, "adsr", "attack", 0.0537),
     /adsr\(\.054, \.2, \.5, \.3\)/,
@@ -224,9 +224,8 @@ test("edits keep the code's style and add what the chain does not set", () => {
   assert.equal(formatNumber(-0.5, 2, true), "-.5");
   assert.equal(formatNumber(4199.6, 0), "4200");
   assert.equal(formatNumber(1e-9), "0");
-});
 
-test("an edited setting changes what the compiled song plays", () => {
+  // An edited setting changes what the compiled song plays.
   const params = (source: string) =>
     compileProgram(evaluate(source)).score.events[0]!.p as Record<
       string,

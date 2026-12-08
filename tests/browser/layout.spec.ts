@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { open, songOf, write } from "./helpers.ts";
 
-test("code on the left, transport and screen over the tracks beside it", async ({
+test("code on the left, transport and screen over the tracks beside it; no overflow on a phone", async ({
   page,
 }) => {
   await open(page);
@@ -51,6 +51,14 @@ test("code on the left, transport and screen over the tracks beside it", async (
   expect(tracks2.x).toBeGreaterThanOrEqual(editor2.x + editor2.width);
   expect(deck2.y).toBeGreaterThanOrEqual(editor2.y + editor2.height);
   expect(screen2.x).toBeGreaterThanOrEqual(deck2.x + deck2.width);
+
+  // A phone-sized window has no horizontal overflow.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
 });
 
 test("compositions open in a modal from the top bar or with O", async ({

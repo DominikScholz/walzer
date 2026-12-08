@@ -36,12 +36,9 @@ function paste(code: string) {
 const ids = (result: { sources: Record<string, unknown> }) =>
   Object.keys(result.sources).sort();
 
-test("the lines the editor adds", () => {
+test("a paste gets the line of each pack it needs, once, on top without an import", () => {
   assert.equal(optInLine("dirt"), DIRT_LINE);
   assert.equal(optInLine("machines"), MACHINES_LINE);
-});
-
-test("without an import the line goes on top, once, and the sounds then resolve", () => {
   const code = song(
     `a: sound("arpy*4").note("c e g b"), b: sound("bd sd").bank("RolandTR909")`,
   );
@@ -53,9 +50,9 @@ test("without an import the line goes on top, once, and the sounds then resolve"
   assert.ok(ids(result).some((id) => id.startsWith("tdm/RolandTR909_")));
   // Never twice: the compiled result needs nothing more.
   assert.deepEqual(paste(text).edits, []);
-});
 
-test("code that already loads the pack, or needs none, is left alone; only a missing pack is added", () => {
+  // Code that already loads the pack, or needs none, is left alone; only a missing pack
+  // is added.
   assert.deepEqual(
     paste(
       `samples("github:tidalcycles/dirt-samples");\n${song(`a: sound("arpy")`)}`,
@@ -118,7 +115,7 @@ test("help describes overlapping names as the compiler resolves them", () => {
   assert.equal(findBank("nonesuch"), undefined);
 });
 
-test("with an import: after the walzerjs import declaration, which gains samples", () => {
+test("with an import: after the walzerjs import declaration, which gains samples unless it has them under another name", () => {
   const code = `import { song, sound } from "walzerjs";\n\nconst drums = sound("arpy*2");\nexport default song({}, { drums });\n`;
   const { text, result } = paste(code);
   assert.equal(
@@ -152,9 +149,8 @@ test("with an import: after the walzerjs import declaration, which gains samples
     ),
     `import { samples, sound } from "walzerjs"; // kit\n${DIRT_LINE}\nsound("arpy")`,
   );
-});
 
-test("an aliased samples and a namespace import are used as they are", () => {
+  // An aliased samples and a namespace import are used as they are.
   const aliased = `import { samples as load, sound } from "walzerjs";\nsound("arpy")`;
   assert.equal(
     applyOptIn(aliased, optInEdits(aliased, ["dirt"])),
@@ -250,12 +246,10 @@ const kick = (code: string) =>
     id.includes("/bd/"),
   );
 
-test("overwrite defaults: a map replaces Walzer's bd, a pack without a permissive licence does not", () => {
+test("overwrite: a map replaces Walzer's bd, a pack without a permissive licence does not, unless the option says otherwise", () => {
   assert.equal(kick(`samples({ bd: ${BD} })`), "smp0/bd/0");
   assert.equal(kick(`samples('github:tidalcycles/dirt-samples')`), "uzu/bd/0");
-});
-
-test("the overwrite option flips both defaults", () => {
+  // The overwrite option flips both defaults.
   assert.equal(
     kick(`samples({ bd: ${BD} }, { overwrite: false })`),
     "uzu/bd/0",
@@ -266,7 +260,7 @@ test("the overwrite option flips both defaults", () => {
   );
 });
 
-test("a pack by address whose sample map has arrived replaces Walzer's bd", () => {
+test("a pack by address replaces Walzer's bd once its sample map has arrived, and fills gaps only until then", () => {
   const url = "https://example.com/kit/map.json";
   registerSampleMaps({
     [url]: { _base: "https://example.com/files/", bd: ["kick.wav"] },
@@ -277,16 +271,15 @@ test("a pack by address whose sample map has arrived replaces Walzer's bd", () =
     "https://example.com/files/kick.wav",
   );
   assert.equal(result.needsMaps, undefined);
-});
 
-test("before its sample map arrives, or when it cannot be fetched, a pack by address fills gaps only", () => {
-  const url = "https://example.com/other/map.json";
-  const code = `samples('${url}');\n${song(`a: sound("bd zap")`)}`;
+  // Before its map arrives, or when it cannot be fetched, the pack fills gaps only.
+  const other = "https://example.com/other/map.json";
+  const code = `samples('${other}');\n${song(`a: sound("bd zap")`)}`;
   const waiting = compile(code);
-  assert.deepEqual(waiting.needsMaps, [url]);
+  assert.deepEqual(waiting.needsMaps, [other]);
   assert.deepEqual(ids(waiting), ["ext/zap/0", "uzu/bd/0"]);
-  assert.ok(!waiting.warnings.some((w) => w.includes(url)));
-  registerSampleMaps({ [url]: null });
+  assert.ok(!waiting.warnings.some((w) => w.includes(other)));
+  registerSampleMaps({ [other]: null });
   const failed = compile(code);
   assert.deepEqual(ids(failed), ["ext/zap/0", "uzu/bd/0"]);
   assert.ok(failed.warnings.some((w) => /could not be loaded/.test(w)));

@@ -323,7 +323,10 @@ test("a song can start with the samples that have arrived; the rest are reported
   assert.deepEqual(full.missing, []);
 });
 
-test("files that cannot change are kept in Cache Storage and read from it first", async () => {
+/** Runs `body` with a Cache Storage that keeps what is put into `store`. */
+async function withCacheStorage(
+  body: (store: Map<string, ArrayBuffer>) => Promise<void>,
+) {
   const store = new Map<string, ArrayBuffer>();
   const cache = {
     match: async (url: string) =>
@@ -334,6 +337,14 @@ test("files that cannot change are kept in Cache Storage and read from it first"
   const saved = (globalThis as { caches?: unknown }).caches;
   (globalThis as { caches?: unknown }).caches = { open: async () => cache };
   try {
+    await body(store);
+  } finally {
+    (globalThis as { caches?: unknown }).caches = saved;
+  }
+}
+
+test("only pinned files with a verified licence are kept in Cache Storage and read from it first; the rest is requested with no-store", async () => {
+  await withCacheStorage(async (store) => {
     // Pinned to a commit: the same bytes forever. Only audio with a verified licence is
     // kept; the opt-in packs and samples() sources are fetched again each visit.
     const pin = (name: string) =>
@@ -375,22 +386,11 @@ test("files that cannot change are kept in Cache Storage and read from it first"
       second.calls.sort(),
       [pin("dirt"), pin("own"), pin("tdm"), "https://x.test/m.wav"].sort(),
     );
-  } finally {
-    (globalThis as { caches?: unknown }).caches = saved;
-  }
-});
+  });
 
-test("audio without a verified licence is requested with no-store and never kept, also from older compile results", async () => {
-  const store = new Map<string, ArrayBuffer>();
-  const cache = {
-    match: async (url: string) =>
-      store.has(url) ? new Response(store.get(url)!.slice(0)) : undefined,
-    put: async (url: string, response: Response) =>
-      void store.set(url, await response.arrayBuffer()),
-  };
-  const saved = (globalThis as { caches?: unknown }).caches;
-  (globalThis as { caches?: unknown }).caches = { open: async () => cache };
-  try {
+  // Audio without a verified licence is requested with no-store and never kept, also
+  // when it comes from an older compile result.
+  await withCacheStorage(async (store) => {
     const sha = "b".repeat(40);
     const sources: Record<string, AssetSource> = {
       // Verified and pinned: kept, fetched normally.
@@ -443,7 +443,5 @@ test("audio without a verified licence is requested with no-store and never kept
         id === "vcsl/x/0" ? undefined : "no-store",
         id,
       );
-  } finally {
-    (globalThis as { caches?: unknown }).caches = saved;
-  }
+  });
 });
