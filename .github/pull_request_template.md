@@ -7,4 +7,4 @@
 - [ ] `npm run verify:audio` (if the renderer changed)
 - [ ] `npm run test:browser` (if the UI or browser playback changed)
 - [ ] `npm run licenses` (if dependencies or bundled audio changed)
-- [ ] Follows the compatibility and licensing rules in `CONTRIBUTING.md`
+- [ ] Follows the licensing rules in `CONTRIBUTING.md`

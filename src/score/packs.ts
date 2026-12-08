@@ -1,6 +1,6 @@
 // The name indexes of the on-demand sample packs: which files FluidR3, VCSL, Dirt-Samples
 // and the drum machines pack hold. Together they are about 300 kB, and most songs need none
-// of them, so they load the way the reference loads sample maps: only when something asks.
+// of them, so they load only when something asks.
 //
 // The registry reads them synchronously. When it needs one that has not arrived, it notes
 // the pack (`SampleRegistry.needs`) and carries on without it; the host loads the packs

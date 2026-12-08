@@ -3,8 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate } from "../src/pattern/evaluate.ts";
-import { jsSampleSpecs } from "../src/pattern/sample-specs.ts";
+import { evaluate } from "../src/core/run.ts";
+import { jsSampleSpecs } from "../src/score/sample-specs.ts";
 import { compileProgram } from "../src/score/index.ts";
 import {
   isUnverifiedSource,
@@ -21,6 +21,9 @@ const MACHINES_LINE =
   "samples('github:geikha/tidal-drum-machines'); // no licence published: fetched at runtime, do not ship";
 
 const compile = (code: string) => compileProgram(evaluate(code));
+/** A one-bar song with these tracks. */
+const song = (tracks: string) =>
+  `export default song({ bars: 1 }, { ${tracks} });`;
 
 /** What the editor does after a paste: compile, add the lines, compile again. */
 function paste(code: string) {
@@ -38,8 +41,10 @@ test("the lines the editor adds", () => {
   assert.equal(optInLine("machines"), MACHINES_LINE);
 });
 
-test("label style: the line goes on top, once, and the sounds then resolve", () => {
-  const code = `$: s("arpy*4").note("c e g b")\n$: s("bd sd").bank("RolandTR909")`;
+test("without an import the line goes on top, once, and the sounds then resolve", () => {
+  const code = song(
+    `a: sound("arpy*4").note("c e g b"), b: sound("bd sd").bank("RolandTR909")`,
+  );
   const { text, edits, result } = paste(code);
   assert.equal(edits.length, 1, "one change");
   assert.equal(text, `${DIRT_LINE}\n${MACHINES_LINE}\n${code}`);
@@ -52,23 +57,25 @@ test("label style: the line goes on top, once, and the sounds then resolve", () 
 
 test("code that already loads the pack, or needs none, is left alone; only a missing pack is added", () => {
   assert.deepEqual(
-    paste(`samples("github:tidalcycles/dirt-samples")\n$: s("arpy")`).edits,
+    paste(
+      `samples("github:tidalcycles/dirt-samples");\n${song(`a: sound("arpy")`)}`,
+    ).edits,
     [],
   );
   assert.deepEqual(
     paste(
-      `samples('github:ritchse/tidal-drum-machines')\n$: s("bd").bank("tr909")`,
+      `samples('github:ritchse/tidal-drum-machines');\n${song(`a: sound("bd").bank("tr909")`)}`,
     ).edits,
     [],
   );
-  assert.deepEqual(paste(`$: s("bd sd hh")`).edits, []);
-  const machines = `samples('github:geikha/tidal-drum-machines')\n$: s("arpy")\n$: s("bd").bank("tr909")`;
+  assert.deepEqual(paste(song(`a: sound("bd sd hh")`)).edits, []);
+  const machines = `samples('github:geikha/tidal-drum-machines');\n${song(`a: sound("arpy"), b: sound("bd").bank("tr909")`)}`;
   assert.equal(paste(machines).text, `${DIRT_LINE}\n${machines}`);
 });
 
 test("the opt-in is additive: Walzer's own sounds keep their names, the packs add the rest", () => {
   const result = compile(
-    `samples('github:tidalcycles/dirt-samples')\nsamples('github:geikha/tidal-drum-machines')\n$: s("bd sd hh cp arpy sine")\n$: s("bd").bank("RolandTR909")`,
+    `samples('github:tidalcycles/dirt-samples');\nsamples('github:geikha/tidal-drum-machines');\n${song(`a: sound("bd sd hh cp arpy sine"), b: sound("bd").bank("RolandTR909")`)}`,
   );
   assert.deepEqual(result.warnings, []);
   assert.deepEqual(ids(result), [
@@ -79,9 +86,9 @@ test("the opt-in is additive: Walzer's own sounds keep their names, the packs ad
     "uzu/hh/0",
     "uzu/sd/0",
   ]);
-  // The program's own maps keep their precedence over everything.
+  // The song's own maps keep their precedence over everything.
   const own = compile(
-    `samples('github:tidalcycles/dirt-samples')\nsamples({ bd: "https://x.test/bd.wav" })\n$: s("bd")`,
+    `samples('github:tidalcycles/dirt-samples');\nsamples({ bd: "https://x.test/bd.wav" });\n${song(`a: sound("bd")`)}`,
   );
   assert.deepEqual(ids(own), ["smp0/bd/0"]);
 });
@@ -111,15 +118,15 @@ test("help describes overlapping names as the compiler resolves them", () => {
   assert.equal(findBank("nonesuch"), undefined);
 });
 
-test("module style: after the walzer import declaration, which gains samples", () => {
-  const code = `import { s, song } from "walzerjs";\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`;
+test("with an import: after the walzerjs import declaration, which gains samples", () => {
+  const code = `import { song, sound } from "walzerjs";\n\nconst drums = sound("arpy*2");\nexport default song({}, { drums });\n`;
   const { text, result } = paste(code);
   assert.equal(
     text,
-    `import { samples, s, song } from "walzerjs";\n${DIRT_LINE}\n\nconst drums = s("arpy*2");\nexport default song({}, { drums });\n`,
+    `import { samples, song, sound } from "walzerjs";\n${DIRT_LINE}\n\nconst drums = sound("arpy*2");\nexport default song({}, { drums });\n`,
   );
   assert.equal(result.needsOptIn, undefined);
-  const multiline = `import {\n  s,\n  samples,\n  song,\n} from "walzerjs";\nexport default song({}, { d: s("arpy") });`;
+  const multiline = `import {\n  samples,\n  song,\n  sound,\n} from "walzerjs";\nexport default song({}, { d: sound("arpy") });`;
   assert.equal(
     paste(multiline).text,
     multiline.replace(
@@ -128,25 +135,27 @@ test("module style: after the walzer import declaration, which gains samples", (
     ),
   );
   // An import and the song on one line: the line goes between them, not after the song.
-  const oneLine = `import { s, song } from "walzerjs"; export default song({}, { d: s("arpy") });`;
+  const oneLine = `import { song, sound } from "walzerjs"; export default song({}, { d: sound("arpy") });`;
   const pasted = paste(oneLine);
   assert.equal(
     pasted.text,
-    `import { samples, s, song } from "walzerjs";\n${DIRT_LINE}\nexport default song({}, { d: s("arpy") });`,
+    `import { samples, song, sound } from "walzerjs";\n${DIRT_LINE}\nexport default song({}, { d: sound("arpy") });`,
   );
   assert.equal(pasted.result.needsOptIn, undefined);
   // A comment after the import stays on its line.
   assert.equal(
     applyOptIn(
-      `import { s } from "walzerjs"; // kit\ns("arpy")`,
-      optInEdits(`import { s } from "walzerjs"; // kit\ns("arpy")`, ["dirt"]),
+      `import { sound } from "walzerjs"; // kit\nsound("arpy")`,
+      optInEdits(`import { sound } from "walzerjs"; // kit\nsound("arpy")`, [
+        "dirt",
+      ]),
     ),
-    `import { samples, s } from "walzerjs"; // kit\n${DIRT_LINE}\ns("arpy")`,
+    `import { samples, sound } from "walzerjs"; // kit\n${DIRT_LINE}\nsound("arpy")`,
   );
 });
 
-test("module style: an aliased samples and a namespace import are used as they are", () => {
-  const aliased = `import { s, samples as load } from "walzerjs";\ns("arpy")`;
+test("an aliased samples and a namespace import are used as they are", () => {
+  const aliased = `import { samples as load, sound } from "walzerjs";\nsound("arpy")`;
   assert.equal(
     applyOptIn(aliased, optInEdits(aliased, ["dirt"])),
     aliased.replace(
@@ -154,7 +163,7 @@ test("module style: an aliased samples and a namespace import are used as they a
       `"walzerjs";\n${DIRT_LINE.replace("samples(", "load(")}\n`,
     ),
   );
-  const namespace = `import * as w from "walzerjs";\nw.s("arpy")`;
+  const namespace = `import * as w from "walzerjs";\nw.sound("arpy")`;
   assert.equal(
     applyOptIn(namespace, optInEdits(namespace, ["dirt"])),
     namespace.replace(
@@ -171,7 +180,7 @@ test("in JavaScript, samples() calls in comments and strings do not count", () =
     ),
     ["github:a/four", "github:a/five"],
   );
-  const commented = `// samples('github:tidalcycles/dirt-samples')\n$: s("arpy")`;
+  const commented = `// samples('github:tidalcycles/dirt-samples')\n${song(`a: sound("arpy")`)}`;
   assert.deepEqual(optInsOf(commented), new Set());
   // The compiler gates it, and a paste adds the real line.
   assert.deepEqual(compile(commented).needsOptIn, ["dirt"]);
@@ -179,7 +188,7 @@ test("in JavaScript, samples() calls in comments and strings do not count", () =
 });
 
 test("a name or bank the packs hold warns even when another sample map is loaded", () => {
-  const code = `samples('github:yaxu/clean-breaks')\n$: s("arpy bd")\n$: s("bd").bank("RolandTR909")`;
+  const code = `samples('github:yaxu/clean-breaks');\n${song(`a: sound("arpy bd"), b: sound("bd").bank("RolandTR909")`)}`;
   const before = compile(code);
   assert.deepEqual(before.needsOptIn, ["dirt", "machines"]);
   assert.deepEqual(ids(before), [
@@ -200,25 +209,26 @@ test("a name or bank the packs hold warns even when another sample map is loaded
 });
 
 test("an impulse response from an opt-in pack needs the opt-in too", () => {
-  const before = compile(`$: s("bd").room(0.5).ir("arpy")`);
+  const code = song(`a: sound("bd").room(0.5).set({ ir: "arpy" })`);
+  const before = compile(code);
   assert.deepEqual(before.needsOptIn, ["dirt"]);
   assert.match(
     before.warnings.join("\n"),
     /Impulse response "arpy" is a Dirt-Samples sound\. Add samples\('github:tidalcycles\/dirt-samples'\)/,
   );
-  const after = paste(`$: s("bd").room(0.5).ir("arpy")`).result;
+  const after = paste(code).result;
   assert.equal(after.needsOptIn, undefined);
   assert.ok(ids(after).includes("dirt/arpy/0"));
 });
 
 test("unverified sources: the opt-in packs, samples() URLs and older results", () => {
-  const dirt = paste(`$: s("arpy")`).result.sources;
+  const dirt = paste(song(`a: sound("arpy")`)).result.sources;
   assert.ok(Object.values(dirt).every((s) => isUnverifiedSource(s)));
   const own = compile(
-    `samples({ x: "https://x.test/x.wav" })\n$: s("x")`,
+    `samples({ x: "https://x.test/x.wav" });\n${song(`a: sound("x")`)}`,
   ).sources;
   assert.ok(Object.values(own).every((s) => isUnverifiedSource(s)));
-  const kit = compile(`$: s("bd sd gm_piano vibraphone")`).sources;
+  const kit = compile(song(`a: sound("bd sd gm_piano vibraphone")`)).sources;
   assert.ok(Object.entries(kit).every(([id, s]) => !isUnverifiedSource(s, id)));
   // What earlier builds wrote, asset ids and the packs' repository URLs.
   assert.ok(isUnverifiedSource({ license: "none (fetched at runtime)" }));
@@ -236,7 +246,9 @@ test("unverified sources: the opt-in packs, samples() URLs and older results", (
 
 const BD = `"https://example.com/bd.wav"`;
 const kick = (code: string) =>
-  ids(compile(`${code}\n$: s("bd")`)).find((id) => id.includes("/bd/"));
+  ids(compile(`${code};\n${song(`a: sound("bd")`)}`)).find((id) =>
+    id.includes("/bd/"),
+  );
 
 test("overwrite defaults: a map replaces Walzer's bd, a pack without a permissive licence does not", () => {
   assert.equal(kick(`samples({ bd: ${BD} })`), "smp0/bd/0");
@@ -259,7 +271,7 @@ test("a pack by address whose sample map has arrived replaces Walzer's bd", () =
   registerSampleMaps({
     [url]: { _base: "https://example.com/files/", bd: ["kick.wav"] },
   });
-  const result = compile(`samples('${url}')\n$: s("bd")`);
+  const result = compile(`samples('${url}');\n${song(`a: sound("bd")`)}`);
   assert.equal(
     result.sources["smp0/bd/0"]?.url,
     "https://example.com/files/kick.wav",
@@ -269,7 +281,7 @@ test("a pack by address whose sample map has arrived replaces Walzer's bd", () =
 
 test("before its sample map arrives, or when it cannot be fetched, a pack by address fills gaps only", () => {
   const url = "https://example.com/other/map.json";
-  const code = `samples('${url}')\n$: s("bd zap")`;
+  const code = `samples('${url}');\n${song(`a: sound("bd zap")`)}`;
   const waiting = compile(code);
   assert.deepEqual(waiting.needsMaps, [url]);
   assert.deepEqual(ids(waiting), ["ext/zap/0", "uzu/bd/0"]);

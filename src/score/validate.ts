@@ -2,6 +2,7 @@
 // references and limits. Returns the problems found (empty when the score is valid).
 // Assets loaded at runtime may lack `sampleRate`/`frames` here; the player fills them in.
 
+import { VOICE_CONTROLS, WORD_CONTROLS } from "./controls.ts";
 import { LIMITS } from "./types.ts";
 
 const WAVES = new Set([
@@ -208,7 +209,8 @@ export function validateScore(
     changes.forEach((c, j) => {
       const change = c as Record<string, unknown>;
       const path = `orbits[${i}].changes[${j}]`;
-      range(`${path}.t`, change.t, 0, seconds);
+      if (!isNum(change.t) || change.t < 0 || change.t >= seconds)
+        fail(`${path}.t`, `must be in [0, ${seconds})`);
       if (isNum(change.t)) {
         if (change.t < last) fail(`${path}.t`, "not sorted");
         last = change.t;
@@ -299,6 +301,8 @@ export function validateScore(
       } else if (typeof v === "string") {
         if (v.length > LIMITS.string)
           fail(`${path}.p.${key}`, "string too long");
+        if (VOICE_CONTROLS.has(key) && !WORD_CONTROLS.has(key))
+          fail(`${path}.p.${key}`, `not a number (${JSON.stringify(v)})`);
       } else if (!isNum(v))
         fail(`${path}.p.${key}`, `malformed value ${JSON.stringify(v)}`);
     }

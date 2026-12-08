@@ -1,4 +1,4 @@
-// Where the bundled samples are served from, like the reference's sample packs: Walzer's own
+// Where the bundled samples are served from: Walzer's own
 // repository, at a commit, so a URL always means the same bytes. The library and the
 // editor's production build fetch them from here instead of shipping them; the files stay
 // in the repository at public/audio/. `node scripts/pin-audio.mjs` moves the pin after
@@ -8,7 +8,7 @@
 // with the app (`audio` option, or VITE_WALZER_AUDIO=local for the editor).
 
 /** The commit whose public/audio/ holds every bundled sample the index names. */
-export const AUDIO_REVISION = "135afedcc963101e930bc98655f4ef3db8e713a0";
+export const AUDIO_REVISION = "162f887e0bbdf370018f1b6f6b0d810304b08800";
 
 export const AUDIO_REPOSITORY = "DominikScholz/walzer";
 

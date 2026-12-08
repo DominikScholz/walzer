@@ -220,7 +220,7 @@ impl Wave {
             | Self::Supersaw
             | Self::User
             | Self::White => 0.3,
-            // The reference's crackle is sparse and faint: 29 dB below these clicks at full scale.
+            // Crackle is sparse and faint: 29 dB below these clicks at full scale.
             Self::Crackle => 0.3 * 0.036,
             Self::Pink => 0.3 * 0.468,
             Self::Brown => 0.3 * 0.26,

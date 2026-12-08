@@ -4,11 +4,13 @@ import {
   loadWasmScore,
   type EngineExports,
 } from "../src/backends/wasm-runtime.ts";
-import { engineModule, prepared } from "./helpers-v2.ts";
+import { engineModule, prepared, songCode } from "./helpers-v2.ts";
 
 const module = await engineModule();
-const code = `setcps(0.5)
-lead: note("c4 e4 g4 <b4 d5>").s("triangle").sustain(0.5).gain(0.3).delay(0.2).delaytime(0.25)`;
+const code = songCode(
+  `lead: note("c4 e4 g4 <b4 d5>").sound("triangle").sustain(0.5).gain(0.3).delay(0.2, 0.25)`,
+  "bars: 2",
+);
 
 async function engine() {
   const { exports } = await WebAssembly.instantiate(module, {});

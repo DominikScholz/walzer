@@ -5,19 +5,20 @@ import { spawnSync } from "node:child_process";
 // The test runner preloads every pack (tests/packs.ts), so this runs in a fresh process
 // that starts without them, as the browser does.
 const script = `
-import { evaluate } from "./src/pattern/evaluate.ts";
+import { evaluate } from "./src/core/run.ts";
 import { compileProgram } from "./src/score/compile.ts";
 import { compileWithPacks } from "./src/score/load-packs.ts";
 import { samplePacks } from "./src/score/packs.ts";
-const compile = (code) => () => compileProgram(evaluate(code));
+const compile = (part) => () =>
+  compileProgram(evaluate("export default song({ bars: 1 }, { a: " + part + " });"));
 const out = {};
-out.bundled = compile('s("bd sd").n(1)')().needs ?? [];
-const gm = compile('note("c4").s("gm_epiano1")')();
+out.bundled = compile('sound("bd sd").variant(1)')().needs ?? [];
+const gm = compile('note("c4").sound("gm_epiano1")')();
 out.gm = gm.needs;
 out.gmAssets = Object.keys(gm.score.assets ?? {});
-out.bank = compile('s("bd").bank("tr909")')().needs;
+out.bank = compile('sound("bd").bank("tr909")')().needs;
 out.loadedBefore = Object.keys(samplePacks());
-const loaded = await compileWithPacks(compile('note("c4").s("gm_epiano1")'));
+const loaded = await compileWithPacks(compile('note("c4").sound("gm_epiano1")'));
 out.after = loaded.needs ?? [];
 out.afterAssets = Object.keys(loaded.score.assets ?? {});
 out.loadedAfter = Object.keys(samplePacks());

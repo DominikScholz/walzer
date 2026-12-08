@@ -533,7 +533,7 @@ impl Voice {
             _ => (false, false),
         };
         let drum = matches!(e.src, Source::Wave(w) if w.is_drum());
-        // The reference's synths sustain at 0.6 unless the event shapes its envelope itself.
+        // Synths sustain at 0.6 unless the event shapes its envelope itself.
         let synth = matches!(e.src, Source::Wave(w) if w.level(false) < 1.0);
         let shaped = [C::Attack, C::Decay, C::Sustain, C::Release]
             .into_iter()
@@ -958,7 +958,7 @@ impl Voice {
             })
         };
         // A low-pass or band-pass at 0 Hz lets nothing through (Web Audio's biquads output
-        // silence there; the reference's `bpf(0)` is silent).
+        // silence there too).
         if [C::Cutoff, C::Bandf]
             .into_iter()
             .any(|c| p.is_set(c) && p.get(c) <= 0.0)
@@ -1904,7 +1904,7 @@ impl Voice {
         }
     }
 
-    /// The effects the reference's docs do not place: SuperDirt's distortions, octaver, ring
+    /// The effects with no fixed place in the chain: SuperDirt's distortions, octaver, ring
     /// modulation, frequency shift, comb, chorus, rotary speaker and transient shaper.
     fn superdirt(
         &mut self,

@@ -3,8 +3,7 @@
 // itself enforces (validate.ts for the score), so it cannot hang or confuse the page, and
 // only lets the player fetch from http(s) URLs or the app's own bundled audio files.
 
-import type { Location } from "../pattern/pattern.ts";
-import type { DeferredEvent } from "./compile.ts";
+import type { DeferredEvent, Location } from "./compile.ts";
 import { GATED_PACKS, type AssetSource, type GatedPack } from "./samples.ts";
 import { isPackName, type PackName } from "./packs.ts";
 import type { ScoreV2 } from "./types.ts";

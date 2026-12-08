@@ -1,5 +1,5 @@
 // Reading method chains from the JavaScript syntax tree, never by running the code:
-// `note("c e").s("saw").lpf(800)` is the calls lpf, s and note, outermost first.
+// `note("c e").sound("saw").lpf(800)` is the calls lpf, sound and note, outermost first.
 
 import type { SyntaxNode } from "@lezer/common";
 
@@ -11,7 +11,7 @@ export interface Code {
 export const slice = (code: Code, node: SyntaxNode) =>
   code.sliceDoc(node.from, node.to);
 
-/** The function or method a call names: `s` for `s("bd")`, `lpf` for `x.lpf(800)`. */
+/** The function or method a call names: `sound` for `sound("bd")`, `lpf` for `x.lpf(800)`. */
 export const calleeName = (code: Code, call: SyntaxNode) => {
   const callee = call.firstChild;
   if (callee?.name === "VariableName") return slice(code, callee);
@@ -23,10 +23,21 @@ export const calleeName = (code: Code, call: SyntaxNode) => {
 export const isMethodCall = (call: SyntaxNode) =>
   call.firstChild?.name === "MemberExpression";
 
+const isComment = (node: SyntaxNode) =>
+  node.name === "LineComment" || node.name === "BlockComment";
+
+/** The node after `node` among its siblings, comments left out. */
+export function nextCode(node: SyntaxNode | null | undefined) {
+  let next = node?.nextSibling;
+  while (next && isComment(next)) next = next.nextSibling;
+  return next ?? null;
+}
+
+/** The arguments of a call's list, without its punctuation and comments. */
 export const argNodes = (list: SyntaxNode | null) => {
   const out: SyntaxNode[] = [];
   for (let n = list?.firstChild; n; n = n.nextSibling)
-    if (!["(", ")", ","].includes(n.name)) out.push(n);
+    if (!["(", ")", ","].includes(n.name) && !isComment(n)) out.push(n);
   return out;
 };
 
@@ -48,7 +59,7 @@ export function chainTop(call: SyntaxNode) {
   return top;
 }
 
-/** The calls of a chain, outermost first: `n("0").scale("C").s("x")` → s, scale, n. */
+/** The calls of a chain, outermost first: `degree("0").scale("C").sound("x")` → sound, scale, degree. */
 export function chainCalls(code: Code, call: SyntaxNode) {
   const calls: { name: string; call: SyntaxNode }[] = [];
   let node: SyntaxNode | null | undefined = chainTop(call);

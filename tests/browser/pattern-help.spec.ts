@@ -15,19 +15,19 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 });
 
-const OPT_IN = `samples('github:geikha/tidal-drum-machines')
-samples('github:tidalcycles/dirt-samples')
+const OPT_IN = `samples('github:geikha/tidal-drum-machines');
+samples('github:tidalcycles/dirt-samples');
 `;
 
-const CODE = `${OPT_IN}setcps(0.5)
-const changes = "<Am7 Dm7>"
-drums: s("bd [hh hh] sd hh*<2 4>").bank("RolandTR909")
-keys: n("0 2 4 <7 9>").scale("C:minor").s("gm_piano").room(0.3)
-pad: chord(changes).voicing().s("supersaw").lpf("300:10")
-hats: s("hh(3,8,2) jvbass?").mask("1 0 1 1")
-$: note("c4 e4 g4").s("sine")`;
+const CODE = `${OPT_IN}const changes = "<Am7 Dm7>";
+const drums = sound("bd [hh hh] sd <hh*2 hh*4>").bank("RolandTR909");
+const keys = degree("0 2 4 <7 9>").scale("C4:minor").sound("gm_piano").room(0.3);
+const pad = chord(changes).voicing().sound("supersaw").lpf(300, 10);
+const hats = sound("hh(3,8,2) jvbass?").mask("1 0 1 1");
+const lead = note("c4 e4 g4").sound("sine");
+export default song({ bpm: 120, bars: 2 }, { drums, keys, pad, hats, lead });`;
 
-test("hover help explains names and mini-notation by where a string is used", async ({
+test("hover help explains names and notation by where a string is used", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -46,49 +46,49 @@ test("hover help explains names and mini-notation by where a string is used", as
   await expect(help).toContainText('Sound "bd"');
   await expect(help).toContainText("RolandTR909_bd");
   await expect(help).toContainText("no verified license");
-  // The step grid comes from the pattern engine: hh*<2 4> alternates per cycle.
+  // The step grid shows what each bar plays: <hh*2 hh*4> takes turns by bar.
   await expect(help.locator(".ph-bar")).toHaveCount(2);
   await expect(help.locator(".ph-foot")).toContainText(
-    "Repeats every 2 cycles",
+    "Repeats every 2 rounds",
   );
-  // A patterned factor.
-  help = await hover(page, "*<2 4>");
-  await expect(help).toContainText("Faster by a pattern");
+  // A factor.
+  help = await hover(page, "*2");
+  await expect(help).toContainText("Faster: plays 2 times within its step");
   // Degrees with a scale on the chain are notes; the grid shows them as notes.
   help = await hover(page, '"0 2 4', 0, 3);
-  await expect(help).toContainText("Scale degree 2 of C:minor: Eb3");
-  await expect(help.locator(".ph-step").first()).toHaveText("C3");
+  await expect(help).toContainText("Scale degree 2 of C4:minor: eb4");
+  await expect(help.locator(".ph-step").first()).toHaveText("c4");
   // A bundled soundfont.
   help = await hover(page, "gm_piano", 0, 2);
   await expect(help).toContainText("Bundled with Walzer");
   // A constant takes its kind from its use: chord symbols with their voicing.
   help = await hover(page, "<Am7", 0, 2);
-  await expect(help).toContainText("Chord Am7: A minor seventh");
-  await expect(help).toContainText("With .voicing()");
-  // Control composites, euclid, random removal, masks.
-  help = await hover(page, "300:10", 0, 1);
-  await expect(help).toContainText("cutoff 300, resonance 10");
+  await expect(help).toContainText("Chord Am7: minor seventh");
+  await expect(help).toContainText("Voiced full below c5");
+  // The arguments of a method, rhythms, random removal, masks.
+  help = await hover(page, "300, 10", 0, 6);
+  await expect(help).toContainText("10: sets resonance");
   help = await hover(page, "(3,8,2)");
   await expect(help).toContainText(
-    "3 hits spread as evenly as possible over 8 steps, rotated by 2",
+    "3 hits spread as evenly as possible over 8 steps, turned 2 steps later",
   );
   help = await hover(page, "jvbass?", 0, 6);
-  await expect(help).toContainText("Leaves the event out at random");
+  await expect(help).toContainText("Leaves the step out at random");
   help = await hover(page, '"1 0 1 1', 0, 3);
-  await expect(help).toContainText("silent in this step");
+  await expect(help).toContainText("left out");
   await expect(help.locator(".ph-off").first()).toBeVisible();
   // Notes: MIDI and frequency.
   help = await hover(page, "e4 g4");
   await expect(help).toContainText("Note e4: MIDI 64, 329.63 Hz");
-  // Names: functions, methods and controls with aliases.
+  // Names: functions and methods with their arguments.
   help = await hover(page, "voicing", 0, 2);
   await expect(help).toContainText(".voicing()");
   await expect(help.locator("code").first()).toHaveText(".voicing()");
   help = await hover(page, "lpf", 0, 1);
   await expect(help).toContainText("Low-pass filter");
-  await expect(help).toContainText("Same as cutoff");
-  help = await hover(page, "setcps", 0, 2);
-  await expect(help).toContainText("cycles (bars) per second");
+  await expect(help).toContainText(".lpf(hz, resonance, envelope)");
+  help = await hover(page, "song(", 0, 2);
+  await expect(help).toContainText("its parts by track name");
 
   // Hovers follow playback without errors.
   await playing(page);
@@ -98,7 +98,7 @@ test("hover help explains names and mini-notation by where a string is used", as
   expect(errors).toEqual([]);
 });
 
-test("completions offer methods, controls, sounds with their source and harmony", async ({
+test("completions offer functions, methods, sounds with their source and harmony", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -112,14 +112,18 @@ test("completions offer methods, controls, sounds with their source and harmony"
     return list;
   };
   await expect(
-    (await complete('$: s("bd").lp')).locator("li", { hasText: "lpf" }).first(),
-  ).toContainText("= cutoff");
+    (await complete('const a = sound("bd").lp'))
+      .locator("li", { hasText: "lpf" })
+      .first(),
+  ).toContainText("(hz, resonance, envelope)");
   await expect(
-    (await complete('$: s("gm_fl')).locator("li", { hasText: "gm_flute" }),
+    (await complete('const a = sound("gm_fl')).locator("li", {
+      hasText: "gm_flute",
+    }),
   ).toContainText("on demand");
   // Drum machines are offered only once the document loads their pack: without it, no
   // bank completes.
-  await page.locator("#editor").fill('$: s("bd").bank("Roland');
+  await page.locator("#editor").fill('const a = sound("bd").bank("Roland');
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.press("Control+Space");
   await page.waitForTimeout(500);
@@ -127,7 +131,7 @@ test("completions offer methods, controls, sounds with their source and harmony"
   await expect(
     (
       await complete(
-        `samples('github:geikha/tidal-drum-machines')\n$: s("bd").bank("Roland`,
+        `samples('github:geikha/tidal-drum-machines')\nconst a = sound("bd").bank("Roland`,
       )
     )
       .locator("li", {
@@ -135,14 +139,19 @@ test("completions offer methods, controls, sounds with their source and harmony"
       })
       .first(),
   ).toContainText("no license");
-  await expect(await complete('$: chord("Cm')).toContainText("m7");
-  await expect(await complete('$: chord("C").voicing().dict("')).toContainText(
-    "lefthand",
+  await expect(await complete('const a = chord("Cm')).toContainText("m7");
+  await expect(
+    await complete('const a = chord("C").voicing().mode("'),
+  ).toContainText("below");
+  await expect(await complete('const a = chord("C").voicing("')).toContainText(
+    "rootless",
   );
-  await expect(await complete('$: n("0 2").scale("C:dor')).toContainText(
-    "dorian",
-  );
-  await expect(await complete('$: s("bd")\nsetc')).toContainText("setcpm");
+  await expect(
+    await complete('const a = degree("0 2").scale("C4:dor'),
+  ).toContainText("dorian");
+  await expect(
+    await complete('const a = sound("bd");\nexport default so'),
+  ).toContainText("song");
   await page.keyboard.press("Escape");
   expect(errors).toEqual([]);
 });

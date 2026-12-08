@@ -4,9 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { ORBIT_DEFAULTS, VOICE_DEFAULTS } from "../src/score/controls.ts";
-import { DEFAULT_MASTER } from "../src/pattern/evaluate.ts";
+import { DEFAULT_MASTER } from "../src/core/song.ts";
 import { renderWasmScore } from "../src/backends/wasm-runtime.ts";
 import { compile, engineModule, prepared } from "./helpers-v2.ts";
+
+/** A one-bar song at 120 bpm with one track. */
+const one = (part: string) =>
+  `export default song({ bars: 1 }, { a: ${part} });`;
 
 /** name → default of the engine's control table (native/src/v2/controls.rs). */
 async function engineDefaults() {
@@ -59,24 +63,24 @@ async function peaks(code: string, from = 0, to = 0.5) {
   return [max(l!), max(r!)];
 }
 
-test("default levels are the reference's: synths 0.3 × 0.8, centered at −3 dB", async () => {
+test("default levels: synths 0.3 × 0.8, centered at −3 dB", async () => {
   // Attack peak, then the default sustain of 0.6.
-  const [attack] = await peaks(`setcps(0.5)\n$: note("a3").s("sine")`, 0, 0.02);
+  const [attack] = await peaks(one(`note("a3").sound("sine")`), 0, 0.02);
   assert.ok(Math.abs(attack! - 0.3 * 0.8 * Math.SQRT1_2) < 0.005, `${attack}`);
-  const [held] = await peaks(`setcps(0.5)\n$: note("a3").s("sine")`, 0.5, 1);
+  const [held] = await peaks(one(`note("a3").sound("sine")`), 0.5, 1);
   assert.ok(
     Math.abs(held! - 0.6 * 0.3 * 0.8 * Math.SQRT1_2) < 0.005,
     `${held}`,
   );
   // Any envelope control replaces the defaults: attack alone holds at full level.
   const [full] = await peaks(
-    `setcps(0.5)\n$: note("a3").s("sine").attack(0.01)`,
+    one(`note("a3").sound("sine").attack(0.01)`),
     0.5,
     1,
   );
   assert.ok(Math.abs(full! - 0.3 * 0.8 * Math.SQRT1_2) < 0.005, `${full}`);
   // The sawtooth is a peak-normalized band-limited wave: 1/1.179 of a naive one.
-  const [saw] = await peaks(`setcps(0.5)\n$: note("a1").s("sawtooth")`, 0.5, 1);
+  const [saw] = await peaks(one(`note("a1").sound("sawtooth")`), 0.5, 1);
   assert.ok(
     Math.abs(saw! - (0.6 * 0.3 * 0.8 * Math.SQRT1_2) / 1.179) < 0.01,
     `${saw}`,
@@ -84,9 +88,9 @@ test("default levels are the reference's: synths 0.3 × 0.8, centered at −3 dB
 });
 
 test("samples play at their recorded level times gain 0.8; soundfonts at the synth level", async () => {
-  const sample = compile(`$: s("bd")`).score.events[0]!;
+  const sample = compile(one(`sound("bd")`)).score.events[0]!;
   assert.equal(sample.p?.gain, undefined, "gain 0.8 is left out");
-  const font = compile(`$: note("c4").s("gm_piano")`).score.events[0]!;
+  const font = compile(one(`note("c4").sound("gm_piano")`)).score.events[0]!;
   assert.ok(Math.abs((font.p!.gain as number) - 0.24) < 1e-9);
 });
 
@@ -97,6 +101,6 @@ test("the default master passes ordinary levels unchanged", async () => {
     limiter: "soft",
     ceiling: 0,
   });
-  const { score } = compile(`$: s("bd")`);
+  const { score } = compile(one(`sound("bd")`));
   assert.deepEqual(score.master, DEFAULT_MASTER);
 });

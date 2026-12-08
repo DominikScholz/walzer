@@ -1,6 +1,6 @@
 {
   "name": "walzerjs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The three.js of audio: write songs in a few lines of JavaScript in a live editor, then play them in any app with a small Rust/WASM engine. AI-first. Walzer's own code is MIT; third-party parts carry their notices.",
   "type": "module",
   "sideEffects": false,
@@ -16,6 +16,7 @@
     "dist-lib",
     "public/engine",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.txt",
     "public/THIRD_PARTY_NOTICES.txt"
@@ -33,7 +34,7 @@
   "keywords": [
     "music",
     "live-coding",
-    "pattern",
+    "sequencer",
     "audio",
     "web-audio",
     "rust",
@@ -80,6 +81,10 @@
     "@lezer/javascript": "1.5.6",
     "@phosphor-icons/core": "^2.1.1",
     "@playwright/test": "1.64.1",
+    "@tonaljs/scale-type": "4.10.3",
+    "@tonaljs/voice-leading": "5.2.5",
+    "@tonaljs/voicing": "5.4.5",
+    "@tonaljs/voicing-dictionary": "5.1.17",
     "@types/node": "26.6.5",
     "prettier": "3.9.10",
     "rolldown": "1.2.15",

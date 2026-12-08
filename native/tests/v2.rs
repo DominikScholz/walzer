@@ -16,7 +16,7 @@ fn score(events: Value) -> Value {
     })
 }
 /// A synth note measured at full scale: the gain undoes the wave's output level (0.3 for
-/// the reference's synths, see `Wave::level`), and without envelope controls it sustains at 1, so
+/// the synths, see `Wave::level`), and without envelope controls it sustains at 1, so
 /// levels read as they would from a plain oscillator.
 fn note(t: f64, d: f64, wave: &str, midi: f64, p: Value) -> Value {
     json!({"t": t, "d": d, "track": 0, "src": {"wave": wave}, "note": midi, "p": full_scale(wave, p)})
@@ -259,7 +259,7 @@ fn crush_coarse_shape_and_distortion() {
     let mut levels: Vec<i64> = crushed.iter().map(|v| (v * 1e5).round() as i64).collect();
     levels.sort();
     levels.dedup();
-    // Steps of 1/4 that include zero (as the reference rounds): 9 levels across ±1.
+    // Steps of 1/4 that include zero: 9 levels across ±1.
     assert_eq!(levels.len(), 9, "{levels:?}");
     let coarse = x(json!({"coarse": 4}));
     let runs = coarse.windows(2).filter(|w| w[0] != w[1]).count();
@@ -421,7 +421,7 @@ fn every_source_renders_audibly() {
             x.iter().all(|v| v.is_finite() && v.abs() < 4.0),
             "{wave} {p}"
         );
-        // The reference's crackle is faint by design (`Wave::level`).
+        // The crackle is faint by design (`Wave::level`).
         let floor = if wave == "crackle" { 0.0005 } else { 0.005 };
         assert!(rms(span(&x, 0.0, 0.3)) > floor, "{wave} {p} is silent");
     }
@@ -439,7 +439,7 @@ fn every_source_renders_audibly() {
     let (l, r) = (channel(&out, 0), channel(&out, 1));
     assert!(l.iter().zip(&r).any(|(a, b)| (a - b).abs() > 0.05));
     // Pulse width changes the spectrum: pw 0 is a square (no second harmonic), pw 0.5 a
-    // 25 % pulse (duty = (1 − pw) / 2, as measured in the reference).
+    // 25 % pulse (duty = (1 − pw) / 2).
     let harmonic2 = |pw: f64| {
         let out = render(
             &score(json!([note(0.0, 1.0, "pulse", 57.0, json!({"pw": pw}))])),

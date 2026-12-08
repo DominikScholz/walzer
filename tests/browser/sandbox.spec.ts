@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { open, write } from "./helpers.ts";
+import { open, songOf, write } from "./helpers.ts";
 
 // The probe reports what composition code can reach, through its compile error.
 const probe = (base: string) => `
@@ -22,7 +22,7 @@ attempt("escape", () => {
   if (!global.document) throw new Error("no page");
 });
 throw new Error(seen.join(", "));
-song({ bars: 1 }, { kick: s("kick") });`;
+export default song({ bars: 1 }, { kick: sound("kick") });`;
 
 test("compositions run without network, storage or page access", async ({
   page,
@@ -36,7 +36,7 @@ test("compositions run without network, storage or page access", async ({
     if (r.failure()?.errorText === "csp") leaks.delete(r.url());
   });
   await open(page);
-  await write(page, `setcps(1)\n$: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   await page.locator("#editor").fill(probe(baseURL!));
   await expect(page.locator("#editor-error")).toContainText(
     "origin:null, xhr blocked, import blocked, storage blocked, escape blocked",
@@ -47,7 +47,7 @@ test("compositions run without network, storage or page access", async ({
   // The sandbox still compiles ordinary compositions, also after the probe.
   await page
     .locator("#editor")
-    .fill(`song({ bars: 2 }, { kick: s("kick*4") });`);
+    .fill(`export default song({ bars: 2 }, { kick: sound("kick*4") });`);
   await expect(page.locator("#compile-state")).toHaveText("compiles");
 });
 
@@ -55,13 +55,13 @@ test("an infinite loop is stopped and the next edit compiles", async ({
   page,
 }) => {
   await open(page);
-  await write(page, `setcps(1)\n$: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   await page.locator("#editor").fill(`while (true) {}`);
   await expect(page.locator("#editor-error")).toContainText("too long", {
     timeout: 8000,
   });
   await page
     .locator("#editor")
-    .fill(`song({ bars: 2 }, { kick: s("kick*4") });`);
+    .fill(`export default song({ bars: 2 }, { kick: sound("kick*4") });`);
   await expect(page.locator("#compile-state")).toHaveText("compiles");
 });

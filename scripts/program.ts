@@ -1,10 +1,10 @@
-// Node side of the pipeline for the CLI scripts: pattern code → Score v2 with the
+// Node side of the pipeline for the CLI scripts: a song's code → Score v2 with the
 // bundled samples it uses. On-demand samples (VCSL, soundfonts, Dirt-Samples, samples())
 // load in the browser only; here their events are dropped with a warning.
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { evaluate } from "../src/pattern/evaluate.ts";
+import { evaluate } from "../src/core/run.ts";
 import { compileProgram, type CompileResult } from "../src/score/compile.ts";
 import {
   AssetLoader,

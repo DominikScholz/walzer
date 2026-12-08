@@ -6,7 +6,7 @@
 // sample cache and requests it with `no-store`.
 // Small and free of the sound tables, so the page can use it without the registry.
 
-import { jsSampleSpecs } from "../pattern/sample-specs.ts";
+import { jsSampleSpecs } from "./sample-specs.ts";
 
 /** Packs that resolve only when the program loads them with `samples('github:…')`. */
 export type GatedPack = "dirt" | "machines";

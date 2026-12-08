@@ -1,11 +1,19 @@
 // The hover help of sound controls: a drawing of what the control does, and sliders,
 // handles and choices that rewrite its value in the code.
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { code, hover, meterAudio, open, playing, write } from "./helpers.ts";
+import {
+  code,
+  hover,
+  meterAudio,
+  open,
+  playing,
+  songOf,
+  write,
+} from "./helpers.ts";
 
-const CODE = `setcps(1)
-lead: note("c4 e4").s("sawtooth").adsr(".01:.2:.5:.3").lpf(800).pan(.3)
-bass: note("c2").s("sine").gain(0.8).room(.2).velocity("1 .5")`;
+const CODE = `const lead = note("c4 e4").sound("sawtooth").adsr(.01, .2, .5, .3).lpf(800).pan(.3);
+const bass = note("c2").sound("sine").gain(0.8).room(.2).velocity("1 .5");
+export default song({ bpm: 240, bars: 1 }, { lead, bass });`;
 
 /** Drags from the center of `from` by (dx, dy) in steps, and lets go. */
 async function drag(page: Page, from: Locator, dx: number, dy: number) {
@@ -41,7 +49,7 @@ test("a control's hover draws what it does and edits the code", async ({
   const sustain = knob(help, "Sustain").locator("input");
   await sustain.focus();
   await page.keyboard.press("Home");
-  await expect.poll(() => code(page)).toContain('adsr(".01:.2:0:.3")');
+  await expect.poll(() => code(page)).toContain("adsr(.01, .2, 0, .3)");
   await expect(knob(help, "Sustain").locator(".cw-value")).toHaveText("0");
 
   // Dragging a handle of the curve: the corner sets decay and sustain together. The
@@ -56,12 +64,12 @@ test("a control's hover draws what it does and edits the code", async ({
   await page.mouse.move(x + 20, y - 130);
   await page.mouse.move(x + 40, y - 260);
   await expect(help).toBeVisible();
-  await expect.poll(() => code(page)).toMatch(/adsr\("\.01:\.\d+:1:\.3"\)/);
+  await expect.poll(() => code(page)).toMatch(/adsr\(\.01, \.\d+, 1, \.3\)/);
   await page.mouse.move(x + 40, y - 30);
   await page.mouse.up();
   await expect(help).toBeVisible();
   // Pointer moves arrive with the next frame: wait for the last one to be written.
-  const shape = /adsr\("\.01:(\.\d+):(\.\d+):\.3"\)/;
+  const shape = /adsr\(\.01, (\.\d+), (\.\d+), \.3\)/;
   await expect.poll(() => code(page)).toMatch(shape);
   const dragged = shape.exec(await code(page))!;
   expect(Number(dragged[1])).toBeGreaterThan(0.2);
@@ -70,7 +78,7 @@ test("a control's hover draws what it does and edits the code", async ({
   await expect.poll(() => code(page)).toBe(before);
 
   // The value itself opens the same widget, in place of a one-step grid.
-  help = await hover(page, ".01:.2", 0, 1);
+  help = await hover(page, ".01, .2", 0, 1);
   await expect(help.locator(".cw-graph")).toBeVisible();
   await expect(help.locator(".ph-grid")).toHaveCount(0);
 
@@ -87,7 +95,7 @@ test("a control's hover draws what it does and edits the code", async ({
     "true",
   );
   await drag(page, help.locator(".cw-handle").first(), 60, -12);
-  const written = /\.lpf\((\d+)\)\.lpq\(([\d.]+)\)/;
+  const written = /\.lpf\((\d+), ([\d.]+)\)/;
   await expect.poll(() => code(page)).toMatch(written);
   const filter = written.exec(await code(page))!;
   expect(Number(filter[1])).toBeGreaterThan(800);
@@ -103,7 +111,7 @@ test("a control's hover draws what it does and edits the code", async ({
   await expect(knob(help, "Level").locator(".cw-value")).toContainText("dB");
   help = await hover(page, ".room", 0, 2);
   await expect(help.locator(".cw-graph .cw-line")).toBeVisible();
-  // A pattern of values is not one value to turn: no slider, the step grid as before.
+  // A string of values is not one value to turn: no slider, the step grid as before.
   help = await hover(page, '"1 .5"', 0, 2);
   await expect(help.locator(".cw")).toHaveCount(0);
   await expect(help.locator(".ph-grid")).toBeVisible();
@@ -147,12 +155,12 @@ test("a synth sound shows its wave and can be swapped for another", async ({
     "aria-pressed",
     "true",
   );
-  // The step grid of the pattern stays below the wave.
+  // The step grid of the string stays below the wave.
   await expect(help.locator(".ph-grid")).toBeVisible();
   // No pulse width for a sawtooth; choosing the pulse wave renames the sound and offers it.
   await expect(knob(help, "Width")).toHaveCount(0);
   await help.getByRole("button", { name: "pulse" }).click();
-  await expect.poll(() => code(page)).toContain('.s("pulse").adsr');
+  await expect.poll(() => code(page)).toContain('.sound("pulse").adsr');
   await expect(help.getByRole("button", { name: "pulse" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -160,12 +168,12 @@ test("a synth sound shows its wave and can be swapped for another", async ({
   const width = knob(help, "Width").locator("input");
   await width.focus();
   await page.keyboard.press("End");
-  await expect.poll(() => code(page)).toContain('.s("pulse").pw(1)');
+  await expect.poll(() => code(page)).toContain('.sound("pulse").pw(1)');
   // The slider keeps the keyboard although the control was only just added.
   await page.keyboard.press("Home");
-  await expect.poll(() => code(page)).toContain('.s("pulse").pw(0)');
+  await expect.poll(() => code(page)).toContain('.sound("pulse").pw(0)');
   // A sample has no wave to draw.
-  await write(page, `setcps(1)\ndrums: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   help = await hover(page, "bd", 0, 1);
   await expect(help.locator(".cw")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -218,12 +226,12 @@ test("a click opens the help of a name or a control's value at once and keeps it
   expect(errors).toEqual([]);
 });
 
-test("a click into a pattern string opens its help; selecting in it works as before", async ({
+test("a click into a notation string opens its help; selecting in it works as before", async ({
   page,
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  await write(page, `$: s("bd sd hh")`);
+  await write(page, songOf(`drums: sound("bd sd hh")`));
   const help = page.locator(".pattern-help");
   const at = (offset: number) => locate(page, "bd sd hh", offset);
   const selected = () => page.evaluate(() => String(getSelection()));
@@ -249,11 +257,11 @@ test("a click into a pattern string opens its help; selecting in it works as bef
   await page.mouse.move(5, 5);
   await expect(help).toHaveCount(0);
   await page.keyboard.type("cp");
-  await expect.poll(() => code(page)).toBe(`$: s("bd sd cp")`);
+  await expect.poll(() => code(page)).toBe(songOf(`drums: sound("bd sd cp")`));
   expect(errors).toEqual([]);
 });
 
-test("turning a control while the song plays is heard from the next cycle", async ({
+test("turning a control while the song plays is heard from the next bar", async ({
   page,
 }) => {
   const errors: string[] = [];

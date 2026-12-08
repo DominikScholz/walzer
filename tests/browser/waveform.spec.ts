@@ -1,18 +1,20 @@
 import { test, expect } from "@playwright/test";
 import { meterAudio, open } from "./helpers.ts";
 
-const source = (gain: number) => `song({ bpm: 120, bars: 8 })
-lead: note("~ c4 ~ g4").s("sine").gain(${gain}).release(0.2)
-bass: note("c2").s("bass").intensity(0.9)`;
+const source = (gain: number) =>
+  `const lead = note("~ c4 ~ g4").sound("sine").gain(${gain}).release(0.2);
+const bass = note("c2").sound("bass");
+export default song({ bpm: 120, bars: 8 }, { lead, 0.9: { bass } });`;
 
 test("parallel lanes match one-worker output, including samples, sidechains and effects", async ({
   browser,
 }) => {
-  const score = `song({ bpm: 120, bars: 2 })
-kick: s("kick*4")
-bass: note("c2*4").s("bass").duck(0.7, 0.15)
-lead: note("c4 g4").s("sine").gain(0.4).delay(0.3).delaytime(0.2).delayfeedback(0.3)
-pad: chord("C3:m7").voicing().s("pad").room(0.5).roomsize(0.5)`;
+  const score = `export default song({ bpm: 120, bars: 2 }, {
+  kick: sound("kick*4"),
+  bass: note("c2*4").sound("bass").duck(0.7, 0.15),
+  lead: note("c4 g4").sound("sine").gain(0.4).delay(0.3).delaytime(0.2).delayfeedback(0.3),
+  pad: chord("C3:m7").voicing().sound("pad").room(0.5).roomsize(0.5),
+});`;
   type Row = {
     id: number;
     track: number;
@@ -141,7 +143,7 @@ test("track waveforms show rendered audio and follow idle edits, intensity and s
   await page
     .locator("#editor")
     .fill(
-      `song({ bpm: 60, bars: 32 })\npad: chord("<C^7 Am7 Dm7 G7>").voicing().s("supersaw").room(0.4)\nbeat: s("bd*4, hh*8")`,
+      `export default song({ bpm: 60, bars: 32 }, {\n  pad: chord("<Cmaj7 Am7 Dm7 G7>").voicing().sound("supersaw").room(0.4),\n  beat: sound("bd*4, hh*8"),\n});`,
     );
   await expect(page.locator("#note-count")).toHaveText(
     "512 notes · 2 layers · loops",
@@ -171,7 +173,7 @@ test("track waveforms show rendered audio and follow idle edits, intensity and s
   expect(errors).toEqual([]);
 });
 
-test("waveforms follow a live edit at once; audio takes over at the cycle", async ({
+test("waveforms follow a live edit at once; audio takes over at the bar", async ({
   page,
 }) => {
   await meterAudio(page);

@@ -15,9 +15,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
 </p>
 
-> [!WARNING]
-> **Temporary notice (8 December 2026).** Walzer's pattern engine (`src/pattern`) has been removed from this repository and from its history. The project does not build or run in this state. A replacement song compiler is in progress and will land here as version 0.2.0. Until then `walzerjs@0.1.0` is unpublished from npm, the browser editor linked below is offline, and the rest of this README describes the previous version.
-
 <p align="center">
   <a href="https://dominikscholz.github.io/walzer/">Open the browser editor</a>
 </p>
@@ -35,8 +32,8 @@ Most apps that want music either ship large audio files or play them through a s
 
 Walzer is **AI-first**. Its design assumes an agent will write many of the tracks:
 
-- A song is a few lines of JavaScript in a [Strudel](https://strudel.cc)-compatible pattern language ([language reference](docs/API.md)), which models already write well.
-- Mistakes fail fast with a plain message and a line number, such as `Line 3: s(...).revreb is not a function`, and a valid song compiles to a JSON score an agent can read and check.
+- A song is a few lines of JavaScript: short notation strings for the notes and plain method calls for the sound ([language reference](docs/API.md)).
+- Mistakes fail fast with a plain message and a line number, such as `Line 3: sound(...).revreb is not a function`, and a valid song compiles to a JSON score an agent can read and check.
 - `npm run render -- song.music.js --wasm` turns a song into a WAV file from the command line, so an agent can render its work without a browser.
 - The WASM engine in the browser and the native engine render the same audio, so the WAV an agent checks is what your app plays.
 
@@ -50,34 +47,35 @@ npm install walzerjs
 
 <!-- prettier-ignore -->
 ```js
-import { chord, note, s, setcpm, song } from "walzerjs";
+import { chord, note, song, sound } from "walzerjs";
 
-setcpm(104 / 4);
-
-const kick = s("bd*4");
-const bass = note("c2 ~ g1 ~").s("bass").gain(0.2).duck(0.4);
-const keys = chord("<Cm7 Ab^7>").voicing().s("keys").gain(0.06).room(0.3)
+const kick = sound("bd*4");
+const bass = note("c2 ~ g1 ~").sound("bass").gain(0.2).duck(0.4);
+const keys = chord("<Cm7 Abmaj7>").voicing().sound("keys").gain(0.06).room(0.3)
   .during("2-4 6-8");
 
-export default song({ title: "Eight bars", bars: 8 }, { kick, bass, 0.5: { keys } });
+export default song(
+  { title: "Eight bars", bpm: 104, bars: 8 },
+  { kick, bass, 0.5: { keys } },
+);
 ```
 
-Each constant is a named track, and `song()` exports one eight-bar loop that repeats seamlessly. `.during("2-4 6-8")` picks the bars of the loop a track plays in (counted from 0, end excluded). Grouping `keys` under `0.5` makes it fade in once your app raises the intensity (0 to 1) past 0.5, so the music follows what happens in your app or game.
+Each constant is a named track, and `song()` exports one eight-bar loop that repeats seamlessly. `.during("2-4 6-8")` picks the bars of the loop a track plays in (counted from 0, end excluded). Grouping `keys` under `0.5` makes it fade in once your app raises the intensity (0 to 1) to 0.5, so the music follows what happens in your app or game.
 
-Because a song is plain JavaScript, you can import it directly: `const player = await play(song)` starts it and `player.setIntensity(0.9)` brings in the upper layers ([playing a song in an app](docs/API.md#playing-a-song-in-an-app)). In the editor, you can also switch between **Module** and the shorter **Labels** style (`kick: s("bd*4")`); both play the same ([labels or a module](docs/API.md#labels-or-a-module)).
+Because a song is a plain JavaScript module, you can import it directly: `const player = await play(mySong)` starts it and `player.setIntensity(0.9)` brings in the upper layers ([playing a song in an app](docs/API.md#playing-a-song-in-an-app)).
 
-## Pattern language
+## The language
 
-Walzer uses a cycle-based pattern language compatible with [Strudel](https://strudel.cc), which brought [Tidal Cycles](https://tidalcycles.org) to JavaScript. Strings are mini-notation (`"bd*2 [~ sd]"`, `<c3 g2>`, `(3,8)`), parameters can be patterned, and familiar functions like `note`, `s`, `.fast`, `.every`, `.jux`, `.chord().voicing()`, `.lpf` and `.room` work.
+A song is built from **parts**: `note("c3 e3 g3")`, `sound("kick ~ snare ~")`, `degree("0 2 4")` or `chord("<Dm7 G7>")`, joined with `stack()` when a track needs layers. Function and parameter names are whole words; there are no one-letter names. The string is one bar of steps in a short notation (`"bd*2 [~ sd]"`, `"<c3 g2>"`, `"hh(3,8)"`). Methods change the part: its rhythm (`.fast()`, `.struct()`, `.every()`), its pitch (`.scale()`, `.voicing()`, `.inversion()`, `.transpose()`) and its sound (`.sound()`, `.lpf()`, `.room()`, `.duck()`). `song()` takes the settings (`bpm`, `bars`, `seed`, `each`, `master`) and the parts by track name.
 
-Walzer adds what songs in apps need: named tracks, intensity layers, bar windows (`.during()`), and song settings with a master stage. Pasting Strudel code into the editor is an experimental extra with no guarantee.
+Walzer expands every notation string bar by bar into a plain list of notes and compiles that list into a score. There is no pattern engine behind it: a setting such as `.lpf("400 800")` or `.pan(rand)` is read once for each note, when the note starts.
 
-Walzer is an independent TypeScript and Rust reimplementation and does not depend on the Strudel runtime, for two reasons:
+> [!IMPORTANT]
+> **The notation inside the strings is experimental and subject to change.** Function names, the notation's symbols and their meaning may change between versions. **AI agents should always reference the latest docs**, [docs/API.md](docs/API.md) of the version in use, and not rely on what they remember of this or any similar language.
 
-- **License.** Strudel uses the AGPL. Walzer publishes its original code under MIT and ships third-party notices with its library and editor (see [licensing](docs/LICENSING.md)). Because of this, we enforce strict rules for compatibility work; see [CONTRIBUTING.md](CONTRIBUTING.md#strudel-and-tidal-cycles-compatibility).
-- **AI.** We respect Strudel's [choice to stay AI-free](https://codeberg.org/uzu/strudel/src/branch/main/POLICY.md#post-ai-humane-policy-for-live-coding-development). With Walzer, we hope to offer an AI-friendly alternative built for agents to write songs, and we welcome AI-assisted contributions.
+Notation of this kind, the mini-notation, was originated by [Tidal Cycles](https://tidalcycles.org) and Alex McLean; Walzer's strings use its best-known symbols and owe the idea to that work. The evenly spread rhythms written as `"x(3,8)"` follow E. Bjorklund's algorithm, which Godfried Toussaint described for music as Euclidean rhythms. Walzer's reader for the notation, its functions and its engine are its own. They cover only what the [language reference](docs/API.md) lists, and code written for other environments does not run in Walzer.
 
-Thanks to the Tidal Cycles and Strudel communities, and to Alex McLean and Felix Roos in particular, for pioneering the pattern language.
+Thanks to the Tidal Cycles and Strudel communities, and to Alex McLean and Felix Roos in particular, for pioneering this way of writing music as code.
 
 ## How it plays
 
@@ -103,10 +101,10 @@ Open http://127.0.0.1:4173, pick an example and press **Play** (or Ctrl/Cmd+Ente
 
 ## Features
 
-- **Patterns:** Cycle-based mini-notation and a Strudel-compatible function library (time, structure, conditions, layering, arithmetic and sampling functions), signals for modulation, and seeded randomness that repeats with the loop.
-- **Harmony:** scales, chord symbols (`"<G A Bm7 D/F#>"`) voiced by Walzer's own voicing rules (open jazz voicings, rootless left hand, triads, guide tones), and chord notes by number; write the progression once and let chords, bass and arpeggios follow it.
+- **Notes:** notation strings for the steps of a bar, builders (`seq()`, `cat()`, `euclid()`) for computed notation, methods for time, rhythm and layering, signals (`sine`, `saw`, `tri`, `square`, `rand`, `perlin`, `curve()`) for values that move, and seeded randomness that repeats with the loop.
+- **Harmony:** scales from [Tonal](https://github.com/tonaljs/tonal)'s scale dictionary (`@tonaljs/scale-type`, MIT), and chord symbols (`"<G A Bm7 D/F#>"`) in root position or voiced with Tonal's voicing packages (`@tonaljs/voicing`, MIT). `.voicing()` defaults to `"full"`, with `"rootless"`, `"drop2"` and `"close"` as alternatives, plus `.inversion()`. Write a progression once and let voiced chords, bass (`.rootNotes()`) and arpeggios (`.arp()`) follow it.
 - **Sounds:** synths (supersaw, pulse, FM, additive, noise, ZzFX), the uzu-drumkit as the default drums, a sampled grand piano, orchestral percussion and vocal syllables, with General MIDI soundfonts and VCSL instruments loaded on demand; filters with envelopes, distortion, phaser, delay, reverb and sidechain ducking.
-- **Editor:** highlighting of the notes that are sounding, completion, hover help for every pattern, and a timeline whose clips you can drag to rewrite the code.
+- **Editor:** live highlighting of the notes that are sounding, completion, hover help for every notation string, interactive controls for sound settings, and a timeline with clips you can drag and gain sliders that rewrite the code.
 - **Embedding:** seamless loops, sample-accurate scheduling, an intensity control that fades layers in and out, and a C ABI for native apps and game engines (with an optional [Firewheel](https://github.com/BillyDM/firewheel) node).
 - **Sandboxed:** the editor compiles each song in a sandbox with no network access, so you can try code someone sends you.
 
@@ -121,14 +119,15 @@ This writes WAV files to `artifacts/`. To use the native engine instead, run `np
 
 ## Documentation
 
-- [Language reference](docs/API.md): songs, mini-notation, functions, sounds, and embedding in apps
+- [Language reference](docs/API.md): songs, notation, functions, sounds, and embedding in apps
+- [Changelog](CHANGELOG.md): what changed in 0.2.0, and how to migrate a song from 0.1.0
 - [The editor](docs/EDITOR.md): playback, live editing and the timeline
 - [Native integration](docs/NATIVE.md): Rust API, C ABI and Firewheel
 - [Architecture](docs/ARCHITECTURE.md) and [sound design](docs/SOUND-DESIGN.md)
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and tests.
+Issues and pull requests are welcome. Walzer's language is its own and is developed from its own docs: contributors and AI agents must not read Strudel or Tidal Cycles source code, consult their documentation, or run or test against them. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules, setup and tests.
 
 ## License
 

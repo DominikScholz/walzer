@@ -97,7 +97,7 @@ export type Resolved =
       gated: boolean;
       /** Sample sets that declare pitches pick the file nearest to the note. */
       pitched: boolean;
-      /** Output level before `gain` (the reference plays soundfonts at its synth level, 0.3). */
+      /** Output level before `gain` (soundfonts play at the synth level, 0.3). */
       level?: number;
       /** Length in seconds, when known at compile time. */
       seconds?: number;
@@ -323,14 +323,14 @@ const WALZER_SAMPLES: Record<string, string> = {
   kalimba: "kalimba",
   glass: "glass",
   shaker: "shaker",
-  // `rim` is uzu-drumkit's rim shot (the reference's name); Walzer's own click stays here.
+  // `rim` is uzu-drumkit's rim shot; Walzer's own click stays here.
   rimclick: "rim",
 };
 
 /** Walzer's recorded instruments with zones, and whether their notes are gated. */
 const WALZER_ZONED: Record<string, { zones: string; gated: boolean }> = {
   grand: { zones: "grand", gated: false },
-  // The reference's `piano` is a sampled grand; Walzer plays its CC0 Kawai recordings.
+  // `piano` is the sampled grand: the CC0 Kawai recordings.
   piano: { zones: "grand", gated: false },
   tubularBells: { zones: "tubularBells", gated: false },
   tubularbells: { zones: "tubularBells", gated: false },
@@ -342,7 +342,7 @@ const WALZER_ZONED: Record<string, { zones: string; gated: boolean }> = {
   warmPad: { zones: "warmPad", gated: true },
   brassChord: { zones: "brassChord", gated: true },
   brassLead: { zones: "brassLead", gated: true },
-  // VCSL names: the same recordings the reference fetches, fewer of them, tuned as measured.
+  // VCSL names: a selection of its recordings, tuned as measured from the files.
   vibraphone: { zones: "vibraphone", gated: false },
   harp: { zones: "harp", gated: false },
   marimba: { zones: "marimba", gated: false },
@@ -456,7 +456,7 @@ function zoneFor<Z extends { low: number; high: number }>(
   return best;
 }
 
-/** Soundfonts play at the reference's synth level (measured: 10 dB below a sample at gain 1). */
+/** Soundfonts play at the synth level: 10 dB below a sample at gain 1. */
 const SOUNDFONT_LEVEL = 0.3;
 
 /** Default pitch for choosing a file of a pitched set when the event has no note. */

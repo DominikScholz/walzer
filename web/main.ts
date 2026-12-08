@@ -27,13 +27,6 @@ import {
 } from "../src/score/load-packs.ts";
 import { intensityGain, songView, type SongView } from "../src/ui/view.ts";
 import { createEditor, type SourceSnapshot } from "../src/ui/editor.ts";
-import {
-  ConvertError,
-  codeStyle,
-  labelEdits,
-  moduleEdits,
-  type CodeStyle,
-} from "../src/pattern/convert.ts";
 import { Visualizer } from "../src/ui/visualizer.ts";
 import { Arrangement } from "../src/ui/arrangement.ts";
 import {
@@ -129,42 +122,41 @@ app.innerHTML = `
       <section class="reference" aria-labelledby="reference-label">
         <h2 class="label" id="reference-label">Syntax</h2>
         <div class="reference-body">
-          <h3>Tracks are labels</h3>
-          <pre><code>setcpm(<i>120</i> / 4)
-<b>kick</b>: s(<i>"bd*4"</i>).gain(.9)
-<b>bass</b>: note(<i>"&lt;c2 eb2 g1 bb1&gt;*4"</i>)
-  .s(<i>"sawtooth"</i>).lpf(600)
-<b>$</b>: s(<i>"hh*8"</i>).gain(.5)
-<b>_pad</b>: s(<i>"pad"</i>)</code></pre>
-          <p><code>name:</code> lane, <code>$:</code> unnamed, <code>_name:</code> muted. 1 cycle = 1 bar.</p>
-          <h3>Mini-notation</h3>
-          <pre><code>s(<i>"bd ~ sd [hh hh]"</i>)    <em>// steps, rest, group</em>
-note(<i>"&lt;c3 e3&gt; g3"</i>)         <em>// one per cycle</em>
-s(<i>"bd*2 hh!3 cp@2 sd?"</i>)   <em>// faster, repeat, weight, maybe</em>
-s(<i>"bd(3,8), [hh | oh]*4"</i>) <em>// euclid, layer, choice</em>
-n(<i>"0 .. 7"</i>), n(<i>"{0 2 4}%4"</i>) <em>// range, polymeter</em>
-s(<i>"bd:3 . sd sd"</i>)         <em>// sample 3; . groups</em></code></pre>
-          <p><code>~</code>/<code>-</code> rest, <code>_</code> hold. Double quotes = pattern; hover for grid.</p>
-          <h3>Controls</h3>
-          <pre><code>.s(<i>"gm_piano"</i>).gain(<i>"0.6 0.4"</i>)
-.lpf(sine.range(400, 2000).slow(8))
-.adsr(<i>".01:.2:.5:.3"</i>).delay(<i>".25:.125:.4"</i>)
+          <h3>A song</h3>
+          <pre><code>import { degree, note, song, sound } from <i>"walzerjs"</i>;
+const <b>kick</b> = sound(<i>"kick*4"</i>).gain(.9);
+const <b>bass</b> = note(<i>"&lt;c2 eb2 g1 bb1&gt;*4"</i>)
+  .sound(<i>"sawtooth"</i>).lpf(600);
+const <b>lead</b> = degree(<i>"0 2 4 7"</i>).scale(<i>"C4:minor"</i>);
+export default song(
+  { title: <i>"Tide"</i>, bpm: 120, bars: 8 },
+  { kick, bass, 0.5: { lead } });</code></pre>
+          <p>Tracks are parts by name; a number groups the tracks that enter at that intensity. One round of a string is one bar.</p>
+          <h3>Notation</h3>
+          <pre><code>sound(<i>"kick ~ snare [hh hh]"</i>)  <em>// steps, rest, group</em>
+note(<i>"&lt;c3 e3&gt; g3"</i>)          <em>// one per bar</em>
+sound(<i>"kick*2 hh!3 cp@2 sd?"</i>)  <em>// faster, repeat, weight, maybe</em>
+sound(<i>"kick(3,8), [hh | oh]*4"</i>) <em>// rhythm, together, choice</em>
+degree(<i>"0..7"</i>)                  <em>// range</em>
+degree(<i>"[0 2 4 7 4]%8"</i>)         <em>// stepped cycling</em>
+sound(<i>"hh:3 _ sd sd"</i>)          <em>// variant 3, hold</em></code></pre>
+          <p><code>~</code>, <code>-</code> or <code>.</code> rest, <code>_</code> hold. Hover a string for its grid.</p>
+          <h3>Sound</h3>
+          <pre><code>.sound(<i>"grand"</i>).gain(<i>"0.6 0.4"</i>)
+.lpf(sine.slow(8).range(400, 2000))
+.adsr(.01, .2, .5, .3).delay(.25, .125, .4)
 .room(.3).pan(<i>"&lt;0.3 0.7&gt;"</i>)</code></pre>
-          <p>Numbers, patterns, or signals.</p>
+          <p>Numbers, notation strings or signals, read when each note starts.</p>
           <h3>Harmony</h3>
-          <pre><code><b>keys</b>: chord(<i>"&lt;C^7 A7 Dm7 G7&gt;"</i>).voicing()
-<b>arp</b>: n(<i>"0 1 2 3"</i>).chord(<i>"&lt;Am F&gt;"</i>).voicing()
-<b>lead</b>: n(<i>"0 2 4 7"</i>).scale(<i>"D4:minor"</i>)</code></pre>
+          <pre><code>chord(<i>"&lt;Cmaj7 A7 Dm7 G7&gt;"</i>).voicing()
+chord(<i>"&lt;Am F&gt;"</i>).arp(<i>"0 1 2 1"</i>)
+degree(<i>"0 2 4 7"</i>).scale(<i>"D4:minor"</i>)</code></pre>
+          <h3>Arrangement</h3>
+          <pre><code>note(<i>"a4 c5"</i>).during(<i>"4-8"</i>)
+chord(<i>"&lt;Am F&gt;"</i>).duck(.4, .18)   <em>// dips with the kick</em></code></pre>
           <h3>Sounds</h3>
-          <p>Bundled: <code>bd sd hh oh cp rim</code>. On demand: <code>gm_*</code>, VCSL. <code>samples('github:…')</code> loads a sample map.</p>
-          <p><b>Opt-in packs:</b> Dirt-Samples names and <code>.bank()</code> drum machines play only after <code>samples('github:tidalcycles/dirt-samples')</code> or <code>samples('github:geikha/tidal-drum-machines')</code>. Pasted code gets that line automatically. Neither pack has a verified license: they are fetched at runtime, so do not ship them.</p>
-          <h3>Song</h3>
-          <pre><code>song({ title: <i>"Tide"</i>, bpm: 120, bars: 8 })
-<b>pad</b>: chord(<i>"&lt;Am F&gt;"</i>).voicing()
-  .s(<i>"supersaw"</i>).intensity(.5)
-<b>lead</b>: note(<i>"a4 c5"</i>).during(<i>"4-8"</i>)</code></pre>
-          <h3>Pasted code</h3>
-          <p>Code written for other live-coding environments is experimental: some of it plays, much of it may not, and nothing is guaranteed.</p>
+          <p>Bundled: <code>kick snare hh oh cp rim</code> and more. On demand: <code>gm_*</code>, VCSL. <code>samples('github:…')</code> loads a sample map.</p>
+          <p><b>Opt-in packs:</b> Dirt-Samples names and <code>.bank()</code> drum machines play only after <code>samples('github:tidalcycles/dirt-samples')</code> or <code>samples('github:geikha/tidal-drum-machines')</code>. Neither pack has a verified license: they are fetched at runtime, so do not ship them.</p>
         </div>
       </section>
 
@@ -177,10 +169,6 @@ s(<i>"bd:3 . sd sd"</i>)         <em>// sample 3; . groups</em></code></pre>
         <span class="file"><span id="filename">composition.music.js</span><span id="dirty" class="dirty" hidden>edited</span></span>
         <span class="pane-tools">
           <span id="compile-state" class="compile-state" data-state="idle" aria-live="off"></span>
-          <span class="code-style" role="group" aria-label="Code style">
-            <button id="style-labels" class="text-button" data-style="labels" aria-pressed="false" title="Labeled tracks">Labels</button>
-            <button id="style-module" class="text-button" data-style="module" aria-pressed="true" title="JavaScript module">Module</button>
-          </span>
           <span class="history" role="group" aria-label="History">
             <button id="undo" class="text-button icon-only" aria-label="Undo" aria-keyshortcuts="${mac ? "Meta+Z" : "Control+Z"}" title="Undo (${mod}+Z)" disabled>${icons.undo}</button>
             <button id="redo" class="text-button icon-only" aria-label="Redo" aria-keyshortcuts="${mac ? "Meta+Shift+Z" : "Control+Shift+Z Control+Y"}" title="Redo (${mod}+Shift+Z)" disabled>${icons.redo}</button>
@@ -261,7 +249,7 @@ s(<i>"bd:3 . sd sd"</i>)         <em>// sample 3; . groups</em></code></pre>
     </div>
     <div class="credits-body">
       <p class="credits-copyright">Copyright © 2026 Dominik Scholz · MIT</p>
-      <p>Walzer's own code, example songs and sounds are <strong>MIT</strong> licensed. Third-party parts keep their licenses: the <code>z_*</code> synth ported from ZzFX (MIT), Tonal's scale data (MIT) and the sounds below.</p>
+      <p>Walzer's own code, example songs and sounds are <strong>MIT</strong> licensed. Third-party parts keep their licenses: the <code>z_*</code> synth ported from ZzFX (MIT) and the sounds below.</p>
       <h3>Sounds</h3>
       <dl class="credits-list">
         <div><dt><a href="https://github.com/tidalcycles/uzu-drumkit" target="_blank" rel="noreferrer">uzu-drumkit</a></dt><dd>drum kit</dd><dd class="credits-license">Unlicense</dd></div>
@@ -272,7 +260,7 @@ s(<i>"bd:3 . sd sd"</i>)         <em>// sample 3; . groups</em></code></pre>
       </dl>
       <p class="credits-note">Dirt-Samples and the drum machines pack are opt-in: they play only in a song that loads them with <code>samples('github:…')</code>, straight from GitHub; Walzer never ships them, does not write them to its sample cache and requests them with <code>no-store</code>. Neither has a verified license, so do not ship them or exports that contain them.</p>
       <h3>Software</h3>
-      <p>CodeMirror, Lezer, Phosphor, fundsp, RustFFT, serde (MIT / Apache-2.0 / Zlib).</p>
+      <p>CodeMirror, Lezer, Tonal, Phosphor, fundsp, RustFFT, serde (MIT / Apache-2.0 / Zlib).</p>
       <p><a href="${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt" target="_blank" rel="noreferrer">Third-party notices</a></p>
     </div>
   </dialog>
@@ -445,43 +433,16 @@ function showHistory() {
   $<HTMLButtonElement>("undo").disabled = !undo;
   $<HTMLButtonElement>("redo").disabled = !redo;
 }
-/** Marks which style the code is written in (src/pattern/convert.ts). */
-function showStyle(text = editor.text()) {
-  const style = codeStyle(text);
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "[data-style]",
-  ))
-    button.setAttribute("aria-pressed", String(button.dataset.style === style));
-}
-/** Rewrites the code in the other style, as one undoable edit. */
-function convertCode(to: CodeStyle) {
-  const text = editor.text();
-  if (codeStyle(text) === to) return;
-  try {
-    const changes = to === "module" ? moduleEdits(text) : labelEdits(text);
-    editor.apply(changes, { reveal: false });
-    status(
-      to === "module"
-        ? "Now a JavaScript module: import it in your app, or keep editing here."
-        : "Back to labels: each labeled line is a track.",
-      playing ? "playing" : "idle",
-    );
-  } catch (error) {
-    if (!(error instanceof ConvertError)) throw error;
-    status(error.message, "error");
-  }
-}
 function edited() {
   const example = exampleById(currentExample);
   const text = editor.text();
-  showStyle(text);
   const dirty = !!example && text !== example.source;
   dirty ? drafts.set(currentExample, text) : drafts.delete(currentExample);
   setDirty(dirty);
   if (!loading)
     status(
       playing
-        ? "Edited. If it compiles, it takes over at an upcoming cycle."
+        ? "Edited. If it compiles, it takes over at an upcoming bar."
         : "Edited. Press Play to hear it.",
       playing ? "playing" : "idle",
     );
@@ -668,7 +629,7 @@ async function preview() {
     const added = pasteNeeds(value.snapshot.text, needs);
     if (added.length) void addOptIns(value.snapshot.text, added);
     clearTimeout(errorTimer);
-    // Code, score and track view stay in step; only audio waits for the next cycle.
+    // Code, score and track view stay in step; only audio waits for the next bar.
     if (!loading) {
       showScore(value, !playing);
       showAudio(value);
@@ -736,7 +697,7 @@ function clearLive() {
   editor.setSourceMap(null);
 }
 // Each live replacement builds an engine on the audio thread, so send at most one per 150 ms
-// and only the newest; it still takes over at the same cycle boundary.
+// and only the newest; it still takes over at the same bar line.
 let liveValue: Compiled | undefined,
   liveTimer: ReturnType<typeof setTimeout> | undefined,
   liveBusy = false,
@@ -1009,13 +970,13 @@ function editFromArrangement(what: string, changes: () => SourceChange[]) {
   }
   status(
     playing
-      ? `${what} written to the code. It takes over at the next cycle.`
+      ? `${what} written to the code. It takes over at the next bar.`
       : `${what} written to the code.`,
     playing ? "playing" : "idle",
   );
   return true;
 }
-// A gain slider is heard as it moves; the code it writes takes over at the next cycle.
+// A gain slider is heard as it moves; the code it writes takes over at the next bar.
 arrangement.onLevel = (track, level) => player?.setTrackLevel(track, level);
 arrangement.editing = {
   windows(track) {
@@ -1338,7 +1299,6 @@ async function choose(id: string) {
   const token = generation;
   currentExample = id;
   editor.setText(drafts.get(id) ?? example.source);
-  showStyle();
   setDirty(drafts.has(id));
   $("filename").textContent = `${id}.music.js`;
   $("library-title").textContent = example.title;
@@ -1430,10 +1390,6 @@ libraryButtons.forEach((button, i) => {
     next[Math.min(column, next.length - 1)]!.focus();
   };
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>(
-  "[data-style]",
-))
-  button.onclick = () => convertCode(button.dataset.style as CodeStyle);
 $("undo").onclick = () => editor.undo();
 $("redo").onclick = () => editor.redo();
 $("revert").onclick = () => {

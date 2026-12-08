@@ -69,19 +69,7 @@ const adapted = [
       "Changes: a Rust port of the ZzFX sample generator, restructured to render one frame\nat a time, with seeded noise and an added square shape; ZzFX's filter parameter is\nleft out.",
   },
 ];
-// Walzer includes the scale data directly, so it has no entry in package-lock.json.
-const deps = [
-  ...adapted,
-  {
-    name: "@tonaljs/scale-type",
-    version: "4.10.3",
-    license: "MIT",
-    path: "src/pattern",
-    source: "https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3",
-    scope: "Pattern library (scale data)",
-    web: true,
-  },
-];
+const deps = [...adapted];
 for (const pkg of metadata.packages) {
   const id = `${pkg.name}@${pkg.version}`;
   if (
@@ -103,7 +91,8 @@ for (const pkg of metadata.packages) {
 }
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
 // Start with the editor's direct dependencies and follow the lockfile. Their
-// code ships in the page, and the library also bundles the JavaScript parser.
+// code ships in the page, and the library also bundles the JavaScript parser and
+// Tonal's scale dictionary and voicing packages.
 const bundled = new Set();
 function includeBundled(directory) {
   if (bundled.has(directory)) return;
@@ -121,7 +110,10 @@ function includeBundled(directory) {
   }
 }
 for (const name of Object.keys(lock.packages[""].devDependencies))
-  if (/^@(?:codemirror|lezer)\//.test(name) || name === "@phosphor-icons/core")
+  if (
+    /^@(?:codemirror|lezer|tonaljs)\//.test(name) ||
+    name === "@phosphor-icons/core"
+  )
     includeBundled(`node_modules/${name}`);
 for (const [directory, pkg] of Object.entries(lock.packages))
   if (directory && (!pkg.dev || bundled.has(directory))) {
@@ -218,7 +210,7 @@ const fonts = JSON.parse(
   await readFile("public/audio/SOUNDFONT-SOURCES.json", "utf8"),
 );
 notices +=
-  "\nIMPORTED INSTRUMENT DATA\nConverted offline from pinned WebAudioFont data files of webaudiofontdata\n(github.com/felixroos/webaudiofontdata). No WebAudioFont player code is bundled, nor any\ncode of the AGPL-3.0 JavaScript pattern library named in Walzer's README.\nThe webaudiofontdata files are published under MIT. FluidR3 is MIT (see LICENSE-FluidR3.txt).\nDo not describe these recordings collectively as CC0 or wholly original Walzer assets.\n\n";
+  "\nIMPORTED INSTRUMENT DATA\nConverted offline from pinned WebAudioFont data files of webaudiofontdata\n(github.com/felixroos/webaudiofontdata). No WebAudioFont player code is bundled.\nThe webaudiofontdata files are published under MIT. FluidR3 is MIT (see LICENSE-FluidR3.txt).\nDo not describe these recordings collectively as CC0 or wholly original Walzer assets.\n\n";
 for (const asset of fonts) {
   const hash = createHash("sha256")
     .update(await readFile(`public/audio/${asset.asset}`))
@@ -308,8 +300,7 @@ notices += dependencyNotices(deps.filter((dep) => !dep.file));
 let web = `WALZER — CREDITS AND LICENSES
 
 Walzer's own code, example songs and sounds are MIT licensed. Third-party parts keep
-their own licenses: the z_* synth ported from ZzFX (MIT), Tonal's scale data (MIT), and
-the sounds below.
+their own licenses: the z_* synth ported from ZzFX (MIT) and the sounds below.
 
 SOUNDS
 uzu-drumkit: the drum kit (bd sd hh oh cp rim …). Unlicense.

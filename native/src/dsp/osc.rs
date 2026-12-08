@@ -34,7 +34,7 @@ pub fn pulse(phase: f32, step: f32, width: f32) -> f32 {
 pub fn pulse_peak(phase: f32, step: f32, width: f32) -> f32 {
     pulse(phase, step, width) / (2.0 - 2.0 * width).max(1.0)
 }
-/// The reference's `pw` as a duty cycle, measured: (1 − pw) / 2, so 0 is a square wave, 0.5 a
+/// `pw` as a duty cycle: (1 − pw) / 2, so 0 is a square wave, 0.5 a
 /// 25 % pulse and 1 silent.
 #[inline]
 pub fn duty(pw: f32) -> f32 {

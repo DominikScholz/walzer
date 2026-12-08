@@ -8,45 +8,42 @@ import { audioFolder } from "./audio.ts";
 import {
   Player,
   chord,
-  n,
+  degree,
   note,
   play,
-  rev,
-  s,
-  setcpm,
   song,
+  sound,
 } from "../src/index.ts";
 
-// For the console (and the browser tests): walzer.play('kick: s("bd*4")', { base }).
+// For the console (and the browser tests): walzer.play(code, { base }), with the code
+// of a song module.
 Object.assign(window, { walzer: { play, Player } });
 
-setcpm(132 / 4);
-
-const changes = "<Em7 C^7 G^7 Dsus2>";
+const changes = "<Em7 Cmaj7 Gmaj7 Dsus2>";
 const pad = chord(changes)
   .voicing()
-  .s("pad")
+  .sound("pad")
   .gain(0.065)
   .hpf(220)
   .lpf(1800)
   .room(0.3);
-const pulse = n("0 7 4 7 0 7 3 7")
+const pulse = degree("0 7 4 7 0 7 3 7")
   .scale("E3:minor")
-  .s("pluck")
+  .sound("pluck")
   .gain(0.22)
-  .clip(0.45);
-const bass = note("<e2 c2 g1 d2>(2,4)").s("bass").gain(0.48).lpf(1100);
-const kick = s("bd ~ bd ~").gain(0.56);
-const snare = s("~ sd ~ [sd sd]").gain(0.27).room(0.1);
-const lead = n("7 [9 11] 12 ~ 11 9 [7 6] 4")
+  .gate(0.45);
+const bass = note("<e2 c2 g1 d2>(2,4)").sound("bass").gain(0.48).lpf(1100);
+const kick = sound("bd ~ bd ~").gain(0.56);
+const snare = sound("~ sd ~ [sd sd]").gain(0.27).room(0.1);
+const lead = degree("7 [9 11] 12 ~ 11 9 [7 6] 4")
   .scale("E4:minor")
-  .s("sine")
+  .sound("sine")
   .fm(1.8)
   .gain(0.11)
-  .lastOf(4, rev);
+  .every(4, (part) => part.rev());
 
 const encounter = song(
-  { title: "Into the encounter", seed: 31 },
+  { title: "Into the encounter", bpm: 132, seed: 31 },
   { pad, pulse, 0.25: { bass }, 0.45: { kick, snare }, 0.75: { lead } },
 );
 
@@ -60,7 +57,7 @@ let frame = 0;
 
 const show = () => {
   if (!player) return;
-  const bar = Math.floor(player.position() * encounter.cps) + 1;
+  const bar = Math.floor((player.position() * encounter.bpm) / 240) + 1;
   status.textContent = `Playing · bar ${bar} · loop ${player.loops() + 1}`;
   frame = requestAnimationFrame(show);
 };

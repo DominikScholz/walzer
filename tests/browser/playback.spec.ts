@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { meterAudio, open, peak, playing, write } from "./helpers.ts";
+import { meterAudio, open, peak, playing, songOf, write } from "./helpers.ts";
 
 test.beforeEach(({ page }) => meterAudio(page));
 
@@ -9,11 +9,10 @@ test("plays, stops and exports one loop plus its tail as WAV, and the score as J
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  // One cycle per second: a 1 s loop of four notes with a long release.
+  // One bar per second: a 1 s loop of four notes with a long release.
   await write(
     page,
-    `setcps(1)
-keys: note("c4 e4 g4 c5").s("triangle").release(0.5)`,
+    songOf(`keys: note("c4 e4 g4 c5").sound("triangle").release(0.5)`),
   );
   await expect(page.locator("#duration")).toHaveText("0:01");
   await playing(page);
@@ -65,8 +64,10 @@ test("intensity changes the actual audio amplitude", async ({ page }) => {
   await open(page);
   await write(
     page,
-    `song({ bpm: 120, bars: 4 })
-lead: note("c4").slow(4).s("sine").sustain(0.7).intensity(0.5)`,
+    songOf(
+      `0.5: { lead: note("c4").slow(4).sound("sine").sustain(0.7) }`,
+      "bpm: 120, bars: 4",
+    ),
   );
   // The slider marks where the layer comes in.
   await expect(page.locator("#intensity-marks > *")).toHaveCount(1);
@@ -86,15 +87,17 @@ test("errors name their line; warnings show in the status line", async ({
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  await page.locator("#editor").fill(`setcps(1)\nlead: note("[c4 e4")`);
+  const broken = (part: string) =>
+    `// A song.\nconst lead = ${part};\nexport default song({ bars: 1 }, { lead });`;
+  await page.locator("#editor").fill(broken(`note("[c4 e4")`));
   await expect(page.locator("#editor-error")).toContainText("Line 2");
   await page.locator("#play").click();
   await expect(page.locator("#status")).toContainText("Line 2");
   await expect(page.locator("#play")).toHaveAttribute("data-state", "idle");
-  await page.locator("#editor").fill(`setcps(1)\nlead: note("c4").foo(3)`);
+  await page.locator("#editor").fill(broken(`note("c4").foo(3)`));
   await expect(page.locator("#editor-error")).toContainText("Line 2");
   // Unknown sounds compile with a warning and play as a sine.
-  await write(page, `setcps(1)\nlead: s("nosuchsound*2")`);
+  await write(page, songOf(`lead: sound("nosuchsound*2")`));
   await expect(page.locator("#status")).toContainText(
     'Unknown sound "nosuchsound"',
   );
@@ -106,9 +109,9 @@ test("errors name their line; warnings show in the status line", async ({
   expect(errors).toEqual([]);
 });
 
-test("playback lights the mini-notation that sounds", async ({ page }) => {
+test("playback lights the notation that sounds", async ({ page }) => {
   await open(page);
-  await write(page, `setcps(0.5)\ndrums: s("bd hh sd hh")`);
+  await write(page, songOf(`drums: sound("bd hh sd hh")`, "bpm: 120, bars: 1"));
   await playing(page);
   const seen = new Set<string>();
   for (let i = 0; i < 30; i++) {
@@ -125,7 +128,7 @@ test("playback lights the mini-notation that sounds", async ({ page }) => {
 test("mobile layout has no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await write(page, `setcps(1)\n$: s("bd sd")`);
+  await write(page, songOf(`drums: sound("bd sd")`));
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

@@ -6,14 +6,17 @@ import {
   open,
   peak,
   seconds,
+  songOf,
   write,
 } from "./helpers.ts";
 
 test.beforeEach(({ page }) => meterAudio(page));
 
 // An 8-bar loop at 120 BPM (16 s): silent for bars 1-4, then a tone struck on every beat.
-const SONG = `song({ bpm: 120, bars: 8 })
-lead: note("c4*4").s("sine").sustain(0.7).during("4-8")`;
+const SONG = songOf(
+  `lead: note("c4*4").sound("sine").sustain(0.7).during("4-8")`,
+  "bpm: 120, bars: 8",
+);
 const EVERYWHERE = SONG.replace('.during("4-8")', "");
 
 const stateOf = (page: Page) => page.locator("#play");
@@ -90,12 +93,13 @@ test("the loop wraps: the position starts over, the pass counts up and the sound
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  // Two cycles at 1 cps: a 2 s loop with a long note across the wrap.
+  // Two bars of one second: a 2 s loop with a long note across the wrap.
   await write(
     page,
-    `setcps(1)
-pad: note("<c3 g3>").s("triangle").sustain(1).clip(1.5)
-hats: s("hh*4").gain(0.4)`,
+    songOf(
+      `pad: note("<c3 g3>").sound("triangle").sustain(1).gate(1.5), hats: sound("hh*4").gain(0.4)`,
+      "bpm: 240, bars: 2",
+    ),
   );
   await expect(page.locator("#note-count")).toContainText("loops");
   await expect(page.locator("#duration")).toHaveText("0:02");
@@ -139,7 +143,7 @@ test("edits made while paused apply on resume or at the next seek", async ({
   await play.click();
   await expect(play).toHaveAttribute("data-state", "paused");
 
-  // An edit while paused is queued for a cycle boundary and plays after resuming.
+  // An edit while paused is queued for a bar line and plays after resuming.
   await page.locator("#editor").fill(EVERYWHERE);
   await expect(status).toContainText("takes over at bar");
   await expect.poll(() => peak(page)).toBeLessThan(0.0001);
@@ -170,8 +174,10 @@ test("a jump into a held note picks it up partway through", async ({
   // One note held through bars 5-8: it began before any position inside it.
   await write(
     page,
-    `song({ bpm: 120, bars: 8 })
-lead: note("c4").slow(4).s("sine").sustain(0.7).during("4-8")`,
+    songOf(
+      `lead: note("c4").slow(4).sound("sine").sustain(0.7).during("4-8")`,
+      "bpm: 120, bars: 8",
+    ),
   );
   await expect(page.locator("#note-count")).toHaveText(/^1 notes/);
   const play = stateOf(page);
@@ -200,8 +206,10 @@ test("a jump keeps the reverb of the notes before it", async ({ page }) => {
   // One short note at the very start, sent into a long reverb. Nothing else ever plays.
   await write(
     page,
-    `song({ bpm: 120, bars: 8 })
-lead: note("c4").s("sine").sustain(0.7).clip(0.2).room(0.9).roomsize(6).during("0-1")`,
+    songOf(
+      `lead: note("c4").sound("sine").sustain(0.7).gate(0.2).room(0.9).roomsize(6).during("0-1")`,
+      "bpm: 120, bars: 8",
+    ),
   );
   await expect(page.locator("#note-count")).toHaveText(/^1 notes/);
   const play = stateOf(page);

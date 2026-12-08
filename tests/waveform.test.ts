@@ -12,7 +12,7 @@ import {
 } from "../src/backends/wasm-runtime.ts";
 import type { SampleData } from "../src/backends/assets.ts";
 import type { ScoreV2 } from "../src/score/types.ts";
-import { engineModule, prepared } from "./helpers-v2.ts";
+import { engineModule, prepared, songCode } from "./helpers-v2.ts";
 
 const module = await engineModule();
 
@@ -47,7 +47,9 @@ async function pcm(score: ScoreV2, samples: Record<string, SampleData>) {
 
 test("waveform extrema match the rendered stem, a loop's second pass included", async () => {
   const { score, samples } = await prepared(
-    `setcps(0.5)\nlead: note("~ c4 ~ ~").s("sine").clip(0.4).release(0.05).delay(0.5).delaytime(0.25).delayfeedback(0.3)`,
+    songCode(
+      `lead: note("~ c4 ~ ~").sound("sine").gate(0.4).release(0.05).delay(0.5, 0.25, 0.3)`,
+    ),
   );
   const stem = waveformStem(score, 0);
   const bins = 100;
@@ -88,10 +90,11 @@ test("waveform extrema match the rendered stem, a loop's second pass included", 
 });
 
 test("a track's stem keeps the silent events that duck it and nothing else", async () => {
-  const { score, samples } = await prepared(`setcps(0.5)
-lead: note("c3").s("sine").sustain(1).duck(0.8, 0.15)
-kick: s("bd*4")
-other: note("g5*16").s("square")`);
+  const { score, samples } = await prepared(
+    songCode(`lead: note("c3").sound("sine").sustain(1).duck(0.8, 0.15),
+      kick: sound("bd*4"),
+      other: note("g5*16").sound("square")`),
+  );
   const stem = waveformStem(score, 0);
   const kicks = stem.events.filter((e) => e.track === 1);
   assert.equal(kicks.length, 4);
@@ -113,7 +116,7 @@ other: note("g5*16").s("square")`);
 });
 
 test("opposite-phase sample channels remain visible and canceled renders stop", async () => {
-  const { score } = await prepared(`setcps(0.5)\n$: s("rim")`);
+  const { score } = await prepared(songCode(`a: sound("rim")`));
   const stem = waveformStem(score, 0);
   const id = Object.keys(stem.assets ?? {})[0]!;
   const left = [0, 0.7, -0.7, 0.5, -0.5, 0].flatMap((v) => Array(40).fill(v));

@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { open } from "./helpers.ts";
 
 const source = `const groove = "2-4 6-8";
-const kick = s("kick*4").gain(0.7).during(groove);
+const kick = sound("kick*4").gain(0.7).during(groove);
 const bass = note("C2 ~ G2 ~").sound("bass").during(groove);
-song({ bpm: 120, bars: 8 }, { kick, bass });`;
+export default song({ bpm: 120, bars: 8 }, { kick, bass });`;
 
 const code = (page: Page) =>
   page.locator("#editor").evaluate((el) => {
@@ -91,11 +91,15 @@ test("lane gain sliders write .gain() and preview the waveform", async ({
 
   await kick.focus();
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(() => code(page)).toMatch(/s\("kick\*4"\)\.gain\(0\.69\)/);
+  await expect
+    .poll(() => code(page))
+    .toMatch(/sound\("kick\*4"\)\.gain\(0\.69\)/);
   // The recompiled score updates the lane in place: the slider keeps keyboard focus.
   await expect(kick).toBeFocused();
   await page.keyboard.press("ArrowLeft");
-  await expect.poll(() => code(page)).toMatch(/s\("kick\*4"\)\.gain\(0\.68\)/);
+  await expect
+    .poll(() => code(page))
+    .toMatch(/sound\("kick\*4"\)\.gain\(0\.68\)/);
 
   await bass.fill("70.71");
   await bass.dispatchEvent("change");
@@ -143,18 +147,20 @@ test("timeline edits take over live while playing", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-const labels = `kick: s("kick*4").gain(0.7).during("2-4 6-8")
-hats: s("hh*8").gain("0.5 0.3")
-$: s("~ cp")
-song({ bars: 8 })`;
+const inline = `const extra = { clap: sound("~ cp") };
+export default song({ bars: 8 }, {
+  kick: sound("kick*4").gain(0.7).during("2-4 6-8"),
+  hats: sound("hh*8").gain("0.5 0.3"),
+  ...extra,
+});`;
 
-test("labeled tracks are edited in place; patterned gains go to postgain; $: lanes are locked", async ({
+test("tracks written in song() are edited in place; a gain string goes to postgain; spread tracks are locked", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page);
-  await page.locator("#editor").fill(labels);
+  await page.locator("#editor").fill(inline);
   await ready(page);
   await expect(page.locator(".lane-label")).toHaveCount(3);
 
@@ -162,27 +168,32 @@ test("labeled tracks are edited in place; patterned gains go to postgain; $: lan
   await drag(page, 0, 3, 2);
   await expect
     .poll(() => code(page))
-    .toContain('kick: s("kick*4").gain(0.7).during("4-8")');
+    .toContain('kick: sound("kick*4").gain(0.7).during("4-8")');
   await ready(page);
 
-  // The hats' gain is a pattern: the slider keeps it and writes postgain.
+  // The hats' gain is a string: the slider keeps it and writes postgain.
   const hats = page.locator(".lane-gain").nth(1);
   await expect(page.locator(".lane-gain-value").nth(1)).toHaveText("0.50");
   await hats.focus();
   await page.keyboard.press("ArrowLeft");
   await expect
     .poll(() => code(page))
-    .toContain('hats: s("hh*8").gain("0.5 0.3").postgain(0.98)');
+    .toContain('hats: sound("hh*8").gain("0.5 0.3").postgain(0.98)');
   await ready(page);
   await expect(page.locator(".lane-gain-value").nth(1)).toHaveText("0.49");
 
-  // A $: track has no name in the code to find again.
-  const anonymous = page.locator(".lane-label").nth(2);
-  await expect(anonymous.locator(".lane-gain")).toBeDisabled();
-  await expect(anonymous).toHaveAttribute("title", /\$1: .*numbered/);
+  // A track spread into song() has no key in the code to find again.
+  const spread = page.locator(".lane-label").nth(2);
+  await expect(spread.locator(".lane-gain")).toBeDisabled();
+  await expect(spread).toHaveAttribute(
+    "title",
+    /not written as a key of song\(\)/,
+  );
   await drag(page, 2, 1.5, 2);
-  await expect(page.locator("#status")).toContainText("Give it a name");
-  expect(await code(page)).toContain('$: s("~ cp")\n');
+  await expect(page.locator("#status")).toContainText(
+    'Track "clap" is not written as a key of song()',
+  );
+  expect(await code(page)).toContain('{ clap: sound("~ cp") }');
 
   // Undo restores the code before the gain edit.
   await page.locator("#editor").focus();
@@ -229,8 +240,11 @@ test("clips that start on a bar line move at tempos with rounded bar times", asy
 }) => {
   await open(page);
   // At 84 bpm bar 4 starts at 11.4285714… s, rounded in the score to just before it.
-  await page.locator("#editor").fill(`song({ bpm: 84, bars: 8 })
-arp: note("c4*8").during("4-8")`);
+  await page
+    .locator("#editor")
+    .fill(
+      `export default song({ bpm: 84, bars: 8 }, { arp: note("c4*8").during("4-8") });`,
+    );
   await ready(page);
   const box = (await page.locator("#roll").boundingBox())!;
   const barWidth = box.width / 8,
