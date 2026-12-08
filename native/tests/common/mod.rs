@@ -1,24 +1,12 @@
-pub fn program() -> String {
+/// A two-second loop of one sine note on a track that comes in above intensity 0.5.
+pub fn score() -> String {
     serde_json::json!({
-        "version":1,"seconds":2.0,"tail":0.2,"seed":42,
-        "tracks":[{
-            "gain":0.5,"pan":0.0,"cutoff":0.0,"attack":null,"release":null,
-            "reverb":0.0,"delay":0.1,"feedback":0.3,"delayTime":0.05,
-            "intensity":0.5,"sampleRate":1.0,"reverse":false,"slice":[0.0,1.0],
-            "highpass":70.0,"drive":0.1,"duck":{"amount":0.4,"release":0.1},
-            "sweep":{"from":500.0,"to":6000.0,"start":0.0,"duration":1.0}
-        }],
-        "patches":{
-            "fm":{"kind":"synth","wave":"fm","attack":0.01,"decay":0.2,"sustain":0.5,
-                "release":0.1,"cutoff":5000.0,"resonance":0.7,"detune":5.0,"fmRatio":2.0,"fmIndex":1.6},
-            "sample":{"kind":"sample","wave":"sine","attack":0.001,"decay":0.1,"sustain":0.5,
-                "release":0.1,"cutoff":5000.0,"resonance":0.7,"detune":0.0,"fmRatio":2.0,"fmIndex":1.0,"sample":"click","oneShot":true,"sidechain":true}
-        },
-        "samples":{"click":{"sampleRate":24000.0,"data":[0.0,0.5,1.0,0.5,0.0,-0.5,-1.0,-0.5,0.0],"right":[0.0,-0.5,-1.0,-0.5,0.0,0.5,1.0,0.5,0.0]}},
-        "events":[
-            {"track":0,"sound":"fm","midi":60.0,"time":0.0,"duration":1.8,"velocity":1.0},
-            {"track":0,"sound":"fm","midi":67.0,"time":0.3,"duration":0.3,"velocity":0.7},
-            {"track":0,"sound":"sample","midi":60.0,"time":0.5,"duration":0.2,"velocity":1.0}
+        "version": 2, "cps": 0.5, "cycles": 1, "seconds": 2, "loop": true, "seed": 42,
+        "tracks": [{"name": "lead", "intensity": 0.5}],
+        "orbits": [{}],
+        "events": [
+            {"t": 0, "d": 1.8, "track": 0, "src": {"wave": "sine"}, "note": 60}
         ]
-    }).to_string()
+    })
+    .to_string()
 }

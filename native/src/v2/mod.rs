@@ -107,8 +107,8 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Load a Score v2 document. `shared` are recordings of a running engine (either
-    /// version); `template` a running v2 engine whose prepared reverbs may be copied.
+    /// Load a Score v2 document. `shared` are recordings of a running engine; `template`
+    /// a running engine whose prepared reverbs may be copied.
     pub fn from_json(
         json: &str,
         sample_rate: f64,

@@ -24,8 +24,9 @@ impl Default for MusicNode {
 
 #[derive(Clone, Debug, Default)]
 pub struct MusicConfig {
-    pub program: Arc<str>,
-    /// Recordings the program names but does not carry.
+    /// The score as JSON.
+    pub score: Arc<str>,
+    /// Recordings the score names but does not carry.
     pub samples: Samples,
 }
 
@@ -45,7 +46,7 @@ impl AudioNode for MusicNode {
         cx: ConstructProcessorContext,
     ) -> Result<impl AudioNodeProcessor, NodeError> {
         let mut engine = Engine::from_json_with(
-            &config.program,
+            &config.score,
             cx.stream_info.sample_rate.get() as f64,
             config.samples.clone(),
             None,
@@ -54,7 +55,7 @@ impl AudioNode for MusicNode {
         engine.set_intensity(self.intensity);
         Ok(MusicProcessor {
             engine: Some(engine),
-            program: config.program.clone(),
+            score: config.score.clone(),
             samples: config.samples.clone(),
             intensity: self.intensity,
             scratch: vec![0.0; cx.stream_info.max_block_frames.get() as usize * 2],
@@ -64,7 +65,7 @@ impl AudioNode for MusicNode {
 
 pub struct MusicProcessor {
     engine: Option<Engine>,
-    program: Arc<str>,
+    score: Arc<str>,
     samples: Samples,
     intensity: f32,
     scratch: Vec<f32>,
@@ -112,7 +113,7 @@ impl AudioNodeProcessor for MusicProcessor {
         // Firewheel invokes this on the main thread. Device changes restart the score.
         // An unsupported sample rate yields silence until a supported stream returns.
         let rate = info.sample_rate.get() as f64;
-        self.engine = Engine::from_json_with(&self.program, rate, self.samples.clone(), None).ok();
+        self.engine = Engine::from_json_with(&self.score, rate, self.samples.clone(), None).ok();
         if let Some(engine) = &mut self.engine {
             engine.set_intensity(self.intensity);
         }

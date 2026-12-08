@@ -2,26 +2,15 @@
 use serde::Deserialize;
 use std::f64::consts::{PI, TAU};
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// The settings of a generated room.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ConvolutionReverb {
-    pub mode: String,
     pub size: f64,
     pub fade: f64,
     pub lowpass: f64,
     pub damping: f64,
     pub pre_delay: f64,
     pub seed: u32,
-}
-impl ConvolutionReverb {
-    pub fn valid(&self) -> bool {
-        self.mode == "convolution"
-            && (0.1..=10.0).contains(&self.size)
-            && (0.0..=5.0).contains(&self.fade)
-            && (30.0..=20000.0).contains(&self.lowpass)
-            && (30.0..=20000.0).contains(&self.damping)
-            && (0.0..=1.0).contains(&self.pre_delay)
-    }
 }
 
 const LEFT_SEED_DOMAIN: u64 = 0x243f_6a88_85a3_08d3;
@@ -279,7 +268,6 @@ mod tests {
 
     fn default_settings() -> ConvolutionReverb {
         ConvolutionReverb {
-            mode: String::from("convolution"),
             size: 1.8,
             fade: 0.1,
             lowpass: 12_000.0,
@@ -456,7 +444,6 @@ mod tests {
         damped.damping = 800.0;
 
         let undamped = ConvolutionReverb {
-            mode: damped.mode.clone(),
             damping: 14_000.0,
             ..damped
         };
@@ -493,7 +480,6 @@ mod tests {
 
         for (size, fade, lowpass, damping) in cases {
             let settings = ConvolutionReverb {
-                mode: String::from("convolution"),
                 size,
                 fade,
                 lowpass,

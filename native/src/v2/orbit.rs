@@ -282,7 +282,7 @@ impl ReverbUnit {
                 )
             }
             Reverb::Algorithmic { size, lowpass } => {
-                // The v1 room: band-limited input into FunDSP's stereo reverb.
+                // Band-limited input into FunDSP's stereo reverb.
                 let mut node: Box<dyn AudioUnit> = Box::new(reverb_stereo(10.0, *size, 0.65));
                 node.set_sample_rate(sr as f64);
                 node.allocate();

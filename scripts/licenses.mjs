@@ -64,7 +64,7 @@ const adapted = [
     web: true,
     file: "native/src/dsp/LICENSE-ZzFX.txt",
     copyright: "Copyright (c) 2019 Frank Force",
-    used: "native/src/dsp/zzfx.rs: the z_* voices and the zzfx control of the v2 engine;\nnative/src/v1.rs: the v1 engine's reduced zzfx wave (ZzFX's triangle formula and\nminimum attack).",
+    used: "native/src/dsp/zzfx.rs: the z_* voices and the zzfx control of the engine.",
     changes:
       "Changes: a Rust port of the ZzFX sample generator, restructured to render one frame\nat a time, with seeded noise and an added square shape; ZzFX's filter parameter is\nleft out.",
   },

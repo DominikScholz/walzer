@@ -183,9 +183,7 @@ ZzFX
 https://github.com/KilledByAPixel/ZzFX
 Copyright (c) 2019 Frank Force
 License: MIT
-Used in native/src/dsp/zzfx.rs: the z_* voices and the zzfx control of the v2 engine;
-native/src/v1.rs: the v1 engine's reduced zzfx wave (ZzFX's triangle formula and
-minimum attack).
+Used in native/src/dsp/zzfx.rs: the z_* voices and the zzfx control of the engine.
 Changes: a Rust port of the ZzFX sample generator, restructured to render one frame
 at a time, with seeded noise and an added square shape; ZzFX's filter parameter is
 left out.

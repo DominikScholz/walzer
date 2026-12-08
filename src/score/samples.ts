@@ -173,10 +173,9 @@ const WAVES: Record<string, WaveName> = {
 };
 
 /**
- * Walzer's synth presets from the v1 instrument table, each a wave plus default controls
- * (complete envelopes, so the "one envelope control replaces the defaults" rule never
- * applies half-way). v1's FM preset becomes `sine` with `fmi`/`fmh`; `pad` becomes a
- * three-voice supersaw.
+ * Walzer's synth presets, each a wave plus default controls (complete envelopes, so the
+ * "one envelope control replaces the defaults" rule never applies half-way). The FM preset
+ * is `sine` with `fmi`/`fmh`; `pad` is a three-voice supersaw.
  */
 export const SYNTH_PRESETS: Record<
   string,
@@ -305,7 +304,7 @@ const INSTRUMENTS = bundled.instruments as Record<string, Zone[]>;
 const VOX = bundled.vox as Record<string, { root: number; loop?: number[] }>;
 const UZU = bundled.uzu as Record<string, string[]>;
 
-/** Walzer's one-shot sample names (v1), each one bundled file. */
+/** Walzer's one-shot sample names, each one bundled file. */
 const WALZER_SAMPLES: Record<string, string> = {
   kick: "sp-bd-haus",
   kick808: "sp-bd-808",

@@ -616,7 +616,6 @@ fn apply_fields(
 }
 fn default_room(seed: u32) -> ConvolutionReverb {
     ConvolutionReverb {
-        mode: "convolution".into(),
         size: 1.8,
         fade: 0.1,
         lowpass: 15000.0,

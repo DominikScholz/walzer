@@ -1068,7 +1068,7 @@ fn v2_c_abi_reports_loops() {
         music_jump(h, SR * 2.1);
         assert_eq!(music_active_voices(h), 1);
         music_destroy(h);
-        // v1 handles answer the new queries too.
+        // A handle without a score answers the queries too.
         let h = music_new();
         assert_eq!(music_version(h), 0);
         assert_eq!(music_ended(h), 1);
