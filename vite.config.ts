@@ -1,6 +1,13 @@
 import { defineConfig, type Plugin } from "vite";
 import { rolldown } from "rolldown";
-import { readdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 // Reuse the editor's Lezer dependency in its bundles. The npm library uses
@@ -66,8 +73,49 @@ function compilerScript(): Plugin {
   };
 }
 
+/**
+ * Publishes the repository's agent skill at /skill.md and under
+ * /.well-known/agent-skills/ (v0.2.0 discovery index with SHA-256 digest).
+ */
+function agentSkills(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "agent-skills",
+    apply: "build",
+    configResolved: (config) => void (outDir = config.build.outDir),
+    closeBundle() {
+      const skill = readFileSync("skills/walzer/SKILL.md");
+      const digest = `sha256:${createHash("sha256").update(skill).digest("hex")}`;
+      const desc =
+        /^description:\s*(.+)$/m.exec(skill.toString("utf8"))?.[1]?.trim() ??
+        "Compose and share looping music with Walzer.";
+      writeFileSync(join(outDir, "skill.md"), skill);
+      const wellKnown = join(outDir, ".well-known", "agent-skills");
+      const skillDir = join(wellKnown, "walzer");
+      mkdirSync(skillDir, { recursive: true });
+      writeFileSync(join(skillDir, "SKILL.md"), skill);
+      const index = {
+        $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+        skills: [
+          {
+            name: "walzer",
+            type: "skill-md",
+            description: desc,
+            url: "walzer/SKILL.md",
+            digest,
+          },
+        ],
+      };
+      writeFileSync(
+        join(wellKnown, "index.json"),
+        `${JSON.stringify(index, null, 2)}\n`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [compilerScript(), remoteAudio()],
+  plugins: [compilerScript(), remoteAudio(), agentSkills()],
   resolve: { alias: parserAlias },
   server: { port: 4173, strictPort: true },
   // GitHub Pages serves the editor under /walzer/; see .github/workflows/pages.yml.

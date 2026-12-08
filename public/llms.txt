@@ -1,0 +1,35 @@
+# Walzer
+
+> Songs in a few lines of JavaScript, rendered by a tiny Rust/WASM audio engine.
+
+## Agent Skill
+
+- Full composition guide and playable link instructions: `skill.md` (source: `skills/walzer/SKILL.md` in https://github.com/DominikScholz/walzer)
+- Complete language reference: https://github.com/DominikScholz/walzer/blob/main/docs/API.md
+- Browser editor: https://dominikscholz.github.io/walzer/
+- npm package (ESM + WASM): `walzerjs` (`https://cdn.jsdelivr.net/npm/walzerjs/dist-lib/index.js`)
+
+## Quick Start for Chat Agents
+
+Write a looping song in Walzer's JavaScript pattern language:
+
+```js
+setcpm(108 / 4);
+const ch = "<Cm7 Ab^7 Fm7 G7>";
+kick: s("bd*4").gain(0.75);
+hats: s("~ hh ~ hh*2").gain(0.45);
+bass: chord(ch).rootNotes(2).struct("x ~ x [~ x]").s("bass").gain(0.26).duck(0.4);
+keys: chord(ch).voicing().s("keys").hpf(200).gain(0.07).room(0.3);
+song({ title: "Four Bars", bars: 4 });
+```
+
+Return a one-click playable URL (compiled inside a zero-network sandbox in the browser):
+
+- Playable editor link: `https://dominikscholz.github.io/walzer/#z=<deflate-raw-base64url>`
+- Also accepted: `#code=<encodeURIComponent(source)>` (use `#code=` when you have no shell to compress).
+
+## Bundled Verified-Licence Sounds
+
+- Synths: `keys`, `bass`, `sub`, `pad`, `pluck`, `lead`, `bell`, `supersaw`, `sine`, `triangle`, `sawtooth`, `square`, `pulse`, `kickSynth`, `snareSynth`, `hatSynth`, `clap`.
+- Drums: `bd`, `sd`, `hh`, `oh`, `cp`, `rim`, `cr`, `rd`, `lt`, `mt`, `ht`, `cb`, `sh`, `tb`, `kick`, `kick808`, `snare`, `hat`, `openhat`, `shaker`.
+- Acoustic & pads: `grand`, `vibraphone`, `harp`, `marimba`, `kalimba`, `warmPad`, `brassChord`, `brassLead`, `voxAh`, `voxOh`, `voxEh`, `voxOo`.

@@ -36,6 +36,7 @@ Walzer is **AI-first**. Its design assumes an agent will write many of the track
 - Mistakes fail fast with a plain message and a line number, such as `Line 3: s(...).revreb is not a function`, and a valid song compiles to a JSON score an agent can read and check.
 - `npm run render -- song.music.js --wasm` turns a song into a WAV file from the command line, so an agent can render its work without a browser.
 - The WASM engine in the browser and the native engine render the same audio, so the WAV an agent checks is what your app plays.
+- An agent skill ([skills/walzer/SKILL.md](skills/walzer/SKILL.md)) and [`llms.txt`](public/llms.txt) let any coding or chat agent write songs and return one-click playable links (`#z=` or `#code=`) straight into the browser editor.
 
 ## A song in a few lines
 
