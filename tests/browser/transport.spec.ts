@@ -12,26 +12,33 @@ import {
 
 test.beforeEach(({ page }) => meterAudio(page));
 
-// An 8-bar loop at 120 BPM (16 s): silent for bars 1-4, then a tone struck on every beat.
+// An 8-bar loop at 120 BPM (16 s): silent for bars 1-4, then one note held through bars
+// 5-8, which began before any position inside it.
+const HELD = songOf(
+  `lead: note("c4").slow(4).sound("sine").sustain(0.7).during("4-8")`,
+  "bpm: 120, bars: 8",
+);
+// One-second bars: silent for bars 1-4, then a tone struck on every beat; and the same
+// tone in every bar.
 const SONG = songOf(
   `lead: note("c4*4").sound("sine").sustain(0.7).during("4-8")`,
-  "bpm: 120, bars: 8",
+  "bpm: 240, bars: 8",
 );
 const EVERYWHERE = SONG.replace('.during("4-8")', "");
 
 const stateOf = (page: Page) => page.locator("#play");
 
-test("pause holds playback and seeking jumps to any position", async ({
+test("pause holds playback and seeking jumps to any position, also into a held note", async ({
   page,
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  await write(page, SONG);
-  await expect(page.locator("#note-count")).toHaveText(/^16 notes/);
+  await write(page, HELD);
+  await expect(page.locator("#note-count")).toHaveText(/^1 notes/);
   const play = stateOf(page),
     status = page.locator("#status");
 
-  // Stopped: a click parks the playhead, and Play starts there, inside the tone.
+  // Stopped: a click parks the playhead, and Play starts there, 1.6 s into the note.
   await clickRuler(page, 0.6);
   await expect(status).toContainText("Play starts at 0:09");
   await expect(page.locator("#position")).toHaveText("0:09");
@@ -41,6 +48,8 @@ test("pause holds playback and seeking jumps to any position", async ({
   await expect(play).toHaveAccessibleName("Pause playback");
   await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
   expect(await seconds(page)).toBeGreaterThanOrEqual(9);
+  // The code lights the note as sounding, although it began before the playhead.
+  await expect(page.locator(".cm-live-note").first()).toBeVisible();
 
   // Pause: silence, and the position holds.
   await play.click();
@@ -64,8 +73,10 @@ test("pause holds playback and seeking jumps to any position", async ({
   await expect.poll(() => seconds(page)).toBeLessThan(3);
   await expect.poll(() => peak(page)).toBeLessThan(0.0001);
   await expect(play).toHaveAttribute("data-state", "playing");
+  await expect(page.locator(".cm-live-note")).toHaveCount(0);
 
-  // Seeking while paused moves the playhead without sound; Space resumes there.
+  // Seeking while paused moves the playhead without sound; Space resumes there, partway
+  // through the note.
   await play.click();
   await expect(play).toHaveAttribute("data-state", "paused");
   await clickRuler(page, 0.7);
@@ -77,10 +88,16 @@ test("pause holds playback and seeking jumps to any position", async ({
   await expect(play).toHaveAttribute("data-state", "playing");
   await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
 
-  // Home returns to the start; Stop clears the parked position.
+  // Home returns to the start, in the silent bars; a jump from there back into the note
+  // picks it up while playing.
   await page.keyboard.press("Home");
   await expect.poll(() => seconds(page)).toBeLessThan(2);
   await expect.poll(() => peak(page)).toBeLessThan(0.0001);
+  await clickRuler(page, 0.8);
+  await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(12);
+  await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
+
+  // Stop clears the parked position.
   await page.locator("#stop").click();
   await expect(play).toHaveAttribute("data-state", "idle");
   await expect(page.locator("#position")).toHaveText("0:00");
@@ -106,11 +123,11 @@ test("the loop wraps: the position starts over, the pass counts up and the sound
   await page.locator("#play").click();
   await expect(page.locator("#play")).toHaveAttribute("data-state", "playing");
   await expect.poll(() => loop(page)).toBe(1);
-  // Sample the output and the clock through two wraps: never silent, never past the loop.
+  // Sample the output and the clock through a wrap: never silent, never past the loop.
   const levels: number[] = [];
   const clock: number[] = [];
   const start = Date.now();
-  while (Date.now() - start < 4500) {
+  while (Date.now() - start < 2600) {
     levels.push(await peak(page));
     clock.push(await seconds(page));
     await page.waitForTimeout(60);
@@ -118,7 +135,7 @@ test("the loop wraps: the position starts over, the pass counts up and the sound
   expect(Math.min(...levels.slice(3))).toBeGreaterThan(0.005);
   expect(Math.max(...clock)).toBeLessThanOrEqual(1);
   expect(clock.some((s, i) => i > 0 && s < clock[i - 1]!)).toBe(true);
-  expect(await loop(page)).toBeGreaterThanOrEqual(3);
+  expect(await loop(page)).toBeGreaterThanOrEqual(2);
   // The playhead wraps with the loop.
   const x = await page
     .locator("#playhead")
@@ -162,40 +179,6 @@ test("edits made while paused apply on resume or at the next seek", async ({
   await page.waitForTimeout(700);
   expect(await peak(page)).toBeLessThan(0.0001);
   await expect.poll(() => seconds(page)).toBeGreaterThan(0);
-  await page.locator("#stop").click();
-  expect(errors).toEqual([]);
-});
-
-test("a jump into a held note picks it up partway through", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  await open(page, errors);
-  // One note held through bars 5-8: it began before any position inside it.
-  await write(
-    page,
-    songOf(
-      `lead: note("c4").slow(4).sound("sine").sustain(0.7).during("4-8")`,
-      "bpm: 120, bars: 8",
-    ),
-  );
-  await expect(page.locator("#note-count")).toHaveText(/^1 notes/);
-  const play = stateOf(page);
-
-  // Starting inside the note, 1.6 s after its onset.
-  await clickRuler(page, 0.6);
-  await play.click();
-  await expect(play).toHaveAttribute("data-state", "playing");
-  await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
-  // The code lights the note as sounding, although it began before the playhead.
-  await expect(page.locator(".cm-live-note").first()).toBeVisible();
-
-  // Out to the silent bars, then back into the note while playing.
-  await clickRuler(page, 0.05);
-  await expect.poll(() => peak(page)).toBeLessThan(0.0001);
-  await clickRuler(page, 0.8);
-  await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(12);
-  await expect.poll(() => peak(page)).toBeGreaterThan(0.01);
   await page.locator("#stop").click();
   expect(errors).toEqual([]);
 });

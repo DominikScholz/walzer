@@ -20,6 +20,7 @@ import {
   partWindows,
   type PartNote,
 } from "../src/core/part.ts";
+import { invertVoicing } from "../src/core/theory.ts";
 
 const round = (x: number) => Math.round(x * 1e6) / 1e6;
 const notes = (part: Part, bars = 1, seed = 1, loop = true) =>
@@ -124,6 +125,18 @@ test(".late() and .early() move the notes; a loop wraps them, a one-shot drops t
   assert.deepEqual(starts(note("c d").late(0.75), 1, 1, false), [0.75]);
   assert.deepEqual(starts(note("c").late(1), 3), [0, 1, 2]);
   assert.throws(() => note("c").late(Infinity), /late\(\) must be between/);
+  // A note moved to a hair before the loop's end starts the loop.
+  const hair = note("c4").late(1 - 5e-8);
+  assert.deepEqual(starts(hair), [0]);
+  assert.deepEqual(starts(hair.during("0-1")), [0]);
+  // It counts as the first bar for .every(), not as one past the last.
+  assert.deepEqual(
+    pitches(
+      hair.every(2, (p) => p.add(12)),
+      2,
+    ),
+    [60, 72],
+  );
 });
 
 test(".swing() delays the second half of each slice of the bar", () => {
@@ -264,6 +277,19 @@ test(".mask(), .ply() and .rev()", () => {
   // Changes apply in the order written.
   assert.deepEqual(pitches(note("c d").ply(2).rev()), [50, 50, 48, 48]);
   assert.deepEqual(starts(sound("a b c d").rev().mask("1 0 0 0")), [0]);
+  // .rev() keeps a note that rings past its bar, and one that takes several steps.
+  assert.deepEqual(
+    notes(note("c4").slow(2).rev(), 2, 1, false).map((n) => [
+      n.start,
+      n.length,
+    ]),
+    [[0, 2]],
+  );
+  assert.deepEqual(brief(note("c4 e4 g4@2").rev()), [
+    [0, 0.5, 67],
+    [0.5, 0.25, 64],
+    [0.75, 0.25, 60],
+  ]);
 });
 
 test(".prob() keeps notes by chance, fixed by the seed", () => {
@@ -283,6 +309,12 @@ test(".prob() keeps notes by chance, fixed by the seed", () => {
   // Chances multiply.
   const less = notes(sixteenths.prob(0.5).prob(0.5), 16).length;
   assert.ok(less > 32 && less < 96, `${less} of 256 kept`);
+  // Notes that start together stay or go together.
+  for (let seed = 0; seed < 12; seed++)
+    assert.ok(
+      [0, 3].includes(notes(note("[c4, e4, g4]").prob(0.5), 1, seed).length),
+      `seed ${seed}`,
+    );
   assert.throws(() => sixteenths.prob(2), /prob\(\) must be between 0 and 1/);
 });
 
@@ -313,6 +345,11 @@ test(".every(), .off() and .superimpose()", () => {
     ),
     ["cp", "cp"],
   );
+  // .every() counts song bars, also for notes that were moved: the note that .late(1)
+  // moves into the second bar is the changed one there.
+  const second = sound("bd").every(2, (p) => p.sound("sd"));
+  assert.deepEqual(values(notes(second, 2), "sound"), ["bd", "sd"]);
+  assert.deepEqual(values(notes(second.late(1), 2), "sound"), ["bd", "sd"]);
   assert.throws(() => sound("bd").every(0, (p) => p), /whole number of bars/);
   assert.throws(
     () => sound("bd").every(2, 3 as never),
@@ -360,11 +397,23 @@ test("pitch: .add(), .transpose(), .scale() and .note()", () => {
   );
   assert.deepEqual(pitches(note("c e").note("g")), [55, 55]);
   assert.deepEqual(pitches(sound("bd").note("c2").transpose(1)), [37]);
+  // .add() adds to a pitch set with .note().
+  assert.deepEqual(pitches(sound("sine").note("c2").add(12)), [48]);
+  assert.deepEqual(pitches(note("c4").note("d4").add(12).sound("sine")), [74]);
 });
 
 test("chords: root position, voicings, anchors, modes and bass notes", () => {
   assert.deepEqual(pitches(chord("Am7")), [57, 60, 64, 67]);
   assert.deepEqual(pitches(chord("C3:m7")), [48, 51, 55, 58]);
+  // A chord's notes start together and last the step.
+  assert.deepEqual(brief(chord("<C Am>"), 2), [
+    [0, 1, 48],
+    [0, 1, 52],
+    [0, 1, 55],
+    [1, 1, 57],
+    [1, 1, 60],
+    [1, 1, 64],
+  ]);
   // A slash bass sits under the chord.
   assert.deepEqual(pitches(chord("D/F#")), [42, 50, 54, 57]);
   // A voicing: the root between f2 and e3, the other notes up to the anchor, c5.
@@ -431,7 +480,7 @@ const byBar = (part: Part, bars: number, loop = true) => {
   );
 };
 
-test("voiced chords are full, sit between c3 and the anchor, and move smoothly", () => {
+test("voiced chords are full, sit between c3 and the anchor, and follow the chord before them, around the loop too", () => {
   const C3 = 48,
     C5 = 72;
   const progressions = [
@@ -479,10 +528,9 @@ test("voiced chords are full, sit between c3 and the anchor, and move smoothly",
       assert.equal(voicing.length, 4, name);
       assert.ok(voicing[0]! >= C3 && voicing.at(-1)! <= C5, name);
     }
-});
 
-test("a voicing follows the chord before it, around the loop too", () => {
-  // The same chord is voiced by where it comes from.
+  // A voicing follows the chord before it: the same chord is voiced by where it comes
+  // from.
   const [, afterF] = byBar(chord("<F C>").voicing(), 2, false);
   const [, afterBb] = byBar(chord("<Bb C>").voicing(), 2, false);
   assert.deepEqual(afterF, [48, 55, 60, 64]);
@@ -543,6 +591,13 @@ test(".inversion() moves a chord along its own notes", () => {
   );
   assert.deepEqual([turned[0], turned[2]], [plain[0], plain[2]]);
   assert.notDeepEqual(turned[1], plain[1]);
+  // The function under it moves every voice along the chord.
+  assert.deepEqual(invertVoicing([60, 64, 67], 1), [64, 67, 72]);
+  assert.deepEqual(invertVoicing([60, 64, 67], 2), [67, 72, 76]);
+  assert.deepEqual(invertVoicing([60, 64, 67], -1), [55, 60, 64]);
+  assert.deepEqual(invertVoicing([60, 64, 67], 0), [60, 64, 67]);
+  assert.deepEqual(invertVoicing([48, 59, 64, 67], 1), [52, 60, 67, 71]);
+  assert.deepEqual(invertVoicing([], 2), []);
   // The bass notes of .rootNotes() are not inverted.
   assert.deepEqual(pitches(chord("C").rootNotes().inversion(1)), [36]);
   assert.throws(() => note("c").inversion(1), /inversion\(\) needs chord\(\)/);
@@ -576,15 +631,23 @@ test("dynamics: .accent() and .humanize() scale the velocity", () => {
   assert.throws(() => sound("hh").humanize(2), /must be between 0 and 1/);
 });
 
-test("settings: a number, a notation string, a signal or a list", () => {
+test("settings: a number, a notation string, a signal or a list, read at the note's place in the rhythm", () => {
   const cut = (part: Part, bars = 1) => values(notes(part, bars), "cutoff");
   assert.deepEqual(cut(sound("hh*2").lpf(800)), [800, 800]);
   assert.deepEqual(cut(sound("hh*2").lpf("800")), [800, 800]);
   assert.deepEqual(cut(sound("hh*4").lpf("300 600")), [300, 300, 600, 600]);
   assert.deepEqual(cut(sound("hh").lpf("<300 600>"), 3), [300, 600, 300]);
   assert.deepEqual(
+    cut(sound("hh*4").lpf("<300 600> 900"), 2),
+    [300, 300, 900, 900, 600, 600, 900, 900],
+  );
+  assert.deepEqual(
     cut(sound("hh*4").lpf(saw.range(0, 400))),
     [0, 100, 200, 300],
+  );
+  assert.deepEqual(
+    values(notes(sound("hh*4").pan(saw)), "pan"),
+    [0, 0.25, 0.5, 0.75],
   );
   assert.deepEqual(cut(sound("hh*2").lpf(seq(1, 2))), [1, 2]);
   // Where the string rests, the setting is left out.
@@ -604,6 +667,40 @@ test("settings: a number, a notation string, a signal or a list", () => {
   assert.equal(new Set(random(1)).size, 8);
   assert.deepEqual(random(1), random(1));
   assert.notDeepEqual(random(1), random(2));
+  // Notes that start together read the same random number.
+  const pans = values(notes(note("[c4, e4, g4]").pan(rand)), "pan");
+  assert.equal(new Set(pans).size, 1);
+
+  // A setting counts song bars, whatever .fast() does to the notes.
+  assert.deepEqual(
+    values(notes(sound("hh*2").fast(2).gain("<.2 .4>"), 2), "gain"),
+    [0.2, 0.2, 0.2, 0.2, 0.4, 0.4, 0.4, 0.4],
+  );
+  // It is read at a note's place in the rhythm, before the note is moved: .late() moves
+  // the notes with the values they read, and a loop wraps them.
+  const late = notes(sound("bd*2").gain("0.2 0.6").late(0.5));
+  assert.deepEqual(
+    late.map((n) => [n.start, n.values.gain]),
+    [
+      [0, 0.6],
+      [0.5, 0.2],
+    ],
+  );
+  // A note pulled just ahead of the bar keeps the value of its beat.
+  const early = notes(sound("bd*2").gain("0.2 0.6").early(0.01));
+  assert.deepEqual(values(early, "gain"), [0.6, 0.2]);
+  // Swing delays a note; it does not change what the note reads.
+  const swung = notes(sound("hh*8").gain("1 0 1 0 1 0 1 0").swing(0.5, 4));
+  assert.deepEqual(values(swung, "gain"), [1, 0, 1, 0, 1, 0, 1, 0]);
+  // An anchor is read where its chord starts, for every note arpeggiated from it.
+  const arp = notes(chord("C").voicing().anchor("c4 c5").arp("0 0"));
+  assert.equal(arp[0]!.values.note, arp[1]!.values.note);
+  // A nudge of 0 is left out.
+  assert.deepEqual(values(notes(sound("hh*2").nudge("0.01 0")), "nudge"), [
+    0.01,
+    undefined,
+  ]);
+
   assert.throws(() => sound("hh").gain(), /gain\(\) needs a value/);
   assert.throws(() => sound("hh").gain(NaN), /gain\(\) needs a finite number/);
   assert.throws(() => sound("hh").gain(""), /gain\(\) cannot be empty/);
@@ -648,25 +745,13 @@ test("methods with several arguments fill their parameters in order", () => {
     vowel: "a",
     sound: "bd",
   });
-  assert.throws(
-    () => sound("bd").adsr(1, 2, 3, 4, 5),
-    /adsr\(\) takes at most 4 values: attack, decay, sustain, release/,
-  );
-  assert.throws(() => sound("bd").pan(0.2, 0.4), /pan\(\) takes one value/);
-  assert.throws(() => sound("bd").set(3 as never), /set\(\) takes an object/);
-  assert.throws(
-    () => sound("bd").set({ squiz: {} as never }),
-    /set\(\{ squiz \}\) takes a number/,
-  );
-});
-
-test(".duck() and .nudge()", () => {
-  const ducked = notes(note("c").duck(0.3, 0.2, "snare"))[0]!.values;
+  // .duck(): amount, release and the track that ducks, a kick's by default.
+  const ducked = first(note("c").duck(0.3, 0.2, "snare"));
   assert.deepEqual(
     [ducked.duckdepth, ducked.duckattack, ducked.duckedby],
     [0.3, 0.2, "snare"],
   );
-  const plain = notes(note("c").duck())[0]!.values;
+  const plain = first(note("c").duck());
   assert.deepEqual(
     [plain.duckdepth, plain.duckattack, plain.duckedby],
     [0.4, 0.18, "kick"],
@@ -674,10 +759,21 @@ test(".duck() and .nudge()", () => {
   assert.throws(() => note("c").duck(1), /amount must be between 0 and 0.9/);
   assert.throws(() => note("c").duck(0.4, 5), /release must be between/);
   assert.throws(() => note("c").duck(0.4, 0.2, ""), /name of a track/);
-  assert.deepEqual(values(notes(sound("hh*2").nudge("0.01 0")), "nudge"), [
-    0.01,
-    undefined,
-  ]);
+  assert.throws(
+    () => sound("bd").adsr(1, 2, 3, 4, 5),
+    /adsr\(\) takes at most 4 values: attack, decay, sustain, release/,
+  );
+  assert.throws(() => sound("bd").pan(0.2, 0.4), /pan\(\) takes one value/);
+  assert.throws(() => sound("bd").gain(1, 2), /gain\(\) takes one value/);
+  assert.throws(
+    () => sound("bd").lpf(1, 2, 3, 4),
+    /lpf\(\) takes at most 3 values: cutoff, resonance, lpenv/,
+  );
+  assert.throws(() => sound("bd").set(3 as never), /set\(\) takes an object/);
+  assert.throws(
+    () => sound("bd").set({ squiz: {} as never }),
+    /set\(\{ squiz \}\) takes a number/,
+  );
 });
 
 test("stack() plays parts together, each with its own settings", () => {
@@ -698,6 +794,13 @@ test("stack() plays parts together, each with its own settings", () => {
     [0.2, 0.2, 0.2, 0.2, 0.2],
   );
   assert.deepEqual(starts(both.fast(2)).length, 10);
+  // It applies to each part by itself: only the notes of one string are arpeggiated
+  // together.
+  assert.deepEqual(
+    pitches(stack(note("c4"), note("e4")).arp("0 1")),
+    [60, 64, 60, 64],
+  );
+  assert.deepEqual(pitches(note("[c4, e4]").arp("0 1")), [60, 64]);
   assert.throws(
     () => stack(sound("bd"), "x" as never),
     /takes parts, or notation items, not both/,
@@ -730,63 +833,6 @@ test("notes come out in time order; a part too large is refused", () => {
   );
 });
 
-test("settings are read at a note's place in the rhythm, before it is moved", () => {
-  // .late() moves the notes with the values they read; a loop wraps them.
-  const late = notes(sound("bd*2").gain("0.2 0.6").late(0.5));
-  assert.deepEqual(
-    late.map((n) => [n.start, n.values.gain]),
-    [
-      [0, 0.6],
-      [0.5, 0.2],
-    ],
-  );
-  // A note pulled just ahead of the bar keeps the value of its beat.
-  const early = notes(sound("bd*2").gain("0.2 0.6").early(0.01));
-  assert.deepEqual(values(early, "gain"), [0.6, 0.2]);
-  // Swing delays a note; it does not change what the note reads.
-  const swung = notes(sound("hh*8").gain("1 0 1 0 1 0 1 0").swing(0.5, 4));
-  assert.deepEqual(values(swung, "gain"), [1, 0, 1, 0, 1, 0, 1, 0]);
-  // An anchor is read where its chord starts, for every note arpeggiated from it.
-  const arp = notes(chord("C").voicing().anchor("c4 c5").arp("0 0"));
-  assert.equal(arp[0]!.values.note, arp[1]!.values.note);
-  // Notes that start together read the same random number, and stay or go together.
-  const pans = values(notes(note("[c4, e4, g4]").pan(rand)), "pan");
-  assert.equal(new Set(pans).size, 1);
-  for (let seed = 0; seed < 12; seed++)
-    assert.ok(
-      [0, 3].includes(notes(note("[c4, e4, g4]").prob(0.5), 1, seed).length),
-    );
-});
-
-test(".every() counts song bars, also for notes that were moved", () => {
-  const part = sound("bd").every(2, (p) => p.sound("sd"));
-  assert.deepEqual(values(notes(part, 2), "sound"), ["bd", "sd"]);
-  // The note that .late(1) moves into the second bar is the changed one there.
-  assert.deepEqual(values(notes(part.late(1), 2), "sound"), ["bd", "sd"]);
-});
-
-test("methods on a stack apply to each part by itself", () => {
-  const each = stack(note("c4"), note("e4")).arp("0 1");
-  assert.deepEqual(pitches(each), [60, 64, 60, 64]);
-  // The notes of one string are arpeggiated together.
-  assert.deepEqual(pitches(note("[c4, e4]").arp("0 1")), [60, 64]);
-});
-
-test(".rev() keeps a note that rings past its bar", () => {
-  assert.deepEqual(
-    notes(note("c4").slow(2).rev(), 2, 1, false).map((n) => [
-      n.start,
-      n.length,
-    ]),
-    [[0, 2]],
-  );
-  assert.deepEqual(brief(note("c4 e4 g4@2").rev()), [
-    [0, 0.5, 67],
-    [0.5, 0.25, 64],
-    [0.75, 0.25, 60],
-  ]);
-});
-
 test(".struct() and .arp() stay quick on a long song", () => {
   const begun = performance.now();
   assert.equal(notes(sound("hh*64").struct("x*64"), 128).length, 8192);
@@ -795,19 +841,5 @@ test(".struct() and .arp() stay quick on a long song", () => {
   assert.deepEqual(
     starts(note("c4").slow(4).struct("x ~ ~ ~"), 4),
     [0, 1, 2, 3],
-  );
-});
-
-test("a note moved to a hair before the loop's end starts the loop", () => {
-  const late = note("c4").late(1 - 5e-8);
-  assert.deepEqual(starts(late), [0]);
-  assert.deepEqual(starts(late.during("0-1")), [0]);
-  // It counts as the first bar for .every(), not as one past the last.
-  assert.deepEqual(
-    pitches(
-      late.every(2, (p) => p.add(12)),
-      2,
-    ),
-    [60, 72],
   );
 });

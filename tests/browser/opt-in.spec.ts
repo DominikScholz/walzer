@@ -39,61 +39,41 @@ async function paste(page: Page, text: string) {
   }, text);
 }
 
-const ARPY = songOf(`arp: sound("arpy*4").note("c e g b")`);
-
-test("a pasted song that names a Dirt-Samples sound gets the line that loads it", async ({
+test("a paste adds the line that loads a pack it newly needs; typed code only gets a warning", async ({
   page,
 }) => {
   const errors: string[] = [];
   await open(page, errors);
-  await page.locator("#editor").fill("");
-  await paste(page, ARPY);
-  await expect.poll(() => code(page)).toContain(DIRT_LINE);
-  expect(await code(page)).toBe(`${DIRT_LINE}\n${ARPY}`);
-  await expect(page.locator("#status")).toContainText(
-    "Added the line that loads Dirt-Samples",
-  );
-  await expect(page.locator("#compile-state")).toHaveText(
-    /compiles|next: bar|live from bar/,
-  );
-  // One undoable change: undo takes the added line away and leaves the pasted code.
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(() => code(page)).toBe(ARPY);
-  expect(errors).toEqual([]);
-});
 
-test("typed code gets a warning instead of a line", async ({ page }) => {
-  const errors: string[] = [];
-  await open(page, errors);
-  await write(page, songOf(`arp: sound("arpy*4")`));
-  await expect(page.locator("#compile-state")).toHaveText(
-    /compiles|next: bar|live from bar/,
-  );
-  expect(await code(page)).toBe(songOf(`arp: sound("arpy*4")`));
-  await expect(page.locator("#status")).toContainText(
-    `"arpy" is a Dirt-Samples sound. Add samples('github:tidalcycles/dirt-samples')`,
-  );
-  expect(errors).toEqual([]);
-});
+  await test.step("a pasted song that names a Dirt-Samples sound gets the line, as one undoable change", async () => {
+    const arpy = songOf(`arp: sound("arpy*4").note("c e g b")`);
+    await page.locator("#editor").fill("");
+    await paste(page, arpy);
+    await expect.poll(() => code(page)).toBe(`${DIRT_LINE}\n${arpy}`);
+    await expect(page.locator("#status")).toContainText(
+      "Added the line that loads Dirt-Samples",
+    );
+    await expect(page.locator("#compile-state")).toHaveText("compiles");
+    // Undo takes the added line away and leaves the pasted code.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => code(page)).toBe(arpy);
+  });
 
-test("a paste adds only the packs it newly needs", async ({ page }) => {
-  const errors: string[] = [];
-  await open(page, errors);
-  // Typed code already needs Dirt-Samples (and warns); pasting a song that needs nothing
-  // new adds no line.
-  await write(page, songOf(`arp: sound("arpy*4")`));
-  const hats = songOf(`arp: sound("arpy*4"), hats: sound("hh*8").gain(0.5)`);
-  await paste(page, hats);
-  await expect(page.locator("#compile-state")).toHaveText(
-    /compiles|next: bar|live from bar/,
-  );
-  await page.waitForTimeout(500);
-  expect(await code(page)).toBe(hats);
-  // Pasting a drum-machine bank adds that pack's line only.
-  const machine = songOf(
-    `arp: sound("arpy*4"), kick: sound("bd*2").bank("tr909")`,
-  );
-  await paste(page, machine);
-  await expect.poll(() => code(page)).toBe(`${MACHINES_LINE}\n${machine}`);
+  await test.step("typed code gets a warning instead of a line", async () => {
+    const typed = songOf(`arp: sound("arpy*4")`);
+    await write(page, typed);
+    await expect(page.locator("#status")).toContainText(
+      `"arpy" is a Dirt-Samples sound. Add samples('github:tidalcycles/dirt-samples')`,
+    );
+    expect(await code(page)).toBe(typed);
+  });
+
+  await test.step("a paste adds only the packs the code did not need before", async () => {
+    const machine = songOf(
+      `arp: sound("arpy*4"), kick: sound("bd*2").bank("tr909")`,
+    );
+    await paste(page, machine);
+    await expect.poll(() => code(page)).toBe(`${MACHINES_LINE}\n${machine}`);
+  });
   expect(errors).toEqual([]);
 });

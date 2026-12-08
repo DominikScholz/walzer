@@ -38,39 +38,68 @@ async function offline(
   return requests;
 }
 
-test("a samples() map loads its files on demand and plays them", async ({
+test("sample maps, repositories and opt-in packs load on demand and play", async ({
   page,
   baseURL,
 }) => {
   const errors: string[] = [];
+  const dirt = JSON.parse(
+    await readFile("src/score/packs/dirt-samples.json", "utf8"),
+  );
+  const jvbass = `${dirt.base}jvbass/${encodeURIComponent(dirt.sounds.jvbass[0])}`;
   const requests = await offline(page, baseURL!, {
     "https://samples.test/blip.wav": toneWav(660),
     "https://samples.test/blop.wav": toneWav(330),
+    "https://raw.githubusercontent.com/someone/kit/main/strudel.json": {
+      _base: "https://cdn.test/kit/",
+      zap: ["zap/0.wav", "zap/1.wav"],
+    },
+    "https://cdn.test/kit/zap/1.wav": toneWav(880, 0.2),
+    [jvbass]: toneWav(220, 0.3),
+  });
+  const lists: string[] = [];
+  page.on("request", (r) => {
+    const name = /\/(dirt-samples|vcsl|fluidr3|drum-machines)[-.][^/]*$/.exec(
+      r.url(),
+    )?.[1];
+    if (name) lists.push(name);
   });
   await open(page, errors);
+  // The packs' file lists are not part of the first page load.
+  expect(lists).toEqual([]);
+  // A map of URLs, a repository's sample map and a pack the song opts in to.
   await write(
     page,
     songOf(
-      `blips: sound("blip blip:1 blip ~")`,
+      `blips: sound("blip blip:1 blip ~"), zaps: sound("zap:1*4"), bass: sound("jvbass*4")`,
       "bpm: 240, bars: 1",
-      `samples({ blip: ["https://samples.test/blip.wav", "https://samples.test/blop.wav"] });`,
+      `samples({ blip: ["https://samples.test/blip.wav", "https://samples.test/blop.wav"] });
+samples('github:someone/kit');
+samples('github:tidalcycles/dirt-samples');`,
     ),
   );
+  expect(lists).toContain("dirt-samples");
   await playing(page);
   await expect(page.locator("#status")).toHaveText(/^Playing\./);
-  expect(requests.sort()).toEqual([
-    "https://samples.test/blip.wav",
-    "https://samples.test/blop.wav",
-  ]);
+  // Only the files the song plays are fetched: of the repository, its map and zap:1.
+  expect([...requests].sort()).toEqual(
+    [
+      "https://samples.test/blip.wav",
+      "https://samples.test/blop.wav",
+      "https://raw.githubusercontent.com/someone/kit/main/strudel.json",
+      "https://cdn.test/kit/zap/1.wav",
+      jvbass,
+    ].sort(),
+  );
   // Played again: the session cache serves them without another request.
   await page.locator("#stop").click();
   await playing(page);
-  expect(requests).toHaveLength(2);
+  expect(requests).toHaveLength(5);
   await page.locator("#stop").click();
   expect(errors).toEqual([]);
 });
 
-test("playback starts once the first seconds' sounds are in; later ones join when they arrive", async ({
+test("playback does not wait for late or failing samples", async ({
   page,
   baseURL,
 }) => {
@@ -79,6 +108,7 @@ test("playback starts once the first seconds' sounds are in; later ones join whe
   const held = new Promise<void>((resolve) => (release = resolve));
   await offline(page, baseURL!, {
     "https://samples.test/now.wav": toneWav(660),
+    "https://samples.test/gone.wav": 404,
   });
   // Added last, so it is asked first: this file arrives only when released.
   await page.route("https://samples.test/late.wav", async (route) => {
@@ -90,113 +120,42 @@ test("playback starts once the first seconds' sounds are in; later ones join whe
     });
   });
   await open(page, errors);
-  // Two-second bars: "late" first plays in the fourth bar, six seconds in.
-  await write(
-    page,
-    songOf(
-      `a: sound("now now"), b: sound("<~ ~ ~ late>")`,
-      "bpm: 120, bars: 4",
-      `samples({ now: "https://samples.test/now.wav", late: "https://samples.test/late.wav" });`,
-    ),
-  );
-  await playing(page);
-  await expect(page.locator("#status")).toHaveText(
-    /^Playing\. 1 more sound loading/,
-  );
-  release();
-  await expect(page.locator("#status")).toHaveText(
-    /Every sound is in from bar \d+\./,
-  );
-  await page.locator("#stop").click();
-  expect(errors).toEqual([]);
-});
 
-test("a sample that fails to load is reported and the rest still plays", async ({
-  page,
-  baseURL,
-}) => {
-  const errors: string[] = [];
-  await offline(page, baseURL!, {
-    "https://samples.test/gone.wav": 404,
+  await test.step("a sample that fails to load is reported and the rest still plays", async () => {
+    await write(
+      page,
+      songOf(
+        `lost: sound("gone*4, away*2"), kick: sound("bd*4")`,
+        "bpm: 240, bars: 1",
+        `samples({ gone: "https://samples.test/gone.wav", away: "https://unreachable.test/x.wav" });`,
+      ),
+    );
+    await playing(page);
+    await expect(page.locator("#status")).toContainText(
+      "Could not load 2 samples (gone:0, away:0); playing the rest.",
+    );
+    await page.locator("#stop").click();
   });
-  await open(page, errors);
-  await write(
-    page,
-    songOf(
-      `lost: sound("gone*4, away*2"), kick: sound("bd*4")`,
-      "bpm: 240, bars: 1",
-      `samples({ gone: "https://samples.test/gone.wav", away: "https://unreachable.test/x.wav" });`,
-    ),
-  );
-  await playing(page);
-  await expect(page.locator("#status")).toContainText(
-    "Could not load 2 samples (gone:0, away:0); playing the rest.",
-  );
-  await page.locator("#stop").click();
-  expect(errors).toEqual([]);
-});
 
-test("samples('github:…') reads the repository's sample map", async ({
-  page,
-  baseURL,
-}) => {
-  const errors: string[] = [];
-  const requests = await offline(page, baseURL!, {
-    "https://raw.githubusercontent.com/someone/kit/main/strudel.json": {
-      _base: "https://cdn.test/kit/",
-      zap: ["zap/0.wav", "zap/1.wav"],
-    },
-    "https://cdn.test/kit/zap/1.wav": toneWav(880, 0.2),
+  await test.step("playback starts once the first seconds' sounds are in; later ones join when they arrive", async () => {
+    // Two-second bars: "late" first plays in the fourth bar, six seconds in.
+    await write(
+      page,
+      songOf(
+        `a: sound("now now"), b: sound("<~ ~ ~ late>")`,
+        "bpm: 120, bars: 4",
+        `samples({ now: "https://samples.test/now.wav", late: "https://samples.test/late.wav" });`,
+      ),
+    );
+    await playing(page);
+    await expect(page.locator("#status")).toHaveText(
+      /^Playing\. 1 more sound loading/,
+    );
+    release();
+    await expect(page.locator("#status")).toHaveText(
+      /Every sound is in from bar \d+\./,
+    );
+    await page.locator("#stop").click();
   });
-  await open(page, errors);
-  await write(
-    page,
-    songOf(
-      `zaps: sound("zap:1*4")`,
-      "bpm: 240, bars: 1",
-      `samples('github:someone/kit');`,
-    ),
-  );
-  await playing(page);
-  expect(requests).toEqual([
-    "https://raw.githubusercontent.com/someone/kit/main/strudel.json",
-    "https://cdn.test/kit/zap/1.wav",
-  ]);
-  await page.locator("#stop").click();
-  expect(errors).toEqual([]);
-});
-
-test("pack file lists stay unloaded until code needs them; an opted-in Dirt-Samples name plays", async ({
-  page,
-  baseURL,
-}) => {
-  const errors: string[] = [];
-  const dirt = JSON.parse(
-    await readFile("src/score/packs/dirt-samples.json", "utf8"),
-  );
-  const url = `${dirt.base}jvbass/${encodeURIComponent(dirt.sounds.jvbass[0])}`;
-  const requests = await offline(page, baseURL!, { [url]: toneWav(220, 0.3) });
-  const lists: string[] = [];
-  page.on("request", (r) => {
-    const name = /\/(dirt-samples|vcsl|fluidr3|drum-machines)[-.][^/]*$/.exec(
-      r.url(),
-    )?.[1];
-    if (name) lists.push(name);
-  });
-  await open(page, errors);
-  expect(lists).toEqual([]);
-  await write(
-    page,
-    songOf(
-      `bass: sound("jvbass*4")`,
-      "bpm: 240, bars: 1",
-      `samples('github:tidalcycles/dirt-samples');`,
-    ),
-  );
-  await playing(page);
-  expect(requests).toEqual([url]);
-  // Typing also loads the editor's completions, which list every pack's names.
-  expect(lists).toContain("dirt-samples");
-  await page.locator("#stop").click();
   expect(errors).toEqual([]);
 });

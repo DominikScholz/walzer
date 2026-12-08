@@ -215,6 +215,7 @@ test("(hits,steps) spreads hits evenly; a third number turns the rhythm", () => 
   ]);
   assert.deepEqual(starts("x(3,8,2)"), [0, 0.25, 0.625]);
   assert.deepEqual(starts("x(3,8,-1)"), [0.25, 0.625, 0.875]);
+  assert.deepEqual(starts("x(3,8,-2)"), [0.125, 0.5, 0.75]);
   // A number may alternate by round.
   assert.deepEqual(
     starts("x(<3 5>,8)", 0, 2).map((s) => s * 8),
@@ -224,6 +225,8 @@ test("(hits,steps) spreads hits evenly; a third number turns the rhythm", () => 
     starts("x(3,8,<0 2>)", 0, 2).map((s) => s * 8),
     [0, 3, 6, 8, 10, 13],
   );
+  // Lists of hits and steps meet round by round: 4 of 4, then 8 of 8.
+  assert.equal(values("x(<4 8>,<4 8>)", 0, 2).length, 12);
   // The step may be a group, and the rhythm one step among others.
   assert.deepEqual(values("[a b](2,4)"), ["a", "b", "a", "b"]);
   assert.deepEqual(steps("a x(2,4)"), [
@@ -232,6 +235,7 @@ test("(hits,steps) spreads hits evenly; a third number turns the rhythm", () => 
     ["x", 0.75, 0.125],
   ]);
   assert.deepEqual(values("x(0,4)"), []);
+  assert.deepEqual(values("x(0,4)", 0, 8), []);
   assert.deepEqual(starts("x(4,4)"), [0, 0.25, 0.5, 0.75]);
 });
 
@@ -263,7 +267,7 @@ const RHYTHMS: [number, number, string][] = [
   [9, 16, "x ~ x x ~ x ~ x ~ x x ~ x ~ x ~"],
 ];
 
-test("euclid() gives the known rhythms", () => {
+test("euclid() gives the known rhythms, and every rhythm spreads its hits evenly", () => {
   for (const [hits, count, rhythm] of RHYTHMS)
     assert.equal(euclid(hits, count), rhythm, `(${hits},${count})`);
   assert.equal(euclid(3, 8, 2), "x ~ x ~ ~ x ~ ~");
@@ -277,9 +281,8 @@ test("euclid() gives the known rhythms", () => {
   assert.throws(() => euclid(5, 4), /0 ≤ pulses ≤ steps ≤ 64/);
   assert.throws(() => euclid(1.5, 4), /whole numbers/);
   assert.throws(() => euclid(1, 65), /≤ 64/);
-});
 
-test("every rhythm has its hits, as evenly spread as they can be", () => {
+  // Every rhythm has its hits, as evenly spread as they can be.
   for (let count = 1; count <= 32; count++)
     for (let hits = 0; hits <= count; hits++) {
       const rhythm = euclidHits(hits, count);
@@ -380,6 +383,15 @@ test("only the steps that start in the window are returned", () => {
     ["b", 1, 0.5],
     ["c", 1.5, 0.5],
   ]);
+  // Turns, random marks and rhythms too: the same seed gives the same steps, and a
+  // window asked for in pieces gives what the whole gives.
+  const text = "<a [b|c]> d? [e f]%3 g(<3 5>,8)";
+  assert.deepEqual(steps(text, 0, 16, 9), steps(text, 0, 16, 9));
+  const whole = steps(text, 0, 8, 9);
+  const pieces = Array.from({ length: 8 }, (_, bar) =>
+    steps(text, bar, bar + 1, 9),
+  ).flat();
+  assert.deepEqual(pieces, whole);
 });
 
 test("heldAt reads what a string holds at one moment", () => {
@@ -394,6 +406,12 @@ test("heldAt reads what a string holds at one moment", () => {
   assert.deepEqual(held("[1, 2]", 0), ["1", "2"]);
   assert.deepEqual(held("1 _ _ 2", 0.6), ["1"]);
   assert.deepEqual(held("a/4", 3.9), ["a"]);
+  // A rest that lasts two millionths of a bar is still a rest: nothing is read ahead.
+  assert.deepEqual(held("[~ .2]*64*64*64", 0), []);
+  // One step over 4096 bars is held all the way.
+  assert.deepEqual(held(".2/64/64", 0), [".2"]);
+  assert.deepEqual(held(".2/64/64", 4000.5), [".2"]);
+  assert.deepEqual(held("<1 2>/64/64", 5000), ["2"]);
 });
 
 test("strings that cannot be read say what is wrong, and where", () => {
@@ -414,6 +432,13 @@ test("strings that cannot be read say what is wrong, and where", () => {
     ["( a", /Write a rhythm as "a\(3,8\)"/, 0],
     ["(3,8)", /"\(" must follow a step or a group/, 0],
     ["a(9,8)", /hits ≤ steps/, 1],
+    // 8 hits never fit 4 steps, whichever round they meet in.
+    ["x(<4 8>,<8 4>)", /hits ≤ steps/, 1],
+    // A count is a number or a list of them, nothing else.
+    ["x(<- 3>,8)", /rhythm/i, 1],
+    ["x(3 4,8)", /rhythm/i, 1],
+    ["x(3,8,a)", /rhythm/i, 1],
+    ["x(,8)", /rhythm/i, 1],
     ["a(3,0)", /1 to 64 steps/, 1],
     ["a(3,65)", /1 to 64 steps/, 1],
     ["a*0", /"\*" needs a number above 0 and at most 64/, 1],
@@ -450,48 +475,12 @@ test("limits: length, nesting, steps", () => {
     () => stepsBetween(parseNotation("[[[a*64]*64]*64]*64"), 0, 1),
     /too many steps/,
   );
-});
-
-test("the same string and seed always give the same steps", () => {
-  const text = "<a [b|c]> d? [e f]%3 g(<3 5>,8)";
-  assert.deepEqual(steps(text, 0, 16, 9), steps(text, 0, 16, 9));
-  // A window asked for in pieces gives what the whole gives.
-  const whole = steps(text, 0, 8, 9);
-  const pieces = Array.from({ length: 8 }, (_, bar) =>
-    steps(text, bar, bar + 1, 9),
-  ).flat();
-  assert.deepEqual(pieces, whole);
-});
-
-test("rhythm counts are read in full, round by round", () => {
-  // Lists of hits and steps meet round by round: 4 of 4, then 8 of 8.
-  assert.equal(values("x(<4 8>,<4 8>)", 0, 2).length, 12);
-  // 8 hits never fit 4 steps.
-  assert.match(error("x(<4 8>,<8 4>)").message, /hits ≤ steps/);
-  // A count is a number or a list of them, nothing else.
-  for (const text of ["x(<- 3>,8)", "x(3 4,8)", "x(3,8,a)", "x(,8)"])
-    assert.match(error(text).message, /rhythm/i, text);
-  assert.deepEqual(starts("x(3,8,-2)"), [0.125, 0.5, 0.75]);
-});
-
-test("a rhythm without hits costs no more time than one with", () => {
-  // A billion silent rounds stop at the limit instead of being walked through.
+  // A billion silent rounds stop at the limit instead of being walked through: a rhythm
+  // without hits costs no more time than one with.
   const begun = performance.now();
   assert.throws(
     () => stepsBetween(parseNotation("x(0,4)*64*64*64*64*64"), 0, 1),
     /too many steps/,
   );
   assert.ok(performance.now() - begun < 2000);
-  assert.deepEqual(values("x(0,4)", 0, 8), []);
-});
-
-test("heldAt neither looks ahead nor loses a long step", () => {
-  const held = (text: string, time: number) =>
-    heldAt(parseNotation(text), time).map((s) => s.value);
-  // A rest that lasts two millionths of a bar is still a rest.
-  assert.deepEqual(held("[~ .2]*64*64*64", 0), []);
-  // One step over 4096 bars is held all the way.
-  assert.deepEqual(held(".2/64/64", 0), [".2"]);
-  assert.deepEqual(held(".2/64/64", 4000.5), [".2"]);
-  assert.deepEqual(held("<1 2>/64/64", 5000), ["2"]);
 });

@@ -43,7 +43,7 @@ song({ bpm: 120, bars: 8 }, {
   0.5: { hats: sound("hat*8"), "lead line": note("C4").during("1-3") },
 });`;
 
-test("gain edits replace the track's own literal or append an override", () => {
+test("gain edits replace the track's own literal or append an override, never in a shared base", () => {
   const louder = apply(source, setTrackGain(source, "kick", 0.456));
   assert.match(louder, /sound\("kick\*4"\)\.gain\(0\.46\)\.during/);
   assert.equal(gains(louder)[0], 0.46);
@@ -52,9 +52,20 @@ test("gain edits replace the track's own literal or append an override", () => {
   assert.match(hats, /hats: sound\("hat\*8"\)\.gain\(0\.2\)/);
   assert.equal(gains(hats)[2], 0.2);
   assert.throws(() => setTrackGain(source, "kick", 3), /between 0 and 2/);
+
+  // An inherited setting is overridden on the track, never in the shared base.
+  const code = `const base = sound("hat*4").gain(0.3).during("0-2");
+const open = base.pan(0.2);
+const closed = base.pan(-0.2);
+song({ bars: 4 }, { open, closed });`;
+  assert.deepEqual(trackWindows(code, "open"), [[0, 2]]);
+  const edited = apply(code, setTrackGain(code, "open", 0.9));
+  assert.match(edited, /base\.pan\(0\.2\)\.gain\(0\.9\);/);
+  assert.match(edited, /sound\("hat\*4"\)\.gain\(0\.3\)/);
+  assert.deepEqual(gains(edited), [0.9, 0.3]);
 });
 
-test("moving a clip rewrites only that track's bars, even with a shared constant", () => {
+test("clip edits rewrite only that track's bars, even with a shared constant, and stay inside the song", () => {
   assert.deepEqual(trackWindows(source, "bass"), [
     [2, 4],
     [6, 8],
@@ -74,9 +85,8 @@ test("moving a clip rewrites only that track's bars, even with a shared constant
   );
   assert.deepEqual(bars(moved, "bass"), [4, 5, 6, 7]);
   assert.deepEqual(bars(moved, "kick"), [2, 3, 6, 7]);
-});
 
-test("tracks without bars gain a during() override; during() windows move", () => {
+  // A track without bars gains a during() override; a during() written in song() moves.
   assert.deepEqual(trackWindows(source, "hats"), [[0, Infinity]]);
   const trimmed = editWindow(trackWindows(source, "hats"), 0, "start", 5, 8);
   const hats = apply(source, setTrackWindows(source, "hats", trimmed));
@@ -90,25 +100,12 @@ test("tracks without bars gain a during() override; during() windows move", () =
   );
   assert.match(lead, /note\("C4"\)\.during\("1-5"\)/);
   assert.deepEqual(bars(lead, "lead line"), [1, 2, 3, 4]);
-});
 
-test("window edits stay inside the song and keep at least one bar", () => {
+  // Window edits stay inside the song and keep at least one bar.
   assert.deepEqual(editWindow([[2, 4]], 0, "move", -9, 8), [[0, 2]]);
   assert.deepEqual(editWindow([[2, 4]], 0, "move", 9, 8), [[6, 8]]);
   assert.deepEqual(editWindow([[2, 4]], 0, "end", -5, 8), [[2, 3]]);
   assert.deepEqual(editWindow([[0, Infinity]], 0, "end", -2, 8), [[0, 6]]);
-});
-
-test("inherited settings are overridden on the track, never in the shared base", () => {
-  const code = `const base = sound("hat*4").gain(0.3).during("0-2");
-const open = base.pan(0.2);
-const closed = base.pan(-0.2);
-song({ bars: 4 }, { open, closed });`;
-  assert.deepEqual(trackWindows(code, "open"), [[0, 2]]);
-  const edited = apply(code, setTrackGain(code, "open", 0.9));
-  assert.match(edited, /base\.pan\(0\.2\)\.gain\(0\.9\);/);
-  assert.match(edited, /sound\("hat\*4"\)\.gain\(0\.3\)/);
-  assert.deepEqual(gains(edited), [0.9, 0.3]);
 });
 
 test("computed settings are refused; shared constants are overridden in song()", () => {
@@ -197,6 +194,12 @@ export default song({ bars: 8 }, { ...drums, hats: sound("hh*8").during("2-4") }
     trackEditable('sound("bd sd")', "main")!,
     /not written as a key/,
   );
+  // An intensity group kept in a constant is read like one written in song().
+  const grouped = `const lead = note("c4");\nconst high = { lead };\nexport default song({}, { kick: sound("bd"), 0.5: high });`;
+  assert.equal(trackEditable(grouped, "lead"), undefined);
+  assert.deepEqual([...trackRanges(grouped).keys()].sort(), ["kick", "lead"]);
+  const edited = apply(grouped, setTrackGain(grouped, "lead", 0.4));
+  assert.deepEqual(gains(edited), [0.8, 0.4]);
 });
 
 test("patterned gains keep their shape and move the level into postgain", () => {
@@ -271,12 +274,4 @@ test("comments in the code do not get in the way of an edit", () => {
   assert.deepEqual(trackWindows(during, "kick"), [[0, 4]]);
   const moved = apply(during, setTrackWindows(during, "kick", [[2, 6]]));
   assert.deepEqual(bars(moved, "kick"), [2, 3, 4, 5]);
-});
-
-test("an intensity group kept in a constant is read like one written in song()", () => {
-  const code = `const lead = note("c4");\nconst high = { lead };\nexport default song({}, { kick: sound("bd"), 0.5: high });`;
-  assert.equal(trackEditable(code, "lead"), undefined);
-  assert.deepEqual([...trackRanges(code).keys()].sort(), ["kick", "lead"]);
-  const edited = apply(code, setTrackGain(code, "lead", 0.4));
-  assert.deepEqual(gains(edited), [0.8, 0.4]);
 });
