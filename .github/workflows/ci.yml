@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,9 +14,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which of the slower jobs a pull request needs. Pushes to main and manual runs take all.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      browser: ${{ steps.paths.outputs.browser }}
+      native: ${{ steps.paths.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A pull request is checked out as its merge commit: the first parent is the base.
+          fetch-depth: 2
+      - id: paths
+        run: |
+          browser=false native=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            browser=true native=true
+          else
+            while IFS= read -r file; do
+              case "$file" in
+                .github/workflows/ci.yml | public/engine/*) browser=true native=true ;;
+                native/* | Cargo.toml | Cargo.lock | scripts/cargo.sh | scripts/cc.sh | scripts/build-wasm.sh) native=true ;;
+                scripts/verify-audio.ts | scripts/program.ts | tests/fixtures/*) native=true ;;
+                examples/*) browser=true native=true ;;
+                tests/browser/*) browser=true ;;
+                *.md | docs/* | LICENSE | THIRD_PARTY_NOTICES.txt | .github/* | tests/*) ;;
+                *) browser=true ;;
+              esac
+            done < <(git diff --name-only HEAD^1 HEAD)
+          fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+
   web:
     name: TypeScript, unit tests and build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -30,7 +66,10 @@ jobs:
 
   native:
     name: Rust engine
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -42,11 +81,22 @@ jobs:
       - run: cargo test --release -p music-engine --features firewheel
       - name: WASM engine builds
         run: cargo build --release -p music-engine --lib --target wasm32-unknown-unknown
+      # The browser and unit tests run the checked-in WASM engine: this renders every example
+      # with the engine built from source and with that file, and fails when they differ.
+      - run: cargo build --release -p music-engine --features firewheel --bin music-render
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify:audio
 
   browser:
     name: Browser tests
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
-    needs: web
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,7 +104,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # The browser is kept between runs. The runner already has the system libraries it
+      # needs, so nothing is installed with apt.
+      - id: chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium
+        timeout-minutes: 3
       # Serve under the same subpath as GitHub Pages, so the deployed build is what's tested.
       - run: npm run test:browser
         env:
