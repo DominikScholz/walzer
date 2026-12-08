@@ -501,7 +501,10 @@ export class Part {
     const controls = Object.fromEntries(
       Object.entries(parameters).map(([key, value]) => [
         key,
-        setting(value, `set({ ${key} })`),
+        // The engine reads this one as written: an expression, not notation.
+        key === "byteBeatExpression" && typeof value === "string"
+          ? ({ kind: "fixed", value } satisfies Setting)
+          : setting(value, `set({ ${key} })`),
       ]),
     );
     return this.each((leaf) => ({
@@ -717,13 +720,16 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
   // 2. Changes to the steps, in the order written.
   for (const op of leaf.ops) {
     if (op.op === "ply")
-      tones = tones.flatMap((t) =>
-        Array.from({ length: op.times }, (_, i) => ({
-          ...t,
-          start: t.start + (i * t.length) / op.times,
-          length: t.length / op.times,
-        })),
-      );
+      tones = tones
+        .flatMap((t) =>
+          Array.from({ length: op.times }, (_, i) => ({
+            ...t,
+            start: t.start + (i * t.length) / op.times,
+            length: t.length / op.times,
+          })),
+        )
+        // A note longer than the song has repeats past its end: they are not played.
+        .filter((t) => t.start < bars - TIME);
     else if (op.op === "rev")
       tones = tones
         .map((t) => {

@@ -783,3 +783,32 @@ test("the validator rejects malformed scores", () => {
   assert.ok(errors.some((e) => e.startsWith("seconds")));
   assert.deepEqual(validateScore(null), ["score: not an object"]);
 });
+
+test("a slowed choice and a split long note sound once", () => {
+  // The round that picks the other note does not reach back to the first bar.
+  assert.equal(
+    events('note("[c4/2|d4/2]").sound("sine")', "bars: 2").filter(
+      (e) => e.t === 0,
+    ).length,
+    1,
+  );
+  // The second half of a two-bar note lies past a one-bar song: it is not played.
+  assert.deepEqual(
+    events('note("c4").slow(2).ply(2).sound("sine")').map((e) => e.t),
+    [0],
+  );
+});
+
+test("a variant that is not a number is refused; a byte beat expression is kept as written", () => {
+  assert.throws(
+    () => one('sound("hh").variant("two")'),
+    /\.variant\(\) takes a number for "variant", not "two"/,
+  );
+  const expression = "t*(t>>8|t>>9)&46&t>>8";
+  assert.equal(
+    events(
+      `note("c3").sound("bytebeat").set({ byteBeatExpression: "${expression}" })`,
+    )[0]?.p?.byteBeatExpression,
+    expression,
+  );
+});

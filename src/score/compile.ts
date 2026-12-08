@@ -284,7 +284,7 @@ class Compiler {
     if (freq !== undefined && freq > 0) note = freqToMidi(freq);
     else if (value.note !== undefined) note = toMidi(firstOf(value.note));
 
-    const n = num(firstOf(value.variant));
+    const n = this.number("variant", value.variant);
     const bank =
       value.bank === undefined ? undefined : String(firstOf(value.bank));
     const found: Resolved =

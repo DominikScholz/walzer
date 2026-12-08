@@ -417,14 +417,16 @@ function lay(
         const pick = Math.floor(
           randAt(k, streamSeed(seed, node.at)) * node.children.length,
         );
+        const first = Math.max(from, k);
+        // A slowed choice can reach back before its round: only what starts in it counts.
         out.push(
           ...lay(
             node.children[pick]!,
-            Math.max(from, k),
+            first,
             Math.min(to, k + 1),
             seed,
             budget,
-          ),
+          ).filter((step) => step.start >= first - EPS),
         );
       }
       return out;
