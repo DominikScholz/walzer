@@ -60,13 +60,13 @@ export default song(
 );
 ```
 
-Each constant is a named track, and `song()` exports one eight-bar loop that repeats seamlessly. `.during("2-4 6-8")` picks the bars of the loop a track plays in (counted from 0, end excluded). Grouping `keys` under `0.5` makes it fade in once your app raises the intensity (0 to 1) past 0.5, so the music follows what happens in your app or game.
+Each constant is a named track, and `song()` exports one eight-bar loop that repeats seamlessly. `.during("2-4 6-8")` picks the bars of the loop a track plays in (counted from 0, end excluded). Grouping `keys` under `0.5` makes it fade in once your app raises the intensity (0 to 1) to 0.5, so the music follows what happens in your app or game.
 
-Because a song is plain JavaScript, you can import it directly: `const player = await play(song)` starts it and `player.setIntensity(0.9)` brings in the upper layers ([playing a song in an app](docs/API.md#playing-a-song-in-an-app)).
+Because a song is a plain JavaScript module, you can import it directly: `const player = await play(mySong)` starts it and `player.setIntensity(0.9)` brings in the upper layers ([playing a song in an app](docs/API.md#playing-a-song-in-an-app)).
 
 ## The language
 
-A track is a **part**: `note("c3 e3 g3")`, `sound("kick ~ snare ~")`, `degree("0 2 4")` or `chord("<Dm7 G7>")`. The string is one bar of steps in a short notation (`"bd*2 [~ sd]"`, `"<c3 g2>"`, `"hh(3,8)"`). Methods change the part: its rhythm (`.fast()`, `.struct()`, `.every()`), its pitch (`.scale()`, `.voicing()`, `.transpose()`) and its sound (`.sound()`, `.lpf()`, `.room()`, `.duck()`). `song()` takes the settings (`bpm`, `bars`, `seed`, `master`) and the parts by track name.
+A song is built from **parts**: `note("c3 e3 g3")`, `sound("kick ~ snare ~")`, `degree("0 2 4")` or `chord("<Dm7 G7>")`, joined with `stack()` when a track needs layers. Function and parameter names are whole words; there are no one-letter names. The string is one bar of steps in a short notation (`"bd*2 [~ sd]"`, `"<c3 g2>"`, `"hh(3,8)"`). Methods change the part: its rhythm (`.fast()`, `.struct()`, `.every()`), its pitch (`.scale()`, `.voicing()`, `.inversion()`, `.transpose()`) and its sound (`.sound()`, `.lpf()`, `.room()`, `.duck()`). `song()` takes the settings (`bpm`, `bars`, `seed`, `each`, `master`) and the parts by track name.
 
 Walzer expands every notation string bar by bar into a plain list of notes and compiles that list into a score. There is no pattern engine behind it: a setting such as `.lpf("400 800")` or `.pan(rand)` is read once for each note, when the note starts.
 
@@ -101,10 +101,10 @@ Open http://127.0.0.1:4173, pick an example and press **Play** (or Ctrl/Cmd+Ente
 
 ## Features
 
-- **Notes:** notation strings for the steps of a bar, methods for time, rhythm and layering, signals (`sine`, `saw`, `rand`, `perlin`, `curve()`) for values that move, and seeded randomness that repeats with the loop.
-- **Harmony:** scales, chord symbols (`"<G A Bm7 D/F#>"`) in root position or in full voicings that move smoothly from chord to chord, bass notes and arpeggios; write the progression once and let chords, bass and arpeggios follow it.
+- **Notes:** notation strings for the steps of a bar, builders (`seq()`, `cat()`, `euclid()`) for computed notation, methods for time, rhythm and layering, signals (`sine`, `saw`, `tri`, `square`, `rand`, `perlin`, `curve()`) for values that move, and seeded randomness that repeats with the loop.
+- **Harmony:** scales from [Tonal](https://github.com/tonaljs/tonal)'s scale dictionary (`@tonaljs/scale-type`, MIT), and chord symbols (`"<G A Bm7 D/F#>"`) in root position or voiced with Tonal's voicing packages (`@tonaljs/voicing`, MIT). `.voicing()` defaults to `"full"`, with `"rootless"`, `"drop2"` and `"close"` as alternatives, plus `.inversion()`. Write a progression once and let voiced chords, bass (`.rootNotes()`) and arpeggios (`.arp()`) follow it.
 - **Sounds:** synths (supersaw, pulse, FM, additive, noise, ZzFX), the uzu-drumkit as the default drums, a sampled grand piano, orchestral percussion and vocal syllables, with General MIDI soundfonts and VCSL instruments loaded on demand; filters with envelopes, distortion, phaser, delay, reverb and sidechain ducking.
-- **Editor:** highlighting of the notes that are sounding, completion, hover help for every notation string, and a timeline whose clips you can drag to rewrite the code.
+- **Editor:** live highlighting of the notes that are sounding, completion, hover help for every notation string, interactive controls for sound settings, and a timeline with clips you can drag and gain sliders that rewrite the code.
 - **Embedding:** seamless loops, sample-accurate scheduling, an intensity control that fades layers in and out, and a C ABI for native apps and game engines (with an optional [Firewheel](https://github.com/BillyDM/firewheel) node).
 - **Sandboxed:** the editor compiles each song in a sandbox with no network access, so you can try code someone sends you.
 
@@ -120,14 +120,14 @@ This writes WAV files to `artifacts/`. To use the native engine instead, run `np
 ## Documentation
 
 - [Language reference](docs/API.md): songs, notation, functions, sounds, and embedding in apps
-- [Changelog](CHANGELOG.md): what changed between versions, and how to migrate a song
+- [Changelog](CHANGELOG.md): what changed in 0.2.0, and how to migrate a song from 0.1.0
 - [The editor](docs/EDITOR.md): playback, live editing and the timeline
 - [Native integration](docs/NATIVE.md): Rust API, C ABI and Firewheel
 - [Architecture](docs/ARCHITECTURE.md) and [sound design](docs/SOUND-DESIGN.md)
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and tests.
+Issues and pull requests are welcome. Walzer's language is its own and is developed from its own docs: contributors and AI agents must not read Strudel or Tidal Cycles source code, consult their documentation, or run or test against them. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules, setup and tests.
 
 ## License
 
