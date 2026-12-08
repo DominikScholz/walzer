@@ -367,13 +367,13 @@ test("chords: root position, voicings, anchors, modes and bass notes", () => {
   assert.deepEqual(pitches(chord("C3:m7")), [48, 51, 55, 58]);
   // A slash bass sits under the chord.
   assert.deepEqual(pitches(chord("D/F#")), [42, 50, 54, 57]);
-  // A voicing: the root in the octave from c3, the other notes up to the anchor, c5.
-  assert.deepEqual(pitches(chord("Am7").voicing()), [57, 60, 64, 67]);
+  // A voicing: the root between f2 and e3, the other notes up to the anchor, c5.
+  assert.deepEqual(pitches(chord("Am7").voicing()), [45, 60, 64, 67]);
   assert.deepEqual(pitches(chord("C").voicing()), [48, 64, 67, 72]);
-  assert.deepEqual(pitches(chord("Am7").voicing("full")), [57, 60, 64, 67]);
+  assert.deepEqual(pitches(chord("Am7").voicing("full")), [45, 60, 64, 67]);
   // .anchor() and .mode() voice the chords too.
   assert.deepEqual(pitches(chord("C").anchor("c5")), [48, 64, 67, 72]);
-  assert.deepEqual(pitches(chord("C").anchor("e5")), [60, 64, 67, 72]);
+  assert.deepEqual(pitches(chord("C").anchor("e5")), [48, 64, 67, 72]);
   assert.deepEqual(pitches(chord("C").mode("above")), [72, 76, 79, 84]);
   assert.deepEqual(
     pitches(chord("C").mode("above").anchor("c3")),
@@ -451,7 +451,7 @@ test("voiced chords are full, sit between c3 and the anchor, and move smoothly",
       const what = `${changes}: bar ${bar}`;
       // Four notes for every chord, a triad too.
       assert.equal(voicing.length, 4, what);
-      assert.ok(voicing[0]! >= C3 && voicing.at(-1)! <= C5, what);
+      assert.ok(voicing[0]! >= C3 - 7 && voicing.at(-1)! <= C5, what);
       // Never thinner than close position: as many notes or more, and wider.
       assert.ok(voicing.length >= close[bar]!.length, what);
       assert.ok(
@@ -471,7 +471,7 @@ test("voiced chords are full, sit between c3 and the anchor, and move smoothly",
   }
   assert.deepEqual(byBar(chord("<Dm7 G7 Cmaj7>").voicing(), 3), [
     [50, 60, 65, 69],
-    [55, 59, 62, 65],
+    [43, 59, 62, 65],
     [48, 59, 64, 67],
   ]);
   for (const name of ["rootless", "drop2"] as const)
@@ -492,7 +492,7 @@ test("a voicing follows the chord before it, around the loop too", () => {
   const changes = "<Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em Em>";
   const once = byBar(chord(changes).voicing(), 8, false);
   const looped = byBar(chord(changes).voicing(), 8);
-  assert.deepEqual(once[0], [57, 60, 64, 67]);
+  assert.deepEqual(once[0], [45, 60, 64, 67]);
   assert.notDeepEqual(looped[0], once[0]);
   const jump = (bars: number[][]) =>
     Math.abs(bars[0]!.at(-1)! - bars.at(-1)!.at(-1)!);
@@ -505,7 +505,7 @@ test("a voicing follows the chord before it, around the loop too", () => {
   const quick = notes(chord("Dm7 ~ G7 Cmaj7").voicing(), 1, 1, false);
   assert.deepEqual(
     quick.map((n) => n.values.note),
-    [50, 60, 65, 69, 55, 59, 62, 65, 48, 59, 64, 67],
+    [50, 60, 65, 69, 43, 59, 62, 65, 48, 59, 64, 67],
   );
   // Every part voices a progression the same way: a pad and an arpeggio agree.
   const pad = byBar(chord("<Dm7 G7>").voicing(), 2);

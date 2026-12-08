@@ -56,9 +56,9 @@ sustain, release)`, `.lpf(hz, resonance, envelope)`, `.delay(send, time, feedbac
   `"C4:harmonic minor"`, `"C4:harmonicMinor"` is read too.
 - **Full voicings.** `.voicing()` takes the notes of each chord from Tonal's voicing rules
   (`@tonaljs/voicing`, with `@tonaljs/voicing-dictionary` and `@tonaljs/voice-leading`,
-  MIT, now npm dependencies). The default, `"full"`, puts the root in the octave from `c3`
-  and three voices or more over it, up to the anchor (`c5`): four notes also for a triad,
-  and wider than an octave. Each chord takes the voicing nearest to the chord before, and
+  MIT, now npm dependencies). The default, `"full"`, puts the root at the bottom by itself
+  (between `f2` and `e3`) and three voices or more over it, up to the anchor (`c5`): four
+  notes also for a triad, an octave wide or more. Each chord takes the voicing nearest to the chord before, and
   the first chord of a loop follows the last. `.voicing("rootless")`,
   `.voicing("drop2")` and `.voicing("close")` name the other voicings; `"close"` is every
   note once, right under the anchor. `.inversion(steps)` moves a chord along its own

@@ -266,6 +266,7 @@ function tonalOptions(
   low: number,
   high: number,
   size: number,
+  under: number,
 ) {
   const range = (from: number, to: number): [string, string] => [
     tonalNote(from),
@@ -281,19 +282,26 @@ function tonalOptions(
     ];
   if (name === "drop2")
     return [{ spacing: "drop2" as const, voices: 4, range: range(low, high) }];
-  // The root alone in the lowest octave, as a pianist's left hand plays it, and the other
-  // notes from a fifth over the bottom to the top: three voices over the root, and one for
-  // every note the chord has beyond four. Fewer where the range has no room for them.
+  // The root alone underneath, as a pianist's left hand plays it (`BASS_UNDER`), and the
+  // other notes from a fifth over the bottom of the range to the top: three voices over the
+  // root, and one for every note the chord has beyond four. Fewer where there is no room.
   const options = [];
   for (let voices = Math.max(3, size - 1); voices >= 2; voices--)
     options.push({
       bass: "root" as const,
-      bassRange: range(low, low + 11),
+      bassRange: range(low - under, low - under + 11),
       voices,
       range: range(Math.min(low + 7, high - 12), high),
     });
   return options;
 }
+
+/**
+ * How far under the range the root of a "full" voicing may lie: with the range from c3,
+ * roots from f2 to e3. A root higher than that sits right under the other notes, and the
+ * chord is no wider than in root position.
+ */
+const BASS_UNDER = 7;
 
 const voiced = new Map<string, readonly number[]>();
 
@@ -315,7 +323,9 @@ function tonalNotes(chord: Chord, voicing: Voicing & { name: VoicingName }) {
     .map((i) => (rootClass + i) % 12);
   const led = previous?.length ? { previous: previous.map(tonalNote) } : {};
   let notes: number[] = [];
-  for (const options of tonalOptions(name, low, high, classes.size)) {
+  // Under an anchor only: over one, the bottom note stays at or above it.
+  const under = name === "full" && mode === "below" ? BASS_UNDER : 0;
+  for (const options of tonalOptions(name, low, high, classes.size, under)) {
     let found: number[];
     try {
       found = tonalVoicing(symbol, { ...options, ...led }).map(midi);
@@ -327,7 +337,7 @@ function tonalNotes(chord: Chord, voicing: Voicing & { name: VoicingName }) {
     // count; a rootless voicing adds a ninth or a thirteenth, and must not swap the
     // notes the symbol asks for (the #9 of C7#9) for others.
     const fits =
-      found.every((note) => note >= low && note <= high) &&
+      found.every((note) => note >= low - under && note <= high) &&
       (name === "rootless"
         ? kept.every((pc) => found.some((note) => note % 12 === pc))
         : found.every((note) => classes.has(note % 12)));

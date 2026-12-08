@@ -166,15 +166,16 @@ Chord symbols are a root and a quality, with an optional bass note after a slash
 [Tonal](https://github.com/tonaljs/tonal) (`@tonaljs/voicing`, MIT), so a chord part sounds
 full. `.voicing("rootless")` names another voicing:
 
-| Name         | The notes                                                                                                                                                           | `"<Dm7 G7 Cmaj7>"`                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `"full"`     | the root at the bottom, alone in the lowest octave of the range (from `c3`), and three voices over it (one more for each note a chord has beyond four). The default | d3 c4 f4 a4, g3 b3 d4 f4, c3 b3 e4 g4 |
-| `"rootless"` | four voices without the root, with the ninth or thirteenth that suits the chord, as a pianist plays over a bass                                                     | f3 a3 c4 e4, f3 a3 b3 e4, e3 g3 b3 d4 |
-| `"drop2"`    | four voices in close position with the second from the top an octave lower                                                                                          | d3 a3 c4 f4, d3 g3 b3 f4, c3 g3 b3 e4 |
-| `"close"`    | every note of the chord once, right under the anchor                                                                                                                | d4 f4 a4 c5, d4 f4 g4 b4, e4 g4 b4 c5 |
+| Name         | The notes                                                                                                                                                                 | `"<Dm7 G7 Cmaj7>"`                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `"full"`     | the root at the bottom by itself (between `f2` and `e3` under the default anchor), and three voices over it (one more for each note a chord has beyond four). The default | d3 c4 f4 a4, g2 b3 d4 f4, c3 b3 e4 g4 |
+| `"rootless"` | four voices without the root, with the ninth or thirteenth that suits the chord, as a pianist plays over a bass                                                           | f3 a3 c4 e4, f3 a3 b3 e4, e3 g3 b3 d4 |
+| `"drop2"`    | four voices in close position with the second from the top an octave lower                                                                                                | d3 a3 c4 f4, d3 g3 b3 f4, c3 g3 b3 e4 |
+| `"close"`    | every note of the chord once, right under the anchor                                                                                                                      | d4 f4 a4 c5, d4 f4 g4 b4, e4 g4 b4 c5 |
 
 - **Where.** The notes lie between the anchor (`c5` unless `.anchor()` names another note)
-  and two octaves under it, but not under `c3`, where chords turn to mud. An anchor below
+  and two octaves under it, but not under `c3`, where chords turn to mud; only the root of
+  a `"full"` voicing goes lower, down to `f2`, so the chord is wide on every root. An anchor below
   `c4` leaves the octave under it. `.mode("above")` turns this round: from the anchor up
   to two octaves over it, but not over `c6`. `.mode("root")` plays root position from the
   anchor up, whatever the voicing.

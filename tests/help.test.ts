@@ -214,7 +214,7 @@ test("strings are explained by where they are used", () => {
   // A voicing is shown as the chord has it by itself: later chords follow the one before.
   assert.equal(
     valueLines("Am7", { use: "chord", chain: { voicing: true } })[1],
-    "Voiced full below c5: a3 c4 e4 g4 by itself; after another chord, the voicing nearest to that one.",
+    "Voiced full below c5: a2 c4 e4 g4 by itself; after another chord, the voicing nearest to that one.",
   );
   assert.equal(
     valueLines("Am7", { use: "chord", chain: { voicing: "close" } })[1],

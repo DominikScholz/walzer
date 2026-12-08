@@ -481,11 +481,14 @@ test("a full voicing has the root at the bottom and three voices or more over it
           notes.length <= Math.max(4, tones.size),
         `${symbol}: ${notes}`,
       );
-      // Between c3 and the anchor, c5, and a major sixth wide or more.
-      assert.ok(notes[0]! >= C3 && notes.at(-1)! <= C5, `${symbol}: ${notes}`);
+      // Between f2 (the lowest root) and the anchor, c5, and a major sixth wide or more.
+      assert.ok(
+        notes[0]! >= C3 - 7 && notes.at(-1)! <= C5,
+        `${symbol}: ${notes}`,
+      );
       spans.push(notes.at(-1)! - notes[0]!);
       assert.ok(spans.at(-1)! >= 9, `${symbol}: ${notes}`);
-      // The root alone in the octave from c3, the rest from g3 up.
+      // The root alone between f2 and e3, the rest from g3 up.
       assert.equal(notes[0]! % 12, chord.root % 12, symbol);
       assert.ok(
         notes[0]! < C3 + 12 && notes[1]! >= C3 + 7,
@@ -504,7 +507,7 @@ test("a full voicing has the root at the bottom and three voices or more over it
   assert.ok(spans.reduce((sum, span) => sum + span, 0) / spans.length > 12);
   assert.deepEqual(
     voiceChord(parseChord("Am7"), { anchor: C5, mode: "below" }),
-    [57, 60, 64, 67],
+    [45, 60, 64, 67],
   );
   assert.deepEqual(
     voiceChord(parseChord("C"), { anchor: C5, mode: "below", name: "full" }),
@@ -528,7 +531,9 @@ test("voicings stay within two octaves of the anchor, out of the mud and the squ
         assert.ok(low.length >= 3, what);
         assert.ok(low.at(-1)! <= anchor, `${what}: top ${low.at(-1)}`);
         assert.ok(
-          low[0]! >= Math.max(anchor - 24, C3),
+          // The root of a full voicing (also where another falls back to it) may lie a
+          // fifth under the range.
+          low[0]! >= Math.max(anchor - 24, C3) - 7,
           `${what}: bottom ${low[0]}`,
         );
         const high = voiceChord(chord, {
@@ -636,7 +641,7 @@ test("a voicing moves as little as it can from the one before", () => {
       for (let i = 1; i < voicings.length; i++) {
         const what = `${name} ${changes}: chord ${i}`;
         const led = voicings[i]!;
-        assert.ok(led[0]! >= C3 && top(led) <= C5, what);
+        assert.ok(led[0]! >= C3 - 7 && top(led) <= C5, what);
         // The top note moves a fourth at the most; by itself the chord may sit further off.
         assert.ok(Math.abs(top(led) - top(voicings[i - 1]!)) <= 5, what);
       }
