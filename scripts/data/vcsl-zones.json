@@ -1,0 +1,728 @@
+{
+  "grand": [
+    {
+      "sample": "grand-Fs1",
+      "low": 0,
+      "high": 31.5,
+      "root": 29.88,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-A1",
+      "low": 32.5,
+      "high": 34.5,
+      "root": 32.94,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-C2",
+      "low": 35.5,
+      "high": 37.5,
+      "root": 35.83,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Ds2",
+      "low": 38.5,
+      "high": 40.5,
+      "root": 38.9,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Fs2",
+      "low": 41.5,
+      "high": 43.5,
+      "root": 42,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-A2",
+      "low": 44.5,
+      "high": 46.5,
+      "root": 45,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-C3",
+      "low": 47.5,
+      "high": 48.5,
+      "root": 48.09,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-D3",
+      "low": 49.5,
+      "high": 50.5,
+      "root": 50,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-E3",
+      "low": 51.5,
+      "high": 52.5,
+      "root": 52,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Fs3",
+      "low": 53.5,
+      "high": 54.5,
+      "root": 54.05,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Gs3",
+      "low": 55.5,
+      "high": 56.5,
+      "root": 56,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-As3",
+      "low": 57.5,
+      "high": 58.5,
+      "root": 58,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-C4",
+      "low": 59.5,
+      "high": 60.5,
+      "root": 60,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-D4",
+      "low": 61.5,
+      "high": 62.5,
+      "root": 62,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-E4",
+      "low": 63.5,
+      "high": 64.5,
+      "root": 64,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Fs4",
+      "low": 65.5,
+      "high": 66.5,
+      "root": 65.95,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Gs4",
+      "low": 67.5,
+      "high": 68.5,
+      "root": 68,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-As4",
+      "low": 69.5,
+      "high": 70.5,
+      "root": 70,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-C5",
+      "low": 71.5,
+      "high": 72.5,
+      "root": 72,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-D5",
+      "low": 73.5,
+      "high": 74.5,
+      "root": 74.05,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-E5",
+      "low": 75.5,
+      "high": 76.5,
+      "root": 76.04,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Fs5",
+      "low": 77.5,
+      "high": 78.5,
+      "root": 78,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Gs5",
+      "low": 79.5,
+      "high": 80.5,
+      "root": 80,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-As5",
+      "low": 81.5,
+      "high": 82.5,
+      "root": 82,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-C6",
+      "low": 83.5,
+      "high": 85.5,
+      "root": 84,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Ds6",
+      "low": 86.5,
+      "high": 88.5,
+      "root": 87,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-Fs6",
+      "low": 89.5,
+      "high": 91.5,
+      "root": 90,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "grand-A6",
+      "low": 92.5,
+      "high": 127,
+      "root": 93,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "tubularBells": [
+    {
+      "sample": "bells-C4",
+      "low": 0,
+      "high": 60.5,
+      "root": 60,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-D4",
+      "low": 61.5,
+      "high": 62.5,
+      "root": 62,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-E4",
+      "low": 63.5,
+      "high": 64.5,
+      "root": 64,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-Fs4",
+      "low": 65.5,
+      "high": 66.5,
+      "root": 66,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-Gs4",
+      "low": 67.5,
+      "high": 68.5,
+      "root": 68.05,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-As4",
+      "low": 69.5,
+      "high": 70.5,
+      "root": 70.08,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-C5",
+      "low": 71.5,
+      "high": 72.5,
+      "root": 72.06,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-D5",
+      "low": 73.5,
+      "high": 74.5,
+      "root": 74.07,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "bells-E5",
+      "low": 75.5,
+      "high": 127,
+      "root": 76.11,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "timpani": [
+    {
+      "sample": "timpani-Fs2",
+      "low": 0,
+      "high": 43.185,
+      "root": 41.53,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "timpani-B2",
+      "low": 44.185,
+      "high": 47.19,
+      "root": 46.84,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "timpani-D3",
+      "low": 48.19,
+      "high": 50.01,
+      "root": 49.54,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "timpani-E3",
+      "low": 51.01,
+      "high": 52.55,
+      "root": 52.48,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "timpani-G3",
+      "low": 53.55,
+      "high": 127,
+      "root": 54.62,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "timpaniRoll": [
+    {
+      "sample": "timpani-roll",
+      "low": 0,
+      "high": 127,
+      "root": 49.54,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "gong": [
+    {
+      "sample": "gong",
+      "low": 0,
+      "high": 127,
+      "root": 60,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "cymbalSwell": [
+    {
+      "sample": "cymbal-swell",
+      "low": 0,
+      "high": 127,
+      "root": 60,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "bassDrum": [
+    {
+      "sample": "bass-drum",
+      "low": 0,
+      "high": 127,
+      "root": 60,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "vibraphone": [
+    {
+      "sample": "vibes-F3",
+      "low": 0,
+      "high": 53.89,
+      "root": 52.93,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-A3",
+      "low": 54.89,
+      "high": 57.465,
+      "root": 56.85,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-C4",
+      "low": 58.465,
+      "high": 61.04,
+      "root": 60.08,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-E4",
+      "low": 62.04,
+      "high": 64.5,
+      "root": 64,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-G4",
+      "low": 65.5,
+      "high": 68.0,
+      "root": 67,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-B4",
+      "low": 69.0,
+      "high": 71.5,
+      "root": 71,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-D5",
+      "low": 72.5,
+      "high": 74.5,
+      "root": 74,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-F5",
+      "low": 75.5,
+      "high": 78.0,
+      "root": 77,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-A5",
+      "low": 79.0,
+      "high": 81.5,
+      "root": 81,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-C6",
+      "low": 82.5,
+      "high": 85.0,
+      "root": 84,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "vibes-E6",
+      "low": 86.0,
+      "high": 127,
+      "root": 88,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "harp": [
+    {
+      "sample": "harp-G1",
+      "low": 0,
+      "high": 31.865,
+      "root": 30.81,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-B1",
+      "low": 32.865,
+      "high": 36.95,
+      "root": 34.92,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-F2",
+      "low": 37.95,
+      "high": 42.0,
+      "root": 40.98,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-A2",
+      "low": 43.0,
+      "high": 47.515,
+      "root": 45.02,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-E3",
+      "low": 48.515,
+      "high": 52.49,
+      "root": 52.01,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-G3",
+      "low": 53.49,
+      "high": 57.425,
+      "root": 54.97,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-D4",
+      "low": 58.425,
+      "high": 62.44,
+      "root": 61.88,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-F4",
+      "low": 63.44,
+      "high": 67.46,
+      "root": 65,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-C5",
+      "low": 68.46,
+      "high": 72.9,
+      "root": 71.92,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-E5",
+      "low": 73.9,
+      "high": 78.375,
+      "root": 75.88,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "harp-B5",
+      "low": 79.375,
+      "high": 127,
+      "root": 82.87,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "marimba": [
+    {
+      "sample": "marimba-F2",
+      "low": 0,
+      "high": 43.5,
+      "root": 41,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-C3",
+      "low": 44.5,
+      "high": 50.5,
+      "root": 48,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-G3",
+      "low": 51.5,
+      "high": 56.0,
+      "root": 55,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-B3",
+      "low": 57.0,
+      "high": 61.0,
+      "root": 59,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-F4",
+      "low": 62.0,
+      "high": 67.5,
+      "root": 65,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-C5",
+      "low": 68.5,
+      "high": 74.5,
+      "root": 72,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-G5",
+      "low": 75.5,
+      "high": 80.0,
+      "root": 79,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-B5",
+      "low": 81.0,
+      "high": 85.0,
+      "root": 83,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-F6",
+      "low": 86.0,
+      "high": 91.5,
+      "root": 89,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "marimba-C7",
+      "low": 92.5,
+      "high": 127,
+      "root": 96,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ],
+  "kalimba_tanzania": [
+    {
+      "sample": "kalimba-tz-F3",
+      "low": 0,
+      "high": 54.985,
+      "root": 53.42,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-B3",
+      "low": 55.985,
+      "high": 58.55,
+      "root": 58.55,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-Cs4",
+      "low": 59.55,
+      "high": 61.995,
+      "root": 60.55,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-F4",
+      "low": 62.995,
+      "high": 66.885,
+      "root": 65.44,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-As4",
+      "low": 67.885,
+      "high": 71.15,
+      "root": 70.33,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-D5",
+      "low": 72.15,
+      "high": 74.66,
+      "root": 73.97,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-F5",
+      "low": 75.66,
+      "high": 78.855,
+      "root": 77.35,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-As5",
+      "low": 79.855,
+      "high": 82.865,
+      "root": 82.36,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-Cs6",
+      "low": 83.865,
+      "high": 86.665,
+      "root": 85.37,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    {
+      "sample": "kalimba-tz-Fs6",
+      "low": 87.665,
+      "high": 127,
+      "root": 89.96,
+      "loopStart": 0,
+      "loopEnd": 0
+    }
+  ]
+}

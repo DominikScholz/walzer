@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0c0e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <title>Walzer in an app</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0c0e;
+        --surface: #121214;
+        --chip: #1f1f23;
+        --text: #e6e6e7;
+        --dim: #77777e;
+        --mint: #3ee0b0;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        box-sizing: border-box;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      main {
+        width: min(420px, 100%);
+        padding: 24px;
+        border-radius: 16px;
+        background: var(--surface);
+        display: grid;
+        gap: 18px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 17px;
+      }
+      p {
+        margin: 0;
+        color: var(--dim);
+      }
+      button {
+        min-height: 40px;
+        border: 0;
+        border-radius: 8px;
+        font: 500 13px var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--bg);
+        background: var(--mint);
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        color: var(--text);
+        background: var(--chip);
+      }
+      label {
+        display: grid;
+        gap: 8px;
+        font: 12px var(--mono);
+        color: var(--dim);
+      }
+      input[type="range"] {
+        accent-color: var(--mint);
+      }
+      output,
+      #status {
+        font: 12px var(--mono);
+        color: var(--dim);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Walzer in an app</h1>
+      <p>
+        A song written as a JavaScript module and played with
+        <code>play()</code>. Raise the intensity and the layers join in time.
+      </p>
+      <button id="play" aria-pressed="false">Play</button>
+      <label
+        >Intensity <output id="level">0.30</output>
+        <input
+          id="intensity"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.3"
+        />
+      </label>
+      <div id="status" role="status">Stopped</div>
+    </main>
+    <script type="module" src="/web/embed.ts"></script>
+  </body>
+</html>

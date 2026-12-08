@@ -1,0 +1,22 @@
+{
+  "vox-ah": {
+    "root": 55,
+    "loopStart": 0.13020408163265307,
+    "loopEnd": 0.24244897959183673
+  },
+  "vox-oh": {
+    "root": 57,
+    "loopStart": 0.10401360544217687,
+    "loopEnd": 0.35401360544217686
+  },
+  "vox-eh": {
+    "root": 62,
+    "loopStart": 0,
+    "loopEnd": 0
+  },
+  "vox-oo": {
+    "root": 64,
+    "loopStart": 0,
+    "loopEnd": 0
+  }
+}
