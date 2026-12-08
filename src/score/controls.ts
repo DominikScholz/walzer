@@ -1,7 +1,7 @@
 // The parameters of Score v2 and how the score compiler treats each: what goes into an
-// event's `p`, what becomes bus (orbit) state and what the compiler reads itself.
+// event's `p`, what becomes bus state and what the compiler reads itself.
 
-/** Bus settings: per-orbit state, set by events that send to that effect. */
+/** Bus settings: per-bus state, set by events that send to that effect. */
 export const DELAY_STATE = ["delaytime", "delayfeedback"] as const;
 export const REVERB_STATE = [
   "roomsize",
@@ -16,8 +16,8 @@ export const REVERB_STATE = [
   "irspeed",
 ] as const;
 
-/** Orbit defaults. `roomseed` defaults to the score seed. */
-export const ORBIT_DEFAULTS: Record<string, number | string | undefined> = {
+/** Bus defaults. `roomseed` defaults to the score seed. */
+export const BUS_DEFAULTS: Record<string, number | string | undefined> = {
   delaytime: 0.25,
   delayfeedback: 0.5,
   roomsize: 2,
@@ -39,11 +39,11 @@ export const CONSUMED = new Set([
   "note",
   "freq",
   "unit",
-  "clip",
+  "gate",
   "nudge",
   "delaysync",
   "duckedby",
-  "orbit",
+  "bus",
   ...DELAY_STATE,
   ...REVERB_STATE,
 ]);
@@ -53,7 +53,7 @@ export const ARRAY_CONTROLS = new Set([
   "partials",
   "phases",
   "zzfx",
-  "duckorbit",
+  "duckbus",
   "duckdepth",
   "duckattack",
   "duckonset",
@@ -137,7 +137,7 @@ distort distortvol distorttype triode krush kcutoff squiz waveloss mode octer oc
 octersubsub phaserrate phaserdepth phasercenter phasersweep tremolo tremolodepth
 tremoloskew tremolophase tremoloshape ring ringf ringdf fshift fshiftnote fshiftphase
 chorus leslie lrate lsize comb fmi fmh fmattack fmdecay fmsustain fmrelease fmenv fmwave
-begin end loop loopBegin loopEnd cut dry delay room duckorbit duckdepth duckattack duckonset
+begin end loop loopBegin loopEnd cut dry delay room duckbus duckdepth duckattack duckonset
 pan
 `
     .trim()

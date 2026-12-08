@@ -1,7 +1,7 @@
 //! Portable score renderer. Native game hosts and the browser AudioWorklet call the same engine.
 //!
 //! [`Engine`] loads a Score v2 (see [`v2`]): self-describing events with per-voice controls,
-//! shared orbit buses and seamless looping. No device is opened here.
+//! shared buses and seamless looping. No device is opened here.
 use serde::Deserialize;
 use std::{collections::HashMap, sync::Arc};
 
@@ -123,9 +123,8 @@ impl Engine {
         }
         let shared = source.map(|s| s.inner.samples());
         let template = source.map(|s| &*s.inner);
-        v2::Engine::from_json(json, sample_rate, samples, shared, template).map(|e| Self {
-            inner: Box::new(e),
-        })
+        v2::Engine::from_json(json, sample_rate, samples, shared, template)
+            .map(|e| Self { inner: Box::new(e) })
     }
     /// The loaded score.
     pub fn score(&self) -> &v2::score::Score {

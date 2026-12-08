@@ -85,8 +85,8 @@ interface Values {
   sweep(key: string): [number, number] | undefined;
   word(key: string): string;
   has(key: string): boolean;
-  /** Seconds per cycle of the playing song (2 while stopped). */
-  cycle: number;
+  /** Seconds per bar of the playing song (2 while stopped). */
+  bar: number;
 }
 interface Widget {
   knobs: Knob[];
@@ -326,7 +326,7 @@ const ECHO: Widget = {
   picture: (v, lock) =>
     echoPicture(
       v.num("delay"),
-      v.has("delaysync") ? v.num("delaysync") * v.cycle : v.num("delaytime"),
+      v.has("delaysync") ? v.num("delaysync") * v.bar : v.num("delaytime"),
       v.num("delayfeedback"),
       lock,
     ),
@@ -581,7 +581,7 @@ const DUCK: Widget = {
 
 const helpOf = new Map(CONTROL_HELP.map((c) => [c.name, c]));
 /** Parameters whose number is a choice or an address, not an amount. */
-const NOT_AMOUNTS = new Set(["orbit", "cut", "variant"]);
+const NOT_AMOUNTS = new Set(["bus", "cut", "variant"]);
 const ADAPTIVE =
   /^(bars|ratio|factor|voices|number|≥ 0|≥ 1|≥ −4|dB|depth|offset|semitones|octaves|±|steps|meters|radians)$/;
 /** The next of 1, 2, 5, 10, 20, … at or above x. */
@@ -652,7 +652,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 
 export interface ControlWidget {
   dom: HTMLElement;
-  /** Whether the value under the pointer is one the widget edits (not a pattern). */
+  /** Whether the value under the pointer is one the widget edits (not notation). */
   plain: boolean;
   update(update: ViewUpdate): void;
 }
@@ -687,12 +687,12 @@ function callSite(view: EditorView, name: string, call: SyntaxNode): Site {
 
 /**
  * The widget for the control that `node` names or is a value of, if it has one.
- * `cycle` gives the seconds per cycle of the playing song.
+ * `bar` gives the seconds per bar of the playing song.
  */
 export function controlWidget(
   view: EditorView,
   node: SyntaxNode,
-  cycle: () => number | undefined,
+  bar: () => number | undefined,
 ): ControlWidget | undefined {
   const found = controlCall(view.state, node);
   if (!found) return;
@@ -702,7 +702,7 @@ export function controlWidget(
     view,
     widget,
     callSite(view, found.name, found.call),
-    cycle,
+    bar,
   );
   const kind = mounted.kind(controlKeys(found.name)?.[0] ?? "duck#0");
   // A lone slider has nothing to offer for a value it cannot write.
@@ -730,7 +730,7 @@ export function soundWidget(
   node: SyntaxNode,
   pos: number,
   waveOf: (name: string) => { wave: string; preset: boolean } | undefined,
-  cycle: () => number | undefined,
+  bar: () => number | undefined,
 ): ControlWidget | undefined {
   // The sound is kept track of by where its name starts in the string.
   let at = -1;
@@ -850,7 +850,7 @@ export function soundWidget(
       },
       lost: () => !token(at),
     },
-    cycle,
+    bar,
   );
   return { dom: mounted.dom, plain: false, update: mounted.update };
 }
@@ -860,7 +860,7 @@ function mount(
   view: EditorView,
   widget: Widget,
   site: Site,
-  cycle: () => number | undefined,
+  bar: () => number | undefined,
 ) {
   const find = site.find;
   const dom = el("div", "cw");
@@ -947,7 +947,7 @@ function mount(
         : (choiceOf.get(key)?.fallback ?? "");
     },
     has,
-    cycle: 2,
+    bar: 2,
   };
 
   /** One slider row; `at` picks an end of a swept value. */
@@ -1174,7 +1174,7 @@ function mount(
         ];
       }),
     );
-    values.cycle = cycle() ?? 2;
+    values.bar = bar() ?? 2;
     const next =
       keys.map((key) => readings.get(key)!.kind).join() +
       widget.knobs.map((k) => ((k.show?.(values) ?? true) ? 1 : 0)).join("") +
@@ -1190,7 +1190,7 @@ function mount(
 
   return {
     dom,
-    /** How the code sets `key` now: a number, a pattern, not at all, … */
+    /** How the code sets `key` now: a number, notation, not at all, … */
     kind: (key: string) => readings.get(key)?.kind,
     update(update: ViewUpdate) {
       if (!update.docChanged) return;

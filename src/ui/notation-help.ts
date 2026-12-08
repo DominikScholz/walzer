@@ -366,12 +366,12 @@ function gridElement(result: Grid | Error, speed: number | undefined) {
     }
     clock.hidden = false;
     const bars = now.seconds / (240 / now.bpm),
-      cycle = bars * perBar;
-    const inCycle = period ? cycle % period : cycle;
+      rounds = bars * perBar;
+    const inPeriod = period ? rounds % period : rounds;
     clock.classList.add("ph-playing");
-    clock.textContent = `Now: bar ${Math.floor(bars) + 1}, beat ${Math.floor((bars % 1) * 4) + 1}${period && period > 1 ? `, round ${Math.floor(inCycle) + 1} of ${period}` : ""}`;
-    const row = span > 1 ? 0 : Math.floor(inCycle);
-    const at = span > 1 ? inCycle / span : inCycle % 1;
+    clock.textContent = `Now: bar ${Math.floor(bars) + 1}, beat ${Math.floor((bars % 1) * 4) + 1}${period && period > 1 ? `, round ${Math.floor(inPeriod) + 1} of ${period}` : ""}`;
+    const row = span > 1 ? 0 : Math.floor(inPeriod);
+    const at = span > 1 ? inPeriod / span : inPeriod % 1;
     if (row < heads.length && at < 1) {
       heads[row]!.hidden = false;
       heads[row]!.style.left = `${at * 100}%`;
@@ -403,7 +403,7 @@ function gridElement(result: Grid | Error, speed: number | undefined) {
 /** The tooltip body: explanation lines, in the color of the track under the pointer. */
 function panel(view: EditorView, pos: number, lines: string[]) {
   const dom = document.createElement("div");
-  dom.className = "pattern-help";
+  dom.className = "notation-help";
   const color = view
     .domAtPos(pos)
     .node.parentElement?.closest<HTMLElement>(".cm-track");
@@ -436,7 +436,7 @@ interface Found {
 }
 
 /** Seconds per bar of the playing song, for effects timed in bars. */
-const cycleSeconds = () => {
+const barSeconds = () => {
   const now = playback();
   return now ? 240 / now.bpm : undefined;
 };
@@ -459,7 +459,7 @@ async function content(
     if (!lines) return;
     const dom = panel(view, pos, lines);
     // A sound control shows what it does and can be turned from here.
-    const widget = controlWidget(view, node, cycleSeconds);
+    const widget = controlWidget(view, node, barSeconds);
     if (widget) dom.append(widget.dom);
     return {
       from: node.from,
@@ -485,10 +485,10 @@ async function content(
     Math.min(body.length - 1, pos - node.from - (quoted ? 1 : 0)),
   );
   const widget =
-    controlWidget(view, node, cycleSeconds) ??
+    controlWidget(view, node, barSeconds) ??
     // A synth in sound("…") shows its wave.
     (quoted && site.use === "sound"
-      ? soundWidget(view, node, pos, h.soundWave, cycleSeconds)
+      ? soundWidget(view, node, pos, h.soundWave, barSeconds)
       : undefined);
   const lines =
     (widget && site.use === "duck" && h.nameHelp("duck", { member: true })) ||
@@ -500,7 +500,7 @@ async function content(
   if (quoted && body.trim() && h.hasGrid(site) && !widget?.plain) {
     let grid: Grid | Error;
     try {
-      grid = h.patternGrid(body, site);
+      grid = h.notationGrid(body, site);
     } catch (error) {
       grid = error as Error;
     }
@@ -613,7 +613,7 @@ const openOnClick = EditorView.domEventHandlers({
   },
 });
 
-export const patternHelp = [
+export const notationHelp = [
   hoverTooltip(
     async (view, pos, side) => {
       // What a click opened is already there.

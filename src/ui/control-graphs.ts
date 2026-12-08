@@ -54,7 +54,7 @@ export type EnvelopeKeys = Record<
 
 /**
  * Attack, decay and release share one time scale; how long the note is held depends on
- * the pattern, so the sustain is a dashed stretch of fixed width.
+ * the notation, so the sustain is a dashed stretch of fixed width.
  */
 export function envelopePicture(
   v: EnvelopeValues,

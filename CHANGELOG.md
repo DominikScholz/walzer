@@ -4,6 +4,28 @@ Notable changes to Walzer, newest first. The notation inside the strings and the
 names are experimental and may change between versions; every such change is listed here
 with how to migrate a song.
 
+## Unreleased
+
+Songs are not affected. The score that the compiler emits and the engine plays now uses
+the words of the song language, and the engine loads that format only.
+
+### Changed
+
+- **The score speaks of buses and bars.** `buses` (was `orbits`), an event's `bus` (was
+  `orbit`) and `duckbus` (was `duckorbit`); `bpm` and `bars` (were `cps` and `cycles`) and
+  `beatsPerBar` (was `beatsPerCycle`). The engine refuses a score with the old names, so a
+  score has to be compiled again with this version.
+- **`.set({ gate })`.** The parameter that `.gate()` sets is named `gate` in `.set()` too
+  (was `clip`).
+- **`LiveUpdate.bar`.** The bar at which `player.update()` takes over (was `cycle`).
+
+### Removed
+
+- **Version 1 scores.** The Rust engine and its C ABI load version 2 only; another version
+  fails with "Unsupported score version". The compiler emits version 2 only. With
+  it go `Engine::new`, `Engine::with_samples` and the types `Program`, `Patch`, `Track`,
+  `Event`, `Duck` and `Sweep`; the Firewheel node's config field is `score` (was `program`).
+
 ## 0.2.0
 
 A new language for songs. Songs written for 0.1.0 need the changes under

@@ -50,7 +50,7 @@ export function controlKeys(name: string): readonly string[] | undefined {
   return SOUND_METHODS.get(name);
 }
 
-/** The method that sets `key` with its first argument: `lpf` for cutoff, `gate` for clip. */
+/** The method that sets `key` with its first argument: `lpf` for cutoff, `hpf` for hcutoff. */
 export function methodFor(key: string): string {
   if (SOUND_METHODS.get(key)?.[0] === key) return key;
   for (const [name, keys] of SOUND_METHODS) if (keys[0] === key) return name;
@@ -162,7 +162,7 @@ const same = (a: SyntaxNode, b: SyntaxNode) =>
 
 /**
  * How the chain of `anchor` (a call) sets `key`: the call itself first, then the others,
- * the outermost (the one applied last, which wins when the pattern plays) first.
+ * the outermost (the one applied last, which wins when the part plays) first.
  */
 export function readParam(
   code: Code,

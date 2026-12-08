@@ -59,11 +59,8 @@ test("every example compiles cleanly", () => {
     assert.deepEqual(validateScore(score), [], `${file}: valid score`);
     assert.ok(score.title, `${file}: title`);
     assert.equal(score.loop === false, !!expected.once, `${file}: loops`);
-    assert.equal(score.cycles, expected.bars, `${file}: bars`);
-    assert.ok(
-      Math.abs(score.cps * 240 - expected.bpm) < 1e-9,
-      `${file}: tempo`,
-    );
+    assert.equal(score.bars, expected.bars, `${file}: bars`);
+    assert.equal(score.bpm, expected.bpm, `${file}: tempo`);
     const [low, high] = expected.events;
     assert.ok(
       score.events.length >= low && score.events.length <= high,

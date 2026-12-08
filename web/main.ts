@@ -43,7 +43,7 @@ import { edgeBlur, scrollBlur } from "../src/ui/blur.ts";
 import { SandboxedCompiler } from "./sandbox.ts";
 import { audioFolder } from "./audio.ts";
 import { icons } from "./icons.ts";
-import { setPlayback } from "../src/ui/pattern-help.ts";
+import { setPlayback } from "../src/ui/notation-help.ts";
 
 // Full-color track inks on near-black, stepping round the hue circle so neighbors differ.
 const colors = [
@@ -350,7 +350,7 @@ async function withSamples(
  */
 function firstUse(compiled: CompiledScore, from: number, ahead: number) {
   const { score, sources } = compiled;
-  const length = score.cycles / score.cps;
+  const length = score.seconds;
   const wait = new Map<string, number>();
   for (const e of score.events) {
     const src = e.src as { sample?: string; wavetable?: string };
@@ -669,8 +669,8 @@ async function preview() {
 
 interface Version extends Compiled {
   version: number;
-  /** Cycle of the loop at which this version took over. */
-  cycle: number;
+  /** Bar of the loop at which this version took over. */
+  bar: number;
   snapshot: SourceSnapshot;
   /** Set once the snapshot was released (its spans are installed or dropped). */
   released?: boolean;
@@ -738,7 +738,7 @@ async function hotSwap(value: Compiled) {
     id = ++swapToken,
     source = value.snapshot.text;
   setCompileState("pending");
-  const entry: Version = { ...value, version: -1, cycle: 0 };
+  const entry: Version = { ...value, version: -1, bar: 0 };
   try {
     const prepared = await withSamples(value.compiled, (text) => {
       if (id === swapToken) status(text, "playing");
@@ -748,12 +748,12 @@ async function hotSwap(value: Compiled) {
     const update: LiveUpdate = await target!.update(prepared);
     if (token !== generation || target !== player) return forget(entry);
     entry.version = update.version;
-    entry.cycle = update.cycle;
+    entry.bar = update.bar;
     queued.set(update.version, entry);
     if (id !== swapToken || source !== editor.text()) return;
-    setCompileState("queued", undefined, update.cycle + 1);
+    setCompileState("queued", undefined, update.bar + 1);
     status(
-      `Change compiled. It takes over at bar ${update.cycle + 1}.${missingText(prepared)}${warningText(value.compiled.warnings)}`,
+      `Change compiled. It takes over at bar ${update.bar + 1}.${missingText(prepared)}${warningText(value.compiled.warnings)}`,
       "playing",
     );
   } catch (error) {
@@ -791,7 +791,7 @@ async function fillIn(
   if (score === value.view) arrangement.setAudio(prepared);
   if (swap === swapToken)
     status(
-      `Playing. Every sound is in from bar ${update.cycle + 1}.${missingText(prepared)}${warningText(value.compiled.warnings)}`,
+      `Playing. Every sound is in from bar ${update.bar + 1}.${missingText(prepared)}${warningText(value.compiled.warnings)}`,
       "playing",
     );
 }
@@ -818,10 +818,10 @@ function followVersion() {
     visualizer.setScore(entry.view);
     arrangement.setIntensity(intensity);
     if (!queued.size && entry.snapshot.text === editor.text()) {
-      setCompileState("live", undefined, entry.cycle + 1);
+      setCompileState("live", undefined, entry.bar + 1);
       // A seek while paused switches to the change without playing it yet.
       if (!paused)
-        status(`Playing your change from bar ${entry.cycle + 1}.`, "playing");
+        status(`Playing your change from bar ${entry.bar + 1}.`, "playing");
     }
     editor.setSourceMap(entry.snapshot, entry.compiled.spans);
     forget(entry);
@@ -943,7 +943,7 @@ const visualizer = new Visualizer($("viz-live"), $("viz-static"), {
   analyser: () => player?.getAnalyser(),
   position: () => player?.position() ?? 0,
 });
-// Pattern hovers follow the playing score's clock.
+// Notation hovers follow the playing score's clock.
 setPlayback(() =>
   playing && score && player
     ? { seconds: player.position(), bpm: score.bpm }
@@ -1196,7 +1196,7 @@ async function start() {
     compiled = true;
     setCompileState("ok");
     showScore(value);
-    sounding = { ...value, version: 0, cycle: 0 };
+    sounding = { ...value, version: 0, bar: 0 };
     status("Loading instruments…", "busy");
     // Start without waiting for every sample: once the sounds of the first
     // seconds are in, play; the rest join at the next bar as they arrive.
@@ -1485,7 +1485,7 @@ document.addEventListener("keydown", (e) => {
     (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home")
   ) {
     e.preventDefault();
-    // Step to the bar (cycle) line before or after the playhead; the loop wraps.
+    // Step to the bar line before or after the playhead; the loop wraps.
     const bar = score.seconds / score.bars,
       length = score.seconds + score.tail,
       at = playing ? (player?.position() ?? 0) : cue;

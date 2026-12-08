@@ -57,7 +57,7 @@ import {
   searchKeymap,
 } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
-import { loadHelp, patternHelp, stringContext } from "./pattern-help.ts";
+import { loadHelp, notationHelp, stringContext } from "./notation-help.ts";
 import { miniTokens } from "./mini-tokens.ts";
 
 /* ---------- Syntax colors: JavaScript structure ---------- */
@@ -89,7 +89,7 @@ const highlight = HighlightStyle.define([
   { tag: t.invalid, color: "var(--danger)" },
 ]);
 
-/* ---------- Mini-notation colors inside pattern strings ---------- */
+/* ---------- Notation colors inside strings ---------- */
 
 const marks = {
   rest: Decoration.mark({ class: "mn-rest" }),
@@ -122,7 +122,7 @@ function miniNotation(view: EditorView): DecorationSet {
         const start = node.from + 1,
           body = state.doc.sliceString(start, node.to - 1);
         if (body.includes("${")) return;
-        // Only strings the syntax shows to be patterns: arguments of calls, strings a
+        // Only strings the syntax shows to be notation: arguments of calls, strings a
         // method is called on, and constants used as either.
         const site = stringContext(state, node.node);
         if (!site) return;
@@ -630,7 +630,7 @@ export function createEditor(
     // Lower precedence: nested inside the JS string highlight, so its colors win.
     Prec.low(miniNotationPlugin),
     autocompletion({ override: [dslCompletion], icons: false }),
-    patternHelp,
+    notationHelp,
     tooltips({ parent: document.body }),
     EditorState.tabSize.of(2),
     Prec.highest(

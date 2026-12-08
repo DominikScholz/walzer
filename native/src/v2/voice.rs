@@ -266,7 +266,7 @@ pub struct Voice {
     pub active: bool,
     pub event: u32,
     pub track: u16,
-    pub orbit: u16,
+    pub bus: u16,
     pub onset: u64,
     pub cut: Option<i64>,
     /// Frame at which the gate closes (`u64::MAX`: plays to its natural end).
@@ -407,7 +407,7 @@ impl Voice {
             active: false,
             event: 0,
             track: 0,
-            orbit: 0,
+            bus: 0,
             onset: 0,
             cut: None,
             gate_end: u64::MAX,
@@ -708,7 +708,7 @@ impl Voice {
         self.fade_start = u64::MAX;
         self.event = index as u32;
         self.track = e.track;
-        self.orbit = e.orbit;
+        self.bus = e.bus;
         self.onset = onset;
         self.cut = e.cut;
         self.seed = hash(score.seed, index as u32 + 1);

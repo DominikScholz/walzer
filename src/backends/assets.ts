@@ -594,12 +594,12 @@ export function prepareScore(
     ("sample" in e.src
       ? Object.hasOwn(assets, e.src.sample)
       : Object.hasOwn(assets, e.src.wavetable));
-  const orbits = source.orbits.map((orbit) => {
+  const buses = source.buses.map((bus) => {
     const keep = (ir: string | undefined) =>
       ir === undefined || Object.hasOwn(assets, ir);
-    if (keep(orbit.ir) && (orbit.changes ?? []).every((c) => keep(c.ir)))
-      return orbit;
-    const copy = { ...orbit };
+    if (keep(bus.ir) && (bus.changes ?? []).every((c) => keep(c.ir)))
+      return bus;
+    const copy = { ...bus };
     if (!keep(copy.ir)) delete copy.ir;
     if (copy.changes)
       copy.changes = copy.changes
@@ -615,7 +615,7 @@ export function prepareScore(
     (id) => source.assets?.[id]?.name ?? id,
   );
   return {
-    score: { ...source, assets, orbits, events: events.filter(usable) },
+    score: { ...source, assets, buses, events: events.filter(usable) },
     samples,
     failed,
     missing,

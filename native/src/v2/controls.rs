@@ -18,8 +18,6 @@ pub enum Kind {
     Pair,
     /// A bytebeat expression, compiled at load.
     Expr,
-    /// Accepted so a score that names it loads; no effect.
-    Ignored,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Names {
@@ -75,8 +73,6 @@ controls! {
     CompressorRelease "compressorRelease" Num, 0.25, 0.0, 1.0;
     Transient "transient" Pair, 0.0, -1.0, 1.0;
     TransientSustain "_transientSustain" Num, 0.0, -1.0, 1.0;
-    Busgain "busgain" Ignored, 1.0, 0.0, BIG;
-    Bus "bus" Ignored, N, -BIG, BIG;
     // Source controls and pitch
     Freq "freq" Num, N, 1.0, 20000.0;
     Unison "unison" Num, N, 1.0, 16.0;
@@ -226,15 +222,6 @@ controls! {
     Lrate "lrate" Num, 6.7, 0.0, 100.0;
     Lsize "lsize" Num, 0.3, 0.0, 3.0;
     Comb "comb" Num, 0.0, 0.0, 1.0;
-    Smear "smear" Ignored, 0.0, -BIG, BIG;
-    Scram "scram" Ignored, 0.0, -BIG, BIG;
-    Binshift "binshift" Ignored, 0.0, -BIG, BIG;
-    Real "real" Ignored, 0.0, -BIG, BIG;
-    Imag "imag" Ignored, 0.0, -BIG, BIG;
-    Enhance "enhance" Ignored, 0.0, -BIG, BIG;
-    Freeze "freeze" Ignored, 0.0, -BIG, BIG;
-    Xsdelay "xsdelay" Ignored, 0.0, -BIG, BIG;
-    Tsdelay "tsdelay" Ignored, 0.0, -BIG, BIG;
     // FM
     Fmi "fmi" Num, 0.0, 0.0, 100.0;
     Fmh "fmh" Num, 1.0, 0.001, 100.0;
@@ -251,11 +238,11 @@ controls! {
     LoopBegin "loopBegin" Num, 0.0, 0.0, 1.0;
     LoopEnd "loopEnd" Num, 1.0, 0.0, 1.0;
     Cut "cut" Num, N, -BIG, BIG;
-    // Orbit sends and duck triggers
+    // Bus sends and duck triggers
     Dry "dry" Num, 1.0, 0.0, 4.0;
     Delay "delay" Num, 0.0, 0.0, 1.0;
     Room "room" Num, 0.0, 0.0, 4.0;
-    Duckorbit "duckorbit" Duck, N, 0.0, 15.0;
+    Duckbus "duckbus" Duck, N, 0.0, 15.0;
     Duckdepth "duckdepth" Duck, 1.0, 0.0, 1.0;
     Duckattack "duckattack" Duck, 0.1, 0.0, 10.0;
     Duckonset "duckonset" Duck, 0.003, 0.0, 10.0;

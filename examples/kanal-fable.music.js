@@ -18,7 +18,7 @@ const seq = feel(note(`<[b3 d4 f#4 b3 c#5 f#4 d4 f#4]*2!2
   .velocity("[1 .6 .75 .62 .95 .6 .72 .66]*2").chorus(.25).gain(1.3).pan(.42),
   .004, .08, .17).delay(.2).delaysync(3 / 16).delayfeedback(.35).room(.22);
 
-// Drip: dotted eighths across the sixteenths, from bar 4. Its own orbit, as
+// Drip: dotted eighths across the sixteenths, from bar 4. Its own bus, as
 // its quarter-note delay on the sequence's line would bend every echo.
 const drip = feel(note(`<[d6@3 b5@3 f#5@3 c#6@3 b5@3 f#5]!2
   [d6@3 b5@3 g5@3 f#6@3 b5@3 g5]!2 [e6@3 b5@3 g5@3 f#6@3 d6@3 g5]!2

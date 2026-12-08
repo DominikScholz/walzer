@@ -11,7 +11,7 @@ use std::{collections::HashMap, sync::Arc};
 
 pub const MAX_EVENTS: usize = 100_000;
 pub const MAX_TRACKS: usize = 32;
-pub const MAX_ORBITS: usize = 16;
+pub const MAX_BUSES: usize = 16;
 pub const MAX_CHANGES: usize = 1024;
 pub const MAX_REVERBS: usize = 16;
 pub const MAX_ROOM_SECONDS: f64 = 40.0;
@@ -41,8 +41,8 @@ fn four() -> u32 {
 struct RawScore {
     #[serde(default)]
     title: String,
-    cps: f64,
-    cycles: f64,
+    bpm: f64,
+    bars: f64,
     seconds: f64,
     #[serde(default = "yes", rename = "loop")]
     looping: bool,
@@ -53,10 +53,10 @@ struct RawScore {
     #[serde(default = "polyphony")]
     max_polyphony: u32,
     #[serde(default = "four")]
-    beats_per_cycle: u32,
+    beats_per_bar: u32,
     master: Option<MasterSettings>,
     tracks: Vec<RawTrack>,
-    orbits: Vec<RawOrbit>,
+    buses: Vec<RawBus>,
     #[serde(default)]
     assets: HashMap<String, RawAsset>,
     events: Vec<RawEvent>,
@@ -70,7 +70,7 @@ struct RawTrack {
     gain: f64,
 }
 #[derive(Deserialize, Default, Clone)]
-struct OrbitFields {
+struct BusFields {
     delaytime: Option<f64>,
     delayfeedback: Option<f64>,
     roomsize: Option<f64>,
@@ -85,11 +85,11 @@ struct OrbitFields {
     irspeed: Option<f64>,
 }
 #[derive(Deserialize)]
-struct RawOrbit {
+struct RawBus {
     #[serde(default)]
     label: Option<Value>,
     #[serde(flatten)]
-    fields: OrbitFields,
+    fields: BusFields,
     #[serde(default)]
     changes: Vec<RawChange>,
 }
@@ -97,7 +97,7 @@ struct RawOrbit {
 struct RawChange {
     t: f64,
     #[serde(flatten)]
-    fields: OrbitFields,
+    fields: BusFields,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -121,7 +121,7 @@ struct RawEvent {
     d: f64,
     track: usize,
     #[serde(default)]
-    orbit: usize,
+    bus: usize,
     src: RawSource,
     #[serde(default)]
     note: Option<f64>,
@@ -256,7 +256,7 @@ pub enum Source {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DuckTrigger {
-    pub orbit: u16,
+    pub bus: u16,
     pub depth: f32,
     pub attack: f32,
     pub onset: f32,
@@ -267,7 +267,7 @@ pub struct Event {
     pub t: f64,
     pub d: f64,
     pub track: u16,
-    pub orbit: u16,
+    pub bus: u16,
     pub src: Source,
     /// MIDI; NaN when the event gives none.
     pub note: f32,
@@ -298,15 +298,15 @@ pub enum Reverb {
     },
 }
 #[derive(Clone, Debug, PartialEq)]
-pub struct OrbitState {
+pub struct BusState {
     pub delaytime: f32,
     pub delayfeedback: f32,
     pub reverb: Reverb,
 }
 #[derive(Clone, Debug)]
-pub struct Orbit {
+pub struct BusConfig {
     /// State at t = 0 first, then each change: (seconds into the loop, state from then on).
-    pub states: Vec<(f64, OrbitState)>,
+    pub states: Vec<(f64, BusState)>,
     pub ducked: bool,
     pub has_delay: bool,
     pub has_reverb: bool,
@@ -319,17 +319,17 @@ pub struct TrackConfig {
 
 pub struct Score {
     pub title: String,
-    pub cps: f64,
-    pub cycles: f64,
+    pub bpm: f64,
+    pub bars: f64,
     pub seconds: f64,
     pub looping: bool,
     pub tail: f64,
     pub seed: u32,
     pub max_polyphony: usize,
-    pub beats_per_cycle: u32,
+    pub beats_per_bar: u32,
     pub master: Option<MasterSettings>,
     pub tracks: Vec<TrackConfig>,
-    pub orbits: Vec<Orbit>,
+    pub buses: Vec<BusConfig>,
     pub events: Vec<Event>,
     pub params: Vec<(C, f32)>,
     pub ducks: Vec<DuckTrigger>,
@@ -499,13 +499,13 @@ fn numbers(value: &Value, key: &str) -> Result<Vec<f64>, String> {
     }
 }
 
-/// Fills in orbit fields from `fields` over `base`.
+/// Fills in bus fields from `fields` over `base`.
 fn apply_fields(
-    base: &OrbitState,
-    fields: &OrbitFields,
+    base: &BusState,
+    fields: &BusFields,
     seed: u32,
     builder: &mut Builder,
-) -> Result<OrbitState, String> {
+) -> Result<BusState, String> {
     let mut state = base.clone();
     if let Some(v) = fields.delaytime {
         state.delaytime = clampf(finite(v, "delaytime")?, 0.001, 4.0);
@@ -632,20 +632,21 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
     if raw.title.chars().count() > MAX_STRING {
         return Err("Title too long".into());
     }
-    if !(0.01..=10.0).contains(&raw.cps)
-        || !(1.0..=1024.0).contains(&raw.cycles)
+    if !(1..=256).contains(&raw.max_polyphony) || !(1..=32).contains(&raw.beats_per_bar) {
+        return Err("Invalid maxPolyphony or beatsPerBar".into());
+    }
+    let bars_per_second = raw.bpm / (60.0 * raw.beats_per_bar as f64);
+    if !(0.01..=10.0).contains(&bars_per_second)
+        || !(1.0..=1024.0).contains(&raw.bars)
         || !raw.seconds.is_finite()
         || raw.seconds <= 0.0
         || raw.seconds > 2048.0
-        || (raw.seconds - raw.cycles / raw.cps).abs() > 1e-6
+        || (raw.seconds - raw.bars / bars_per_second).abs() > 1e-6
     {
         return Err("Invalid tempo or loop length".into());
     }
     if !(0.0..=15.0).contains(&raw.tail) {
         return Err("Invalid tail".into());
-    }
-    if !(1..=256).contains(&raw.max_polyphony) || !(1..=32).contains(&raw.beats_per_cycle) {
-        return Err("Invalid maxPolyphony or beatsPerCycle".into());
     }
     if raw.master.as_ref().is_some_and(|m| !m.valid()) {
         return Err("Invalid master settings".into());
@@ -653,8 +654,8 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
     if raw.tracks.is_empty() || raw.tracks.len() > MAX_TRACKS {
         return Err("Score needs 1–32 tracks".into());
     }
-    if raw.orbits.is_empty() || raw.orbits.len() > MAX_ORBITS {
-        return Err("Score needs 1–16 orbits".into());
+    if raw.buses.is_empty() || raw.buses.len() > MAX_BUSES {
+        return Err("Score needs 1–16 buses".into());
     }
     if raw.events.len() > MAX_EVENTS {
         return Err("Score exceeds 100000 events".into());
@@ -751,22 +752,22 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
         builder.asset(id)?;
     }
 
-    // Orbits.
-    let mut orbits = Vec::new();
-    for raw_orbit in &raw.orbits {
-        if raw_orbit.changes.len() > MAX_CHANGES {
-            return Err("An orbit exceeds 1024 changes".into());
+    // Buses.
+    let mut buses = Vec::new();
+    for raw_bus in &raw.buses {
+        if raw_bus.changes.len() > MAX_CHANGES {
+            return Err("An bus exceeds 1024 changes".into());
         }
-        let base = OrbitState {
+        let base = BusState {
             delaytime: 0.25,
             delayfeedback: 0.5,
             reverb: Reverb::Generated(default_room(raw.seed)),
         };
-        let initial = apply_fields(&base, &raw_orbit.fields, raw.seed, &mut builder)?;
-        let mut changes: Vec<&RawChange> = raw_orbit.changes.iter().collect();
+        let initial = apply_fields(&base, &raw_bus.fields, raw.seed, &mut builder)?;
+        let mut changes: Vec<&RawChange> = raw_bus.changes.iter().collect();
         for c in &changes {
             if !c.t.is_finite() || c.t < 0.0 || c.t >= raw.seconds {
-                return Err("Orbit change outside the loop".into());
+                return Err("Bus change outside the loop".into());
             }
         }
         changes.sort_by(|a, b| a.t.total_cmp(&b.t));
@@ -776,8 +777,8 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
             let next = apply_fields(previous, &c.fields, raw.seed, &mut builder)?;
             states.push((c.t, next));
         }
-        let _ = &raw_orbit.label;
-        orbits.push(Orbit {
+        let _ = &raw_bus.label;
+        buses.push(BusConfig {
             states,
             ducked: false,
             has_delay: false,
@@ -799,8 +800,8 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
         if !e.d.is_finite() || e.d <= 0.0 || e.d > 2048.0 {
             return Err("Invalid event gate length".into());
         }
-        if e.track >= tracks.len() || e.orbit >= orbits.len() {
-            return Err("Event names a missing track or orbit".into());
+        if e.track >= tracks.len() || e.bus >= buses.len() {
+            return Err("Event names a missing track or bus".into());
         }
         if e.p.len() > MAX_KEYS {
             return Err("An event holds more than 64 controls".into());
@@ -901,7 +902,7 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
                 Kind::Duck => {
                     let values = numbers(value, key)?;
                     match c {
-                        C::Duckorbit => duck_targets = Some(values),
+                        C::Duckbus => duck_targets = Some(values),
                         C::Duckdepth => duck_values[0] = Some(values),
                         C::Duckattack => duck_values[1] = Some(values),
                         _ => duck_values[2] = Some(values),
@@ -921,7 +922,6 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
                     let i = builder.program(text)?;
                     params.push((c, i as f32));
                 }
-                Kind::Ignored => {}
             }
         }
         if let Some(partials) = partials {
@@ -935,9 +935,9 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
         let duck_start = ducks.len();
         if let Some(targets) = duck_targets {
             for (i, target) in targets.iter().enumerate() {
-                let orbit = *target as usize;
-                if target.fract() != 0.0 || *target < 0.0 || orbit >= orbits.len() {
-                    return Err("duckorbit names a missing orbit".into());
+                let bus = *target as usize;
+                if target.fract() != 0.0 || *target < 0.0 || bus >= buses.len() {
+                    return Err("duckbus names a missing bus".into());
                 }
                 let pick = |values: &Option<Vec<f64>>, default: f64| -> f64 {
                     values
@@ -946,19 +946,19 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
                         .unwrap_or(default)
                 };
                 ducks.push(DuckTrigger {
-                    orbit: orbit as u16,
+                    bus: bus as u16,
                     depth: clampf(pick(&duck_values[0], 1.0), 0.0, 1.0),
                     attack: clampf(pick(&duck_values[1], 0.1), 0.0, 10.0),
                     onset: clampf(pick(&duck_values[2], 0.003), 0.0, 10.0),
                 });
-                orbits[orbit].ducked = true;
+                buses[bus].ducked = true;
             }
         }
         let mut event = Event {
             t: e.t.min(raw.seconds),
             d: e.d,
             track: e.track as u16,
-            orbit: e.orbit as u16,
+            bus: e.bus as u16,
             src,
             note,
             params: (start as u32, (params.len() - start) as u16),
@@ -981,18 +981,18 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
         event.sends_delay = event.audible && p.get(C::Delay) > 0.0;
         event.sends_room = event.audible && p.get(C::Room) > 0.0;
         if event.sends_delay {
-            orbits[e.orbit].has_delay = true;
+            buses[e.bus].has_delay = true;
         }
         if event.sends_room {
-            orbits[e.orbit].has_reverb = true;
+            buses[e.bus].has_reverb = true;
         }
         events.push(event);
     }
 
-    // Reverb budget: distinct configurations among the orbits that use a reverb.
+    // Reverb budget: distinct configurations among the buses that use a reverb.
     let mut distinct: Vec<&Reverb> = Vec::new();
-    for orbit in orbits.iter().filter(|o| o.has_reverb) {
-        for (_, state) in &orbit.states {
+    for bus in buses.iter().filter(|o| o.has_reverb) {
+        for (_, state) in &bus.states {
             if !distinct.contains(&&state.reverb) {
                 distinct.push(&state.reverb);
             }
@@ -1020,17 +1020,17 @@ pub fn parse(json: &str, provided: Samples, shared: Option<&Samples>) -> Result<
     } = builder;
     Ok(Score {
         title: raw.title,
-        cps: raw.cps,
-        cycles: raw.cycles,
+        bpm: raw.bpm,
+        bars: raw.bars,
         seconds: raw.seconds,
         looping: raw.looping,
         tail: raw.tail,
         seed: raw.seed,
         max_polyphony: raw.max_polyphony as usize,
-        beats_per_cycle: raw.beats_per_cycle,
+        beats_per_bar: raw.beats_per_bar,
         master: raw.master,
         tracks,
-        orbits,
+        buses,
         events,
         params,
         ducks,

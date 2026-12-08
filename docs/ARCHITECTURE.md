@@ -5,7 +5,7 @@ flowchart TD
   Source[A song: a JavaScript module] --> Language[Language: src/core]
   Language --> Program[Program: named tracks of parts, tempo, sample sources]
   Program --> Compiler[Score compiler: src/score]
-  Compiler --> Score[Score v2: one loop of self-describing events, orbits, assets]
+  Compiler --> Score[Score v2: one loop of self-describing events, buses, assets]
   Compiler --> Sources[Where each sample comes from]
   Sources --> Assets[Asset loader: bundled files, on-demand URLs, sample maps]
   Score --> Rust[Rust engine using FunDSP primitives]
@@ -29,7 +29,7 @@ Walzer separates composition from playback:
 
 - **Sandboxed compilation (`web/sandbox.ts`, `web/compiler.worker.ts`):** Each compile runs in a fresh worker spawned from a hidden iframe (`sandbox="allow-scripts"`, no `allow-same-origin`) with CSP `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:` and a 4-second timeout. The page validates every returned score, URL and highlight span (`src/score/check.ts`). Node.js CLI scripts compile unsandboxed.
 - **Live handover (`src/backends/wasm.ts`, `public/engine/worklet.js`):** Edits compile immediately (coalescing rapid keystrokes) and queue a replacement engine in the AudioWorklet (throttled to 150 ms). Existing samples and matching convolution rooms are reused; the handover happens sample-accurately at the next bar line via `music_cut`/`music_seek`, while up to two retired engines ring out.
-- **Timeline and code editing (`web/waveform.worker.ts`, `src/ui/source-edit.ts`, `src/ui/pattern-help.ts`):** Up to four background workers stream 2 kHz pre-master stems into 2,048 peak bins per lane (cached per track within an 8 MiB budget). Clip drags, gain sliders, hover help, and interactive control widgets parse the Lezer syntax tree statically without running user code.
+- **Timeline and code editing (`web/waveform.worker.ts`, `src/ui/source-edit.ts`, `src/ui/notation-help.ts`):** Up to four background workers stream 2 kHz pre-master stems into 2,048 peak bins per lane (cached per track within an 8 MiB budget). Clip drags, gain sliders, hover help, and interactive control widgets parse the Lezer syntax tree statically without running user code.
 
 ## Building and assets
 

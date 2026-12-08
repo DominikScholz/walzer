@@ -18,7 +18,7 @@ import {
   functionHelp,
   hasGrid,
   nameHelp,
-  patternGrid,
+  notationGrid,
   soundOptions,
   tokenLines,
   valueLines,
@@ -321,7 +321,7 @@ test("notation tokens are explained", () => {
 });
 
 test("the step grid comes from the reader that plays the song", () => {
-  const grid = patternGrid("bd [hh hh] sd hh", { use: "sound" });
+  const grid = notationGrid("bd [hh hh] sd hh", { use: "sound" });
   assert.equal(grid.period, 1);
   assert.deepEqual(
     grid.rows[0]!.lanes[0]!.map((c) => [c.label, c.from, c.to]),
@@ -333,12 +333,12 @@ test("the step grid comes from the reader that plays the song", () => {
       ["hh", 0.75, 1],
     ],
   );
-  const rhythm = patternGrid("x(3,8)", { use: "struct" });
+  const rhythm = notationGrid("x(3,8)", { use: "struct" });
   assert.deepEqual(
     rhythm.rows[0]!.lanes[0]!.map((c) => c.from * 8),
     [0, 3, 6],
   );
-  const alternation = patternGrid("<0 2> 4", {
+  const alternation = notationGrid("<0 2> 4", {
     use: "degree",
     chain: { scale: "C4:major" },
   });
@@ -352,14 +352,14 @@ test("the step grid comes from the reader that plays the song", () => {
   );
   assert.match(alternation.note!, /C4:major/);
   // Notes that sound together take a lane each.
-  assert.equal(patternGrid("[c3, e3, g3] a3").rows[0]!.lanes.length, 3);
+  assert.equal(notationGrid("[c3, e3, g3] a3").rows[0]!.lanes.length, 3);
   // Steps longer than a bar make one timeline row.
-  const slow = patternGrid("<a b>/2");
+  const slow = notationGrid("<a b>/2");
   assert.equal(slow.rows.length, 1);
   assert.equal(slow.rows[0]!.span, 4);
   // Three steps cycled four to the bar line up again after three bars.
-  assert.equal(patternGrid("[a b c]%4").period, 3);
-  assert.throws(() => patternGrid("bd [sd"), /"\]" is missing/);
+  assert.equal(notationGrid("[a b c]%4").period, 3);
+  assert.throws(() => notationGrid("bd [sd"), /"\]" is missing/);
   assert.equal(hasGrid({ use: "during" }), false);
   assert.equal(hasGrid({ use: "voicing" }), false);
   assert.equal(hasGrid({ use: "note" }), true);

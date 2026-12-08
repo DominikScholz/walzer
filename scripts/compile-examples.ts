@@ -14,6 +14,6 @@ for (const file of (await readdir("examples"))
   await writeFile(path, packedScore(prepared));
   const skipped = skippedText(prepared);
   console.log(
-    `${score.title || file}: ${score.tracks.length} tracks, ${score.events.length} events, ${score.cycles} cycles, ${score.seconds.toFixed(1)}s loop → ${path}${skipped ? ` (${skipped})` : ""}`,
+    `${score.title || file}: ${score.tracks.length} tracks, ${score.events.length} events, ${score.bars} bars, ${score.seconds.toFixed(1)}s loop → ${path}${skipped ? ` (${skipped})` : ""}`,
   );
 }

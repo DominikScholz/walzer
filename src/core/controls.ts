@@ -99,8 +99,8 @@ loop         loop
 loopBegin    loopBegin
 loopEnd      loopEnd
 cut          cut
-gate         clip
-bus          orbit
+gate         gate
+bus          bus
 dry          dry
 delay        delay delaytime delayfeedback
 delaytime    delaytime

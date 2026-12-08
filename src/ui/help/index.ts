@@ -637,7 +637,7 @@ function display(text: string, context: StringUse): string {
  * than 8 rounds, one timeline row over the whole repeat. Random steps (`?`, `|`) are
  * shown for seed 0. Throws the reader's error for invalid strings.
  */
-export function patternGrid(
+export function notationGrid(
   text: string,
   context: StringUse = { use: "" },
 ): Grid {

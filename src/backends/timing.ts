@@ -14,26 +14,26 @@ export function ringTime(score: ScoreV2, cap = TAIL_LOOKBACK): number {
   const reverb = new Set<number>(),
     delay = new Set<number>();
   for (const e of score.events) {
-    const orbit = e.orbit ?? 0;
-    if (typeof e.p?.room === "number" && e.p.room > 0) reverb.add(orbit);
-    if (typeof e.p?.delay === "number" && e.p.delay > 0) delay.add(orbit);
+    const bus = e.bus ?? 0;
+    if (typeof e.p?.room === "number" && e.p.room > 0) reverb.add(bus);
+    if (typeof e.p?.delay === "number" && e.p.delay > 0) delay.add(bus);
   }
   let seconds = 0;
-  score.orbits.forEach((orbit, i) => {
-    for (const state of [orbit, ...(orbit.changes ?? [])]) {
+  score.buses.forEach((bus, i) => {
+    for (const state of [bus, ...(bus.changes ?? [])]) {
       if (reverb.has(i))
         seconds = Math.max(
           seconds,
-          orbit.roomtype === "algorithmic"
+          bus.roomtype === "algorithmic"
             ? (state.roomsize ?? 2)
             : Math.max(
-                1.25 * (state.roomsize ?? orbit.roomsize ?? 1.8),
-                (state.roomfade ?? orbit.roomfade ?? 0.1) + 0.05,
+                1.25 * (state.roomsize ?? bus.roomsize ?? 1.8),
+                (state.roomfade ?? bus.roomfade ?? 0.1) + 0.05,
               ),
         );
       if (delay.has(i)) {
-        const time = state.delaytime ?? orbit.delaytime ?? 0.25;
-        const feedback = state.delayfeedback ?? orbit.delayfeedback ?? 0.5;
+        const time = state.delaytime ?? bus.delaytime ?? 0.25;
+        const feedback = state.delayfeedback ?? bus.delayfeedback ?? 0.5;
         // Each repeat is `feedback` times the last; follow them down to 1%.
         seconds = Math.max(
           seconds,

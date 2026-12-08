@@ -736,8 +736,8 @@ test("methods with several arguments fill their parameters in order", () => {
     sound: "bd",
   });
   assert.deepEqual(first(sound("bd").gate(0.5).bus(3)), {
-    clip: 0.5,
-    orbit: 3,
+    gate: 0.5,
+    bus: 3,
     sound: "bd",
   });
   assert.deepEqual(first(sound("bd").set({ squiz: 2, vowel: "a" })), {

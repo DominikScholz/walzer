@@ -3,7 +3,7 @@
 // Assets loaded at runtime may lack `sampleRate`/`frames` here; the player fills them in.
 
 import { VOICE_CONTROLS, WORD_CONTROLS } from "./controls.ts";
-import { LIMITS } from "./types.ts";
+import { barSeconds, LIMITS } from "./types.ts";
 
 const WAVES = new Set([
   "sine",
@@ -30,7 +30,7 @@ const WAVES = new Set([
   "zzfx",
 ]);
 
-const ORBIT_FIELDS: Record<string, [number, number] | "string" | "int"> = {
+const BUS_FIELDS: Record<string, [number, number] | "string" | "int"> = {
   delaytime: [0.001, 4],
   delayfeedback: [0, 0.98],
   roomsize: [0.1, 10],
@@ -89,12 +89,18 @@ export function validateScore(
   const s = score as Record<string, unknown>;
   if (s.version !== 2) fail("version", "must be 2");
   str("title", s.title);
-  range("cps", s.cps, 0.01, 10);
-  range("cycles", s.cycles, 1 / 16, LIMITS.cycles);
+  range("bpm", s.bpm, 0.6, 19200);
+  range("bars", s.bars, 1 / 16, LIMITS.bars);
+  range("beatsPerBar", s.beatsPerBar, 1, 32, false);
   range("seconds", s.seconds, 0, LIMITS.seconds);
-  if (isNum(s.cps) && isNum(s.cycles) && isNum(s.seconds))
-    if (Math.abs(s.cycles / s.cps - s.seconds) > 1e-6)
-      fail("seconds", "must equal cycles / cps");
+  if (isNum(s.bpm) && isNum(s.bars) && isNum(s.seconds)) {
+    const beats = isNum(s.beatsPerBar) ? s.beatsPerBar : 4;
+    const bar = barSeconds({ bpm: s.bpm, beatsPerBar: beats });
+    if (!(bar >= 0.1 && bar <= 100))
+      fail("bpm", "a bar must last between 0.1 and 100 s");
+    else if (Math.abs(s.bars * bar - s.seconds) > 1e-6)
+      fail("seconds", "must equal the length of `bars` bars");
+  }
   if (s.loop !== undefined && typeof s.loop !== "boolean")
     fail("loop", "not a boolean");
   range("tail", s.tail, 0, LIMITS.tail, false);
@@ -166,17 +172,13 @@ export function validateScore(
     str(`assets.${id}.license`, a.license);
   }
 
-  const orbits = s.orbits;
-  if (
-    !Array.isArray(orbits) ||
-    orbits.length < 1 ||
-    orbits.length > LIMITS.orbits
-  )
-    fail("orbits", `needs 1–${LIMITS.orbits} entries`);
+  const buses = s.buses;
+  if (!Array.isArray(buses) || buses.length < 1 || buses.length > LIMITS.buses)
+    fail("buses", `needs 1–${LIMITS.buses} entries`);
   const seconds = isNum(s.seconds) ? s.seconds : Infinity;
-  const orbitField = (path: string, key: string, v: unknown) => {
-    const spec = ORBIT_FIELDS[key];
-    if (!spec) return fail(path, `unknown orbit field "${key}"`);
+  const busField = (path: string, key: string, v: unknown) => {
+    const spec = BUS_FIELDS[key];
+    if (!spec) return fail(path, `unknown bus field "${key}"`);
     if (spec === "string") {
       str(path, v, true);
       if (key === "ir" && typeof v === "string" && !(v in assets))
@@ -187,28 +189,28 @@ export function validateScore(
       if (!Number.isInteger(v)) fail(path, "not an integer");
     } else range(path, v, spec[0], spec[1]);
   };
-  (Array.isArray(orbits) ? orbits : []).forEach((o, i) => {
-    const orbit = o as Record<string, unknown>;
-    for (const [key, v] of Object.entries(orbit)) {
+  (Array.isArray(buses) ? buses : []).forEach((o, i) => {
+    const bus = o as Record<string, unknown>;
+    for (const [key, v] of Object.entries(bus)) {
       if (key === "label") {
         if (typeof v !== "number" && typeof v !== "string")
-          fail(`orbits[${i}].label`, "number or string");
+          fail(`buses[${i}].label`, "number or string");
         continue;
       }
       if (key === "changes") continue;
-      orbitField(`orbits[${i}].${key}`, key, v);
+      busField(`buses[${i}].${key}`, key, v);
     }
-    const changes = orbit.changes;
+    const changes = bus.changes;
     if (changes === undefined) return;
-    if (!Array.isArray(changes) || changes.length > LIMITS.orbitChanges)
+    if (!Array.isArray(changes) || changes.length > LIMITS.busChanges)
       return fail(
-        `orbits[${i}].changes`,
-        `needs at most ${LIMITS.orbitChanges} entries`,
+        `buses[${i}].changes`,
+        `needs at most ${LIMITS.busChanges} entries`,
       );
     let last = -Infinity;
     changes.forEach((c, j) => {
       const change = c as Record<string, unknown>;
-      const path = `orbits[${i}].changes[${j}]`;
+      const path = `buses[${i}].changes[${j}]`;
       if (!isNum(change.t) || change.t < 0 || change.t >= seconds)
         fail(`${path}.t`, `must be in [0, ${seconds})`);
       if (isNum(change.t)) {
@@ -217,10 +219,10 @@ export function validateScore(
       }
       if (Object.keys(change).length < 2) fail(path, "changes nothing");
       for (const [key, v] of Object.entries(change))
-        if (key !== "t") orbitField(`${path}.${key}`, key, v);
+        if (key !== "t") busField(`${path}.${key}`, key, v);
     });
   });
-  const orbitCount = Array.isArray(orbits) ? orbits.length : 0;
+  const busCount = Array.isArray(buses) ? buses.length : 0;
 
   const events = s.events;
   if (!Array.isArray(events)) return [...errors, "events: not an array"];
@@ -245,14 +247,14 @@ export function validateScore(
     )
       fail(`${path}.track`, "not a track index");
     if (
-      event.orbit !== undefined &&
+      event.bus !== undefined &&
       !(
-        Number.isInteger(event.orbit) &&
-        (event.orbit as number) >= 0 &&
-        (event.orbit as number) < orbitCount
+        Number.isInteger(event.bus) &&
+        (event.bus as number) >= 0 &&
+        (event.bus as number) < busCount
       )
     )
-      fail(`${path}.orbit`, "not an orbit index");
+      fail(`${path}.bus`, "not a bus index");
     range(`${path}.note`, event.note, 0, 127, false);
     const src = event.src as Record<string, unknown> | undefined;
     if (!src || typeof src !== "object") fail(`${path}.src`, "missing");
@@ -294,10 +296,10 @@ export function validateScore(
         if (v.length > LIMITS.arrayLength || !v.every(isNum))
           fail(`${path}.p.${key}`, "array of at most 64 numbers");
         if (
-          key === "duckorbit" &&
-          !v.every((x) => Number.isInteger(x) && x >= 0 && x < orbitCount)
+          key === "duckbus" &&
+          !v.every((x) => Number.isInteger(x) && x >= 0 && x < busCount)
         )
-          fail(`${path}.p.duckorbit`, "not orbit indices");
+          fail(`${path}.p.duckbus`, "not bus indices");
       } else if (typeof v === "string") {
         if (v.length > LIMITS.string)
           fail(`${path}.p.${key}`, "string too long");

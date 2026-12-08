@@ -72,12 +72,12 @@ test("settings are read from the chain: numbers, words, ranges and code", () => 
     "distortvol",
     "distorttype",
   ]);
-  assert.deepEqual(controlKeys("gate"), ["clip"]);
+  assert.deepEqual(controlKeys("gate"), ["gate"]);
   assert.equal(controlKeys("fast"), undefined);
   // The method whose first argument sets a parameter.
   assert.equal(methodFor("cutoff"), "lpf");
-  assert.equal(methodFor("clip"), "gate");
-  assert.equal(methodFor("orbit"), "bus");
+  assert.equal(methodFor("hcutoff"), "hpf");
+  assert.equal(methodFor("bus"), "bus");
   assert.equal(methodFor("roomsize"), "roomsize");
 
   const decay = read(SONG, "adsr", "decay");
@@ -156,8 +156,8 @@ test("edits keep the code's style, add what the chain does not set, and change w
     /\.lpf\(800\)\.roomsize\(\.5\)\.lpq/,
   );
   assert.match(
-    write(SONG, "lpf", "clip", 0.5),
-    /\.lpf\(800\)\.gate\(\.5\)\.lpq/,
+    write(SONG, "lpf", "hcutoff", 90),
+    /\.lpf\(800\)\.hpf\(90\)\.lpq/,
   );
   assert.match(
     write(SONG, "lpf", "ftype", "ladder"),

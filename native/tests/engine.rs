@@ -68,7 +68,10 @@ fn independent_c_handles_load_render_report_errors_and_destroy() {
         assert_eq!(message, b"Unsupported score version");
         // A live replacement shares from the running handle, and never from itself.
         assert_eq!(music_load_live(b, a, json.as_ptr(), json.len(), 48000.0), 0);
-        assert_eq!(music_load_live(b, b, json.as_ptr(), json.len(), 48000.0), -1);
+        assert_eq!(
+            music_load_live(b, b, json.as_ptr(), json.len(), 48000.0),
+            -1
+        );
         music_seek(b, 48000.0, 48000.0);
         assert_eq!(music_position(b), 1.0);
         music_destroy(a);
@@ -119,18 +122,16 @@ fn rich_v2() -> String {
         p["byteBeatExpression"] = serde_json::json!("t*(t>>9|t>>11)&63");
         p["zdelay"] = serde_json::json!(0.05);
         if i % 8 == 5 {
-            p["duckorbit"] = serde_json::json!([1]);
+            p["duckbus"] = serde_json::json!([1]);
             p["duckdepth"] = serde_json::json!([0.5]);
         }
         events.push(serde_json::json!({
-            "t": i as f64 * 0.04, "d": 0.3 + (i % 5) as f64 * 0.2, "track": i % 2, "orbit": i % 3,
+            "t": i as f64 * 0.04, "d": 0.3 + (i % 5) as f64 * 0.2, "track": i % 2, "bus": i % 3,
             "src": {"wave": waves[i % waves.len()]}, "note": 40 + (i % 30), "p": p
         }));
     }
-    events.push(
-        serde_json::json!({"t": 0.5, "d": 1.5, "track": 0, "orbit": 2,
-        "src": {"sample": "tone", "loop": [0.01, 0.04]}, "note": 60, "p": {"room": 0.5}}),
-    );
+    events.push(serde_json::json!({"t": 0.5, "d": 1.5, "track": 0, "bus": 2,
+        "src": {"sample": "tone", "loop": [0.01, 0.04]}, "note": 60, "p": {"room": 0.5}}));
     events.push(serde_json::json!({"t": 0.7, "d": 0.2, "track": 1,
         "src": {"wavetable": "table", "frame": 64}, "note": 50,
         "p": {"wt": 0.3, "wtenv": 0.5, "wtattack": 0.2, "warp": 0.4, "warpmode": "bendp", "warprate": 2, "warpdepth": 0.3}}));
@@ -139,12 +140,12 @@ fn rich_v2() -> String {
         .map(|i| ((i % 64) as f32 / 32.0 - 1.0) * 0.5)
         .collect();
     serde_json::json!({
-        "version": 2, "cps": 0.5, "cycles": 1, "seconds": 2, "loop": true, "seed": 3,
+        "version": 2, "bpm": 120, "bars": 1, "seconds": 2, "loop": true, "seed": 3,
         "maxPolyphony": 24,
         "master": {"gain": 0.6, "dc": 5, "limiter": "soft", "ceiling": -1,
             "compressor": {"threshold": -12, "ratio": 4, "knee": 6, "attack": 0.003, "release": 0.1, "makeup": 0}},
         "tracks": [{"name": "a"}, {"name": "b", "intensity": 0.5, "gain": 0.8}],
-        "orbits": [
+        "buses": [
             {"delaytime": 0.2, "changes": [{"t": 1.0, "delaytime": 0.3, "roomsize": 0.8}]},
             {"roomtype": "algorithmic", "roomsize": 2},
             {"ir": "tone", "irspeed": -1}
