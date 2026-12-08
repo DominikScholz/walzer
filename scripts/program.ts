@@ -3,6 +3,7 @@
 // load in the browser only; here their events are dropped with a warning.
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { evaluate } from "../src/pattern/evaluate.ts";
 import { compileProgram, type CompileResult } from "../src/score/compile.ts";
 import {
@@ -16,7 +17,7 @@ import { loadSamplePacks } from "../src/score/load-packs.ts";
 // The browser loads the sample-pack indexes when a song needs them; here, all up front.
 await loadSamplePacks();
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 
 export function compileCode(source: string): CompileResult {
   return compileProgram(evaluate(source));
