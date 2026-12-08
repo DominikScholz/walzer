@@ -65,19 +65,19 @@ test("settings are read from the chain: numbers, words, ranges and code", () => 
     "sustain",
     "release",
   ]);
-  assert.deepEqual(controlKeys("lpf"), ["cutoff", "resonance", "lpenv"]);
+  assert.deepEqual(controlKeys("lpf"), ["lpf", "lpq", "lpenv"]);
   assert.deepEqual(controlKeys("room"), ["room", "roomsize"]);
   assert.deepEqual(controlKeys("distort"), [
     "distort",
     "distortvol",
     "distorttype",
   ]);
-  assert.deepEqual(controlKeys("gate"), ["clip"]);
+  assert.deepEqual(controlKeys("gate"), ["gate"]);
   assert.equal(controlKeys("fast"), undefined);
   // The method whose first argument sets a parameter.
-  assert.equal(methodFor("cutoff"), "lpf");
-  assert.equal(methodFor("clip"), "gate");
-  assert.equal(methodFor("orbit"), "bus");
+  assert.equal(methodFor("fmi"), "fm");
+  assert.equal(methodFor("phaserrate"), "phaser");
+  assert.equal(methodFor("bus"), "bus");
   assert.equal(methodFor("roomsize"), "roomsize");
 
   const decay = read(SONG, "adsr", "decay");
@@ -88,11 +88,11 @@ test("settings are read from the chain: numbers, words, ranges and code", () => 
     ".2",
   );
   // Other calls of the chain, from any of them.
-  const cutoff = read(SONG, "adsr", "cutoff");
+  const cutoff = read(SONG, "adsr", "lpf");
   assert.equal(cutoff.kind === "number" && cutoff.value, 800);
-  const resonance = read(SONG, "lpf", "resonance");
+  const resonance = read(SONG, "lpf", "lpq");
   assert.equal(resonance.kind === "number" && resonance.value, 4);
-  const second = read(`const x = note("c").lpf(800, 6);`, "lpf", "resonance");
+  const second = read(`const x = note("c").lpf(800, 6);`, "lpf", "lpq");
   assert.equal(second.kind === "number" && second.value, 6);
   const pan = read(SONG, "lpf", "pan");
   assert.deepEqual(
@@ -132,13 +132,10 @@ test("edits keep the code's style, add what the chain does not set, and change w
     /adsr\(\.01, \.2, \.5, 1\.5\)/,
   );
   assert.match(
-    write(SONG, "lpf", "cutoff", 1234.5, { decimals: 0 }),
+    write(SONG, "lpf", "lpf", 1234.5, { decimals: 0 }),
     /lpf\(1230\)/,
   );
-  assert.match(
-    write(SONG, "lpf", "resonance", 7.26, { decimals: 1 }),
-    /lpq\(7\.3\)/,
-  );
+  assert.match(write(SONG, "lpf", "lpq", 7.26, { decimals: 1 }), /lpq\(7\.3\)/);
   assert.match(
     write(SONG, "lpf", "pan", 0.31, { end: "lo" }),
     /range\(\.31, \.8\)/,
@@ -155,10 +152,7 @@ test("edits keep the code's style, add what the chain does not set, and change w
     write(SONG, "lpf", "roomsize", 0.5),
     /\.lpf\(800\)\.roomsize\(\.5\)\.lpq/,
   );
-  assert.match(
-    write(SONG, "lpf", "clip", 0.5),
-    /\.lpf\(800\)\.gate\(\.5\)\.lpq/,
-  );
+  assert.match(write(SONG, "lpf", "fmi", 2), /\.lpf\(800\)\.fm\(2\)\.lpq/);
   assert.match(
     write(SONG, "lpf", "ftype", "ladder"),
     /\.lpf\(800\)\.ftype\("ladder"\)/,
@@ -178,7 +172,7 @@ test("edits keep the code's style, add what the chain does not set, and change w
     /adsr\(0\.01, 0\.2, 0\.5\)/,
   );
   assert.match(
-    write(`const x = sound("saw").lpf(800);`, "lpf", "resonance", 4),
+    write(`const x = sound("saw").lpf(800);`, "lpf", "lpq", 4),
     /lpf\(800, 4\)/,
   );
   // An argument further on than the next one becomes a call of its own.
@@ -232,18 +226,18 @@ test("edits keep the code's style, add what the chain does not set, and change w
       number
     >;
   const source = `export default song({ bars: 1 }, { lead: note("c4").sound("sawtooth").adsr(.01, .2, .5, .3).lpf(800) });`;
-  assert.equal(params(source).cutoff, 800);
+  assert.equal(params(source).lpf, 800);
   const edited = write(
-    write(source, "lpf", "cutoff", 2500),
+    write(source, "lpf", "lpf", 2500),
     "adsr",
     "sustain",
     0.25,
   );
-  assert.equal(params(edited).cutoff, 2500);
+  assert.equal(params(edited).lpf, 2500);
   assert.equal(params(edited).sustain, 0.25);
   // Added settings take effect as well.
-  assert.equal(params(write(source, "lpf", "resonance", 12)).resonance, 12);
-  assert.equal(params(write(source, "lpf", "hcutoff", 90)).hcutoff, 90);
+  assert.equal(params(write(source, "lpf", "lpq", 12)).lpq, 12);
+  assert.equal(params(write(source, "lpf", "hpf", 90)).hpf, 90);
 });
 
 test("curves follow the engine", () => {
@@ -295,17 +289,15 @@ test("curves follow the engine", () => {
   );
   assert.ok(longer.handles[0]!.x > attack!.x * 3);
 
-  const picture = filterPicture({ lp }, "lp", { hz: "cutoff", q: "resonance" });
+  const picture = filterPicture({ lp }, "lp", { hz: "lpf", q: "lpq" });
   const [handle] = picture.handles;
   const at = handle!.move(handle!.x, handle!.y);
-  assert.ok(
-    Math.abs(at.cutoff! - 1000) < 1 && Math.abs(at.resonance! - 6) < 0.01,
-  );
+  assert.ok(Math.abs(at.lpf! - 1000) < 1 && Math.abs(at.lpq! - 6) < 0.01);
   // A swept cutoff has no handle: its ends are the sliders.
   assert.equal(
     filterPicture({ lp: { ...lp, sweep: [200, 2000] } }, "lp", {
-      hz: "cutoff",
-      q: "resonance",
+      hz: "lpf",
+      q: "lpq",
     }).handles.length,
     0,
   );

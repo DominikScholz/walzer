@@ -185,9 +185,9 @@ export async function hover(page: Page, needle: string, nth = 0, offset = 0) {
     if (still) break;
   }
   await page.mouse.move(0, 0);
-  await expect(page.locator(".pattern-help")).toHaveCount(0);
+  await expect(page.locator(".notation-help")).toHaveCount(0);
   await page.mouse.move(point.x, point.y);
-  const help = page.locator(".pattern-help");
+  const help = page.locator(".notation-help");
   await expect(help).toBeVisible();
   return help;
 }

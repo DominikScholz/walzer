@@ -8,10 +8,10 @@ const SR: f64 = 48000.0;
 /// A one-shot score with a linear master (no saturation), so levels can be measured.
 fn score(events: Value) -> Value {
     json!({
-        "version": 2, "cps": 1, "cycles": 2, "seconds": 2, "loop": false, "tail": 1, "seed": 7,
+        "version": 2, "bpm": 240, "bars": 2, "seconds": 2, "loop": false, "tail": 1, "seed": 7,
         "master": {"gain": 1, "dc": 0, "limiter": "none", "ceiling": 0},
         "tracks": [{"name": "a"}, {"name": "b"}],
-        "orbits": [{}, {}],
+        "buses": [{}, {}],
         "events": events
     })
 }
@@ -110,23 +110,23 @@ fn low_high_and_band_pass_shape_the_spectrum_and_q_raises_the_peak() {
     let plain = left(json!({}));
     let (low, high) = (magnitude(&plain, 110.0), magnitude(&plain, 3520.0));
     assert!(low > 0.2 && high > 0.01, "{low} {high}");
-    let lp = left(json!({"cutoff": 500}));
+    let lp = left(json!({"lpf": 500}));
     assert!(magnitude(&lp, 110.0) / low > 0.9);
     assert!(magnitude(&lp, 3520.0) / high < 0.05);
-    let lp24 = left(json!({"cutoff": 500, "ftype": "24db"}));
+    let lp24 = left(json!({"lpf": 500, "ftype": "24db"}));
     assert!(magnitude(&lp24, 3520.0) < magnitude(&lp, 3520.0) * 0.2);
-    let ladder = left(json!({"cutoff": 500, "ftype": "ladder"}));
+    let ladder = left(json!({"lpf": 500, "ftype": "ladder"}));
     assert!(magnitude(&ladder, 3520.0) / high < 0.01);
-    let hp = left(json!({"hcutoff": 2000}));
+    let hp = left(json!({"hpf": 2000}));
     assert!(magnitude(&hp, 110.0) / low < 0.02);
     assert!(magnitude(&hp, 3520.0) / high > 0.7);
-    let bp = left(json!({"bandf": 990, "bandq": 5}));
+    let bp = left(json!({"bpf": 990, "bpq": 5}));
     assert!(magnitude(&bp, 990.0) / magnitude(&plain, 990.0) > 0.8);
     assert!(magnitude(&bp, 110.0) / low < 0.1);
     assert!(magnitude(&bp, 3520.0) / high < 0.1);
     // Resonance at the cutoff: a 1 kHz sine through a 1 kHz low-pass.
     let at_cutoff = |q: f64| {
-        let p = json!({"cutoff": 1000, "resonance": q});
+        let p = json!({"lpf": 1000, "lpq": q});
         let out = render(
             &score(json!([note(0.0, 1.0, "sine", hz_note(1000.0), p)])),
             0.8,
@@ -142,7 +142,7 @@ fn filter_envelopes_and_djf_move_the_cutoff() {
         let out = render(&score(json!([note(0.0, 1.5, "sawtooth", 45.0, p)])), 1.2);
         magnitude(span(&channel(&out, 0), t, t + 0.1), 1760.0)
     };
-    let env = json!({"cutoff": 200, "lpenv": 5, "lpattack": 0.6, "lpsustain": 1});
+    let env = json!({"lpf": 200, "lpenv": 5, "lpattack": 0.6, "lpsustain": 1});
     assert!(high_at(env.clone(), 0.8) > high_at(env, 0.02) * 10.0);
     // Below 0.5 the DJ filter is a low-pass, above it a high-pass.
     let plain = high_at(json!({}), 0.5);
@@ -589,7 +589,7 @@ fn delay_echoes_with_decaying_feedback_and_glides_on_changes() {
         81.0,
         json!({"delay": 1, "dry": 0, "release": 0.001})
     )]));
-    s["orbits"] = json!([{"delaytime": 0.1, "delayfeedback": 0.5}]);
+    s["buses"] = json!([{"delaytime": 0.1, "delayfeedback": 0.5}]);
     let x = channel(&render(&s, 0.6), 0);
     assert!(peak(span(&x, 0.0, 0.095)) < 1e-6);
     let echo = |k: f64| peak(span(&x, k * 0.1, k * 0.1 + 0.015));
@@ -597,7 +597,7 @@ fn delay_echoes_with_decaying_feedback_and_glides_on_changes() {
     assert!((echo(2.0) / echo(1.0) - 0.5).abs() < 0.02);
     assert!((echo(3.0) / echo(1.0) - 0.25).abs() < 0.02);
     // A timed change moves later echoes to the new spacing.
-    s["orbits"][0]["changes"] = json!([{"t": 0.15, "delaytime": 0.05}]);
+    s["buses"][0]["changes"] = json!([{"t": 0.15, "delaytime": 0.05}]);
     let x = channel(&render(&s, 0.6), 0);
     assert!(echo(1.0) > 0.3);
     assert!(peak(span(&x, 0.3, 0.6)) > 0.0);
@@ -606,7 +606,7 @@ fn delay_echoes_with_decaying_feedback_and_glides_on_changes() {
 }
 
 #[test]
-fn orbit_changes_replay_on_every_pass() {
+fn bus_changes_replay_on_every_pass() {
     let beep = |t: f64| {
         note(
             t,
@@ -618,7 +618,7 @@ fn orbit_changes_replay_on_every_pass() {
     };
     let mut s = score(json!([beep(0.0), beep(1.2)]));
     s["loop"] = json!(true);
-    s["orbits"] =
+    s["buses"] =
         json!([{"delaytime": 0.1, "delayfeedback": 0, "changes": [{"t": 1.0, "delaytime": 0.3}]}]);
     let x = channel(&render(&s, 4.0), 0);
     let echo = |t: f64| peak(span(&x, t, t + 0.015));
@@ -680,7 +680,7 @@ fn reverb_tail_length_tracks_roomsize() {
             69.0,
             json!({"room": 1, "dry": 0})
         )]));
-        s["orbits"] = json!([{"roomsize": size, "roomtype": kind}]);
+        s["buses"] = json!([{"roomsize": size, "roomtype": kind}]);
         s["tail"] = json!(8);
         let x = channel(&render(&s, 9.0), 0);
         let envelope: Vec<f32> = x.chunks(2400).map(rms).collect();
@@ -708,7 +708,7 @@ fn impulse_responses_from_samples_convolve() {
         json!({"room": 1, "dry": 0, "release": 0.001})
     )]));
     s["assets"] = json!({"hall": {"sampleRate": SR, "frames": 9600, "data": ir}});
-    s["orbits"] = json!([{"ir": "hall"}]);
+    s["buses"] = json!([{"ir": "hall"}]);
     let x = channel(&render(&s, 0.5), 0);
     let direct = peak(span(&x, 0.0, 0.02));
     let echo = peak(span(&x, 0.1, 0.12));
@@ -718,23 +718,23 @@ fn impulse_responses_from_samples_convolve() {
     );
     assert!(peak(span(&x, 0.03, 0.095)) < 1e-6);
     // Half speed stretches it: the echo arrives after 0.2 s.
-    s["orbits"][0]["irspeed"] = json!(0.5);
+    s["buses"][0]["irspeed"] = json!(0.5);
     let x = channel(&render(&s, 0.5), 0);
     assert!(peak(span(&x, 0.2, 0.22)) > direct * 0.5);
 }
 
 #[test]
-fn ducking_dips_the_target_orbit_and_recovers() {
+fn ducking_dips_the_target_bus_and_recovers() {
     let build = |duck: bool| {
-        let mut trigger = json!({"t": 0.5, "d": 0.1, "track": 1, "orbit": 0,
+        let mut trigger = json!({"t": 0.5, "d": 0.1, "track": 1, "bus": 0,
             "src": {"wave": "sine"}, "note": 60, "p": {"postgain": 0}});
         if duck {
-            trigger["p"]["duckorbit"] = json!([1]);
+            trigger["p"]["duckbus"] = json!([1]);
             trigger["p"]["duckdepth"] = json!([0.8]);
             trigger["p"]["duckattack"] = json!([0.2]);
             trigger["p"]["duckonset"] = json!([0.01]);
         }
-        let pad = json!({"t": 0, "d": 1.8, "track": 0, "orbit": 1,
+        let pad = json!({"t": 0, "d": 1.8, "track": 0, "bus": 1,
             "src": {"wave": "sine"}, "note": 69});
         channel(&render(&score(json!([pad, trigger])), 1.5), 0)
     };
@@ -876,16 +876,16 @@ fn jump_picks_up_held_notes_and_notes_across_the_wrap() {
 }
 
 #[test]
-fn live_replacement_hands_over_at_a_cycle_boundary() {
+fn live_replacement_hands_over_at_a_bar_line() {
     let events = json!([
         note(0.0, 0.3, "sine", 69.0, json!({"delay": 0.3})),
         note(0.8, 0.5, "sine", 64.0, json!({"room": 0.4})),
-        note(1.0, 0.3, "sawtooth", 57.0, json!({"cutoff": 800})),
+        note(1.0, 0.3, "sawtooth", 57.0, json!({"lpf": 800})),
         note(1.5, 0.3, "sine", 72.0, json!({}))
     ]);
     let s = score(events);
     let reference = render(&s, 3.0);
-    let boundary = SR as u64; // one cycle at 1 cps
+    let boundary = SR as u64; // one bar at 240 bpm
     let mut old = engine(&s);
     let mut mixed = render_engine(&mut old, 1.0);
     old.cut(boundary);
@@ -901,9 +901,9 @@ fn live_replacement_hands_over_at_a_cycle_boundary() {
         .fold(0f32, |m, (x, y)| m.max((x - y).abs()));
     assert!(peak(&reference) > 0.1);
     assert!(error < 1e-4, "{error}");
-    // A loop with fewer cycles starts at the same cycle index modulo its own length.
+    // A loop with fewer bars starts at the same bar index modulo its own length.
     let mut short = looping();
-    short["cycles"] = json!(1);
+    short["bars"] = json!(1);
     short["seconds"] = json!(1);
     short["events"] = json!([{"t": 0, "d": 0.1, "track": 0, "src": {"wave": "sine"}, "note": 69}]);
     let mut e = Engine::from_json_sharing(&short.to_string(), SR, &old).unwrap();
@@ -922,9 +922,9 @@ fn rendering_is_deterministic_and_independent_of_block_size() {
             0.5,
             "supersaw",
             48.0,
-            json!({"cutoff": 900, "lpenv": 2, "room": 0.3, "delay": 0.3})
+            json!({"lpf": 900, "lpenv": 2, "room": 0.3, "delay": 0.3})
         ),
-        note(0.1, 0.4, "white", 60.0, json!({"bandf": 2000, "pan": 0.2})),
+        note(0.1, 0.4, "white", 60.0, json!({"bpf": 2000, "pan": 0.2})),
         note(
             0.2,
             0.3,
@@ -947,7 +947,7 @@ fn rendering_is_deterministic_and_independent_of_block_size() {
             json!({"density": 0.3, "crush": 6})
         )
     ]));
-    s["orbits"] =
+    s["buses"] =
         json!([{"roomsize": 1.2, "changes": [{"t": 0.5, "roomsize": 2, "delaytime": 0.2}]}, {}]);
     s["loop"] = json!(true);
     let full = render(&s, 2.5);
@@ -975,18 +975,18 @@ fn invalid_scores_are_rejected_and_out_of_range_values_clamped() {
     assert!(Engine::from_json(&good.to_string(), SR).is_ok());
     for (pointer, value) in [
         ("/seconds", json!(3)),
-        ("/cps", json!(0)),
+        ("/bpm", json!(0)),
         ("/tracks", json!([])),
-        ("/orbits", json!([])),
+        ("/buses", json!([])),
         ("/events/0/src", json!({"wave": "typo"})),
         ("/events/0/src", json!({"sample": "missing"})),
         ("/events/0/track", json!(5)),
-        ("/events/0/orbit", json!(5)),
+        ("/events/0/bus", json!(5)),
         ("/events/0/d", json!(0)),
         ("/events/0/t", json!(2.5)),
         ("/events/0/p", json!({"gain": "loud"})),
         ("/events/0/p", json!({"gain": [1, 2]})),
-        ("/events/0/p", json!({"duckorbit": [7]})),
+        ("/events/0/p", json!({"duckbus": [7]})),
         ("/events/0/p", json!({"byteBeatExpression": "t+"})),
         ("/maxPolyphony", json!(0)),
         ("/tail", json!(20)),
@@ -1004,15 +1004,14 @@ fn invalid_scores_are_rejected_and_out_of_range_values_clamped() {
         (0..65).map(|i| (format!("k{i}"), json!(1))).collect();
     many["events"][0]["p"] = Value::Object(keys);
     assert!(Engine::from_json(&many.to_string(), SR).is_err());
-    // Clamped, unknown and ignored controls load.
+    // Clamped and unknown controls load.
     let mut lenient = good.clone();
-    lenient["events"][0]["p"] =
-        json!({"gain": 99, "cutoff": -5, "mystery": 1, "smear": 0.5, "vowel": "zz"});
+    lenient["events"][0]["p"] = json!({"gain": 99, "lpf": -5, "mystery": 1, "vowel": "zz"});
     assert!(Engine::from_json(&lenient.to_string(), SR).is_ok());
     // A reverb budget of 16 configurations.
     let mut rooms = good.clone();
     rooms["events"][0]["p"]["room"] = json!(0.5);
-    rooms["orbits"][0]["changes"] = json!((0..17)
+    rooms["buses"][0]["changes"] = json!((0..17)
         .map(|i| json!({"t": i as f64 * 0.1, "roomsize": 0.1 + i as f64 * 0.01}))
         .collect::<Vec<_>>());
     assert!(Engine::from_json(&rooms.to_string(), SR).is_err());
@@ -1068,7 +1067,7 @@ fn v2_c_abi_reports_loops() {
         music_jump(h, SR * 2.1);
         assert_eq!(music_active_voices(h), 1);
         music_destroy(h);
-        // v1 handles answer the new queries too.
+        // A handle without a score answers the queries too.
         let h = music_new();
         assert_eq!(music_version(h), 0);
         assert_eq!(music_ended(h), 1);
@@ -1076,26 +1075,26 @@ fn v2_c_abi_reports_loops() {
     }
 }
 
-/// 128 filtered voices and four orbits with delay and reverb, faster than real time.
+/// 128 filtered voices and four buses with delay and reverb, faster than real time.
 #[test]
-fn performance_128_voices_and_four_orbits() {
+fn performance_128_voices_and_four_buses() {
     let mut events = Vec::new();
     for i in 0..128 {
         let wave = ["sawtooth", "square", "supersaw", "triangle"][i % 4];
         let p = json!({
-            "cutoff": 400 + 30 * i, "resonance": 6, "lpenv": 2, "lpdecay": 0.5,
+            "lpf": 400 + 30 * i, "lpq": 6, "lpenv": 2, "lpdecay": 0.5,
             "delay": 0.3, "room": 0.3, "pan": (i % 8) as f64 / 7.0,
             "unison": if wave == "supersaw" { 3 } else { 1 }
         });
         let mut e = note(0.0, 12.0, wave, 36.0 + (i % 48) as f64, p);
-        e["orbit"] = json!(i % 4);
+        e["bus"] = json!(i % 4);
         events.push(e);
     }
     let mut s = score(json!(events));
-    s["cycles"] = json!(10);
+    s["bars"] = json!(10);
     s["seconds"] = json!(10);
     s["maxPolyphony"] = json!(128);
-    s["orbits"] = json!((0..4)
+    s["buses"] = json!((0..4)
         .map(
             |i| json!({"delaytime": 0.1 + 0.05 * i as f64, "delayfeedback": 0.4,
             "roomsize": 1.0 + i as f64})
@@ -1111,7 +1110,7 @@ fn performance_128_voices_and_four_orbits() {
     }
     let elapsed = started.elapsed().as_secs_f64();
     let factor = seconds / elapsed;
-    eprintln!("performance: {seconds} s of 128 voices + 4 orbits in {elapsed:.3} s = {factor:.1}x real time");
+    eprintln!("performance: {seconds} s of 128 voices + 4 buses in {elapsed:.3} s = {factor:.1}x real time");
     assert_eq!(e.active_voices(), 128);
     assert!(out.iter().all(|v| v.is_finite()));
     if cfg!(not(debug_assertions)) {
@@ -1124,19 +1123,19 @@ fn performance_128_voices_and_four_orbits() {
 fn perf_variants() {
     for (name, p, rooms) in [
         ("saw only", json!({}), false),
-        ("saw+lp", json!({"cutoff": 800, "resonance": 6}), false),
+        ("saw+lp", json!({"lpf": 800, "lpq": 6}), false),
         (
             "saw+lp+env",
-            json!({"cutoff": 800, "resonance": 6, "lpenv": 2, "lpdecay": 0.5}),
+            json!({"lpf": 800, "lpq": 6, "lpenv": 2, "lpdecay": 0.5}),
             false,
         ),
         (
-            "saw+sends no orbits fx",
+            "saw+sends no buses fx",
             json!({"delay": 0.3, "room": 0.3}),
             false,
         ),
         (
-            "saw+sends with orbits",
+            "saw+sends with buses",
             json!({"delay": 0.3, "room": 0.3}),
             true,
         ),
@@ -1146,14 +1145,14 @@ fn perf_variants() {
         let events: Vec<Value> = (0..128)
             .map(|i| {
                 let mut e = note(0.0, 12.0, "sawtooth", 36.0 + (i % 48) as f64, p.clone());
-                e["orbit"] = json!(i % 4);
+                e["bus"] = json!(i % 4);
                 e
             })
             .collect();
         let mut s = score(json!(events));
-        s["cycles"] = json!(10);
+        s["bars"] = json!(10);
         s["seconds"] = json!(10);
-        s["orbits"] = json!((0..4)
+        s["buses"] = json!((0..4)
             .map(|i| if rooms {
                 json!({"delaytime": 0.1 + 0.05 * i as f64, "roomsize": 1.0 + i as f64})
             } else {

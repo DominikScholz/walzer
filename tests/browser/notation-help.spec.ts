@@ -48,7 +48,7 @@ test("hover help explains names and notation by where a string is used", async (
   await expect(help).toContainText("Voiced full below c5");
   // A later argument of a method is explained by the parameter it sets.
   help = await hover(page, "300, 10", 0, 6);
-  await expect(help).toContainText("10: sets resonance");
+  await expect(help).toContainText("10: sets lpq");
   // A name: its signature on a line of its own.
   help = await hover(page, "voicing", 0, 2);
   await expect(help.locator("code").first()).toHaveText(".voicing()");

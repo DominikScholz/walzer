@@ -346,10 +346,10 @@ export function setTrackWindows(
 
 /**
  * Rewrite a track so that it plays at `gain`. A plain `.gain(x)` is replaced (or an
- * overriding one appended). A patterned gain (`.gain("0.9 0.5")`, `.gain(sine)`) keeps its
+ * overriding one appended). A varying gain (`.gain("0.9 0.5")`, `.gain(sine)`) keeps its
  * shape and the level moves into `.postgain()`, which multiplies every event after the
  * voice; `current` is the lane's level as played now (the first event's gain × postgain),
- * which a patterned gain needs to be scaled from.
+ * which a varying gain needs to be scaled from.
  */
 export function setTrackGain(
   source: string,
@@ -387,11 +387,11 @@ export function setTrackGain(
       },
     ];
   };
-  const patterned = gainCall !== undefined && written === undefined;
-  if (!patterned && post === undefined)
+  const varying = gainCall !== undefined && written === undefined;
+  if (!varying && post === undefined)
     return replace(gainCall, round(gain, 2), "gain");
-  // The level before postgain: the written gain, or what the patterned one plays now.
-  const base = !patterned
+  // The level before postgain: the written gain, or what the varying one plays now.
+  const base = !varying
     ? (written ?? 0.8)
     : current !== undefined
       ? current / (post ?? 1)

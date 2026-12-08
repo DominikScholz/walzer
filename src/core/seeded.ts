@@ -6,7 +6,7 @@
 // domain by its author. No state, no period: each (seed, time, draw)
 // tuple is hashed independently.
 
-/** Time grid per cycle: 2^11 * 3^2 * 5^3 * 7 = 16,128,000 steps. */
+/** Time grid per bar: 2^11 * 3^2 * 5^3 * 7 = 16,128,000 steps. */
 const GRID = 16128000;
 const TWO32 = 4294967296;
 

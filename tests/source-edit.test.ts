@@ -24,7 +24,7 @@ const gains = (source: string) =>
 const bars = (source: string, name: string) => {
   const score = compile(source),
     track = score.tracks.findIndex((t) => t.name === name),
-    perBar = score.seconds / score.cycles;
+    perBar = score.seconds / score.bars;
   return [
     ...new Set(
       score.events
@@ -202,7 +202,7 @@ export default song({ bars: 8 }, { ...drums, hats: sound("hh*8").during("2-4") }
   assert.deepEqual(gains(edited), [0.8, 0.4]);
 });
 
-test("patterned gains keep their shape and move the level into postgain", () => {
+test("varying gains keep their shape and move the level into postgain", () => {
   const code = `export default song({ bars: 1 }, {
   lead: note("c4 e4 g4 b4").gain("0.9 0.5").sound("sine"),
   pad: note("c3").gain(sine.range(0.2, 0.6)).sound("sine").postgain(0.5),
@@ -225,7 +225,7 @@ test("patterned gains keep their shape and move the level into postgain", () => 
   const bassEdit = apply(code, setTrackGain(code, "bass", 0.5));
   assert.match(bassEdit, /gain\(0\.5\)\.postgain\(1\)/);
   assert.equal(gains(bassEdit)[2], 0.5);
-  // Without the current level, or from 0, a pattern cannot be scaled.
+  // Without the current level, or from 0, a varying gain cannot be scaled.
   assert.throws(() => setTrackGain(code, "lead", 0.5), /starts at 0/);
   assert.throws(() => setTrackGain(code, "off", 0.5, 0), /starts at 0/);
 });

@@ -5,7 +5,7 @@
 // 2. Each note's sound is resolved by the sample registry (src/score/samples.ts), and its
 //    settings become the event's `p` (voice parameters only, defaults left out, envelopes
 //    completed) and the state of the bus it plays into.
-// 3. Buses (orbits) are made dense, ducked tracks get their own bus and the events that
+// 3. Buses are made dense, ducked tracks get their own bus and the events that
 //    duck them, and every bus's delay and reverb settings become a timed list of changes.
 //
 // The compiler is pure: the same program always gives the same score.
@@ -22,7 +22,7 @@ import {
   CONSUMED,
   DELAY_STATE,
   KNOWN_CONTROLS,
-  ORBIT_DEFAULTS,
+  BUS_DEFAULTS,
   REVERB_STATE,
   SYNC_RATES,
   WORD_CONTROLS,
@@ -42,8 +42,8 @@ import {
   LIMITS,
   type AssetV2,
   type EventV2,
-  type OrbitChange,
-  type OrbitV2,
+  type BusChange,
+  type BusV2,
   type ParamValue,
   type ScoreV2,
   type SourceV2,
@@ -145,11 +145,11 @@ interface Draft {
   d: number;
   track: number;
   order: number;
-  orbitLabel: number | string;
+  busLabel: number | string;
   src: SourceV2;
   note?: number;
   p: Record<string, ParamValue>;
-  /** Orbit-layer controls of this event, and whether it sends to delay / reverb. */
+  /** Bus-layer controls of this event, and whether it sends to delay / reverb. */
   bus: Record<string, number | string>;
   sendsDelay: boolean;
   sendsReverb: boolean;
@@ -167,8 +167,8 @@ class Compiler {
   readonly registry: SampleRegistry;
   /** Opt-in packs that hold sounds the program names without loading them. */
   readonly optIns = new Set<GatedPack>();
-  readonly cps: number;
-  readonly cycles: number;
+  readonly barsPerSecond: number;
+  readonly bars: number;
   readonly seconds: number;
   private order = 0;
 
@@ -185,15 +185,15 @@ class Compiler {
         this.warnings.push(
           `The sample map ${url} could not be loaded, so its sounds only fill gaps: Walzer's own sounds of the same names play instead.`,
         );
-    this.cps = program.bpm / 240;
-    if (!(this.cps >= 0.01 && this.cps <= 10))
+    this.barsPerSecond = program.bpm / 240;
+    if (!(this.barsPerSecond >= 0.01 && this.barsPerSecond <= 10))
       throw new CompileError(`The tempo must be between 2.4 and 2400 bpm.`);
-    this.cycles = options.bars ?? program.bars;
-    if (!(this.cycles > 0 && this.cycles <= LIMITS.cycles))
+    this.bars = options.bars ?? program.bars;
+    if (!(this.bars > 0 && this.bars <= LIMITS.bars))
       throw new CompileError(
-        `A song has more than 0 and at most ${LIMITS.cycles} bars.`,
+        `A song has more than 0 and at most ${LIMITS.bars} bars.`,
       );
-    this.seconds = this.cycles / this.cps;
+    this.seconds = this.bars / this.barsPerSecond;
     if (this.seconds > LIMITS.seconds)
       throw new CompileError(
         `The song lasts ${Math.round(this.seconds)} s; at most ${LIMITS.seconds} s are allowed.`,
@@ -210,7 +210,7 @@ class Compiler {
   notes(track: Program["tracks"][number], name: string): PartNote[] {
     try {
       return expand(track.part, {
-        bars: this.cycles,
+        bars: this.bars,
         seed: this.program.seed >>> 0,
         loop: this.program.loop,
       });
@@ -331,11 +331,11 @@ class Compiler {
         : found;
 
     // Timing.
-    const clip = this.number("clip", value.clip);
-    let d = (note_.length * (clip ?? 1)) / this.cps;
+    const gate = this.number("gate", value.gate);
+    let d = (note_.length * (gate ?? 1)) / this.barsPerSecond;
     if (!(d > 0)) return undefined;
     d = Math.min(d, LIMITS.gate);
-    let t = note_.start / this.cps;
+    let t = note_.start / this.barsPerSecond;
     const nudge = num(value.nudge);
     if (nudge) {
       t += nudge;
@@ -362,7 +362,7 @@ class Compiler {
       const sync = SYNC_RATES[key];
       if (sync) {
         const rate = this.number(key, raw);
-        if (rate !== undefined) p[sync] = rate * this.cps;
+        if (rate !== undefined) p[sync] = rate * this.barsPerSecond;
         continue;
       }
       const v = this.paramValue(key, raw);
@@ -374,7 +374,7 @@ class Compiler {
           ? p.gain
           : (VOICE_DEFAULTS.gain as number)) * resolved.level;
 
-    // Orbit state carried by this event.
+    // Bus state carried by this event.
     for (const key of [...DELAY_STATE, ...REVERB_STATE]) {
       const raw = value[key];
       if (raw === undefined) continue;
@@ -390,7 +390,7 @@ class Compiler {
       if (v !== undefined) bus[key] = v;
     }
     const delaysync = this.number("delaysync", value.delaysync);
-    if (delaysync !== undefined) bus.delaytime = delaysync / this.cps;
+    if (delaysync !== undefined) bus.delaytime = delaysync / this.barsPerSecond;
     if (typeof bus.delayfeedback === "number")
       bus.delayfeedback = Math.min(0.98, bus.delayfeedback);
     const sendsDelay = (num(firstOf(value.delay)) ?? 0) > 0;
@@ -406,7 +406,7 @@ class Compiler {
     } else {
       const gated =
         resolved.gated ||
-        clip !== undefined ||
+        gate !== undefined ||
         loopFlag ||
         value.release !== undefined;
       let loop = resolved.loop;
@@ -444,14 +444,14 @@ class Compiler {
         `An event of track "${trackName}" has more than ${LIMITS.paramKeys} controls.`,
       );
 
-    const orbitLabel = this.number("orbit", value.orbit) ?? 1;
+    const busLabel = this.number("bus", value.bus) ?? 1;
 
     return {
       t,
       d,
       track,
       order: this.order++,
-      orbitLabel,
+      busLabel,
       src,
       ...(note === undefined ? {} : { note: round(note, 4) }),
       p,
@@ -633,38 +633,37 @@ class Compiler {
         `The loop has ${drafts.length} events; at most ${LIMITS.events} are allowed.`,
       );
 
-    // Dense orbits: the program's orbit numbers in ascending order, then one
-    // orbit per ducked track.
-    const labels = [...new Set(drafts.map((d) => d.orbitLabel))].sort((a, b) =>
+    // Dense buses: the program's bus numbers in ascending order, then one
+    // bus per ducked track.
+    const labels = [...new Set(drafts.map((d) => d.busLabel))].sort((a, b) =>
       typeof a === "number" && typeof b === "number"
         ? a - b
         : String(a).localeCompare(String(b)),
     );
     if (!labels.length) labels.push(1);
-    const orbitOf = new Map<number | string, number>(
+    const busOf = new Map<number | string, number>(
       labels.map((l, i) => [l, i]),
     );
-    const orbitLabels: (number | string)[] = [...labels];
-    const duckOrbit = new Map<number, number>();
-    // By track name, so that lane order (which intensity groups change) leaves orbits alone.
+    const busLabels: (number | string)[] = [...labels];
+    const duckBus = new Map<number, number>();
+    // By track name, so that lane order (which intensity groups change) leaves buses alone.
     const byName = [...ducked.keys()].sort((a, b) =>
       tracks[a]!.name < tracks[b]!.name ? -1 : 1,
     );
     for (const trackIndex of byName) {
       const sample = drafts.find((d) => d.track === trackIndex);
-      const base = sample?.orbitLabel ?? labels[0]!;
-      duckOrbit.set(trackIndex, orbitLabels.length);
-      orbitLabels.push(`${base}:${tracks[trackIndex]!.name}`);
+      const base = sample?.busLabel ?? labels[0]!;
+      duckBus.set(trackIndex, busLabels.length);
+      busLabels.push(`${base}:${tracks[trackIndex]!.name}`);
     }
-    if (orbitLabels.length > LIMITS.orbits)
+    if (busLabels.length > LIMITS.buses)
       throw new CompileError(
-        `A score has at most ${LIMITS.orbits} orbits; this one needs ${orbitLabels.length}.`,
+        `A score has at most ${LIMITS.buses} buses; this one needs ${busLabels.length}.`,
       );
-    const dense = (d: Draft) =>
-      duckOrbit.get(d.track) ?? orbitOf.get(d.orbitLabel)!;
+    const dense = (d: Draft) => duckBus.get(d.track) ?? busOf.get(d.busLabel)!;
 
     // Duck triggers: `.duck()` (kick events, or the events of the named track) and an
-    // event's own `duckorbit` (the buses it ducks, by number).
+    // event's own `duckbus` (the buses it ducks, by number).
     const trackNames = tracks.map((t) => t.name);
     for (const [index, duck] of ducked)
       if (duck.by !== "kick" && !trackNames.includes(duck.by))
@@ -677,7 +676,7 @@ class Compiler {
       const depth: number[] = [];
       const attack: number[] = [];
       const onset: number[] = [];
-      const explicit = d.p.duckorbit;
+      const explicit = d.p.duckbus;
       if (explicit !== undefined) {
         const list = Array.isArray(explicit) ? explicit : [explicit];
         const at = (key: string, i: number, fallback: number) => {
@@ -686,7 +685,7 @@ class Compiler {
           return typeof v === "number" ? v : fallback;
         };
         list.forEach((label, i) => {
-          const target = orbitOf.get(
+          const target = busOf.get(
             typeof label === "number" ? label : Number(label),
           );
           if (target === undefined) return;
@@ -704,17 +703,17 @@ class Compiler {
             ? isKickSound(d.sound) || trackNames[d.track] === "kick"
             : trackNames[d.track] === duck.by;
         if (!trigger) continue;
-        targets.push(duckOrbit.get(trackIndex)!);
+        targets.push(duckBus.get(trackIndex)!);
         depth.push(duck.depth);
         attack.push(duck.attack);
         onset.push(0.001);
       }
-      delete d.p.duckorbit;
+      delete d.p.duckbus;
       delete d.p.duckdepth;
       delete d.p.duckattack;
       delete d.p.duckonset;
       if (targets.length) {
-        d.p.duckorbit = targets;
+        d.p.duckbus = targets;
         d.p.duckdepth = depth;
         d.p.duckattack = attack;
         d.p.duckonset = onset;
@@ -724,8 +723,8 @@ class Compiler {
     // Order: by onset; ties keep track order, then compiler order.
     drafts.sort((a, b) => a.t - b.t || a.track - b.track || a.order - b.order);
 
-    const orbits: OrbitV2[] = orbitLabels.map((label) => ({ label }));
-    this.orbitStates(drafts, orbits, dense);
+    const buses: BusV2[] = busLabels.map((label) => ({ label }));
+    this.busStates(drafts, buses, dense);
 
     // Assets.
     const sources: Record<string, AssetSource> = {};
@@ -760,13 +759,13 @@ class Compiler {
     const locations: (Location[] | undefined)[] = [];
     const deferred: DeferredEvent[] = [];
     for (const d of drafts) {
-      const orbit = dense(d);
+      const bus = dense(d);
       const t = Math.min(round(d.t), round(this.seconds - 1e-6));
       const event: EventV2 = {
         t,
         d: Math.max(round(d.d), 1e-6),
         track: d.track,
-        ...(orbit ? { orbit } : {}),
+        ...(bus ? { bus } : {}),
         src: d.src,
         ...(d.note === undefined ? {} : { note: d.note }),
         ...(Object.keys(d.p).length ? { p: d.p } : {}),
@@ -781,15 +780,15 @@ class Compiler {
       ...(program.title
         ? { title: program.title.slice(0, LIMITS.string) }
         : {}),
-      cps: this.cps,
-      cycles: this.cycles,
+      bpm: program.bpm,
+      bars: this.bars,
       seconds: this.seconds,
       ...(program.loop ? {} : { loop: false, tail: program.tail }),
       seed: program.seed >>> 0,
       ...(program.maxPolyphony ? { maxPolyphony: program.maxPolyphony } : {}),
       master: program.master ?? { ...DEFAULT_MASTER },
       tracks,
-      orbits,
+      buses,
       assets,
       events,
     };
@@ -814,20 +813,20 @@ class Compiler {
   }
 
   /**
-   * Orbit delay and reverb state: events that send to an effect set its
+   * Bus delay and reverb state: events that send to an effect set its
    * bus settings at their onset; a looping score starts in the state it ends in.
    */
-  private orbitStates(
+  private busStates(
     drafts: Draft[],
-    orbits: OrbitV2[],
+    buses: BusV2[],
     dense: (d: Draft) => number,
   ): void {
     const reverbs = new Set<string>();
     let reverbSeconds = 0;
     const seed = this.program.seed >>> 0;
-    orbits.forEach((orbit, index) => {
+    buses.forEach((bus, index) => {
       const defaults: Record<string, number | string | undefined> = {
-        ...ORBIT_DEFAULTS,
+        ...BUS_DEFAULTS,
         roomseed: seed,
       };
       // A looping score starts in the state it ends in: one pass finds that state, a
@@ -848,7 +847,7 @@ class Compiler {
       }
       const initial = this.program.loop ? end : { ...defaults, ...first };
       const state: Record<string, number | string | undefined> = { ...initial };
-      const changes: OrbitChange[] = [];
+      const changes: BusChange[] = [];
       for (const d of drafts) {
         if (dense(d) !== index) continue;
         const keys = [
@@ -875,7 +874,7 @@ class Compiler {
       }
       for (const [key, v] of Object.entries(initial))
         if (v !== undefined && v !== defaults[key])
-          (orbit as Record<string, unknown>)[key] = v;
+          (bus as Record<string, unknown>)[key] = v;
       // Merged changes (10 ms apart or less) may end up changing nothing.
       const kept = changes.filter((c) => Object.keys(c).length > 1);
       // Reverb budget across the score.
@@ -883,7 +882,7 @@ class Compiler {
       if (sends) {
         const config = (s: Record<string, unknown>) =>
           REVERB_STATE.map((k) => String(s[k] ?? defaults[k] ?? "")).join("|");
-        const walk: Record<string, unknown> = { ...defaults, ...orbit };
+        const walk: Record<string, unknown> = { ...defaults, ...bus };
         const configs = [config(walk)];
         for (const c of kept) {
           Object.assign(walk, c);
@@ -902,14 +901,14 @@ class Compiler {
             `The score needs ${reverbs.size} different reverbs (${round(reverbSeconds, 1)} s of room size); at most ${LIMITS.reverbs} and ${LIMITS.reverbSeconds} s are allowed.`,
           );
       }
-      if (kept.length > LIMITS.orbitChanges) {
+      if (kept.length > LIMITS.busChanges) {
         this.warn(
           `changes:${index}`,
-          `Orbit ${orbit.label} changes its effects more than ${LIMITS.orbitChanges} times; later changes are dropped.`,
+          `Bus ${bus.label} changes its effects more than ${LIMITS.busChanges} times; later changes are dropped.`,
         );
-        kept.length = LIMITS.orbitChanges;
+        kept.length = LIMITS.busChanges;
       }
-      if (kept.length) orbit.changes = kept;
+      if (kept.length) bus.changes = kept;
     });
   }
 }

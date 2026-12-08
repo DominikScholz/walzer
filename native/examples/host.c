@@ -17,9 +17,9 @@ static void audio_callback(MusicHandle* music, float* output, size_t frames) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 2) { fprintf(stderr, "Usage: music-host program.json\n"); return 2; }
+    if (argc != 2) { fprintf(stderr, "Usage: music-host score.json\n"); return 2; }
     FILE* file = fopen(argv[1], "rb");
-    if (!file) { perror("program"); return 1; }
+    if (!file) { perror("score"); return 1; }
     fseek(file, 0, SEEK_END);
     long length = ftell(file);
     if (length <= 0 || length > 64 * 1024 * 1024) { fclose(file); return 1; }

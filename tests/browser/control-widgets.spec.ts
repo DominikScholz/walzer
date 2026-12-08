@@ -144,7 +144,7 @@ test("a click pins the help until Escape or typing; selecting in a notation stri
   const errors: string[] = [];
   await open(page, errors);
   await write(page, CODE);
-  const help = page.locator(".pattern-help");
+  const help = page.locator(".notation-help");
   const click = async (needle: string, offset: number) => {
     const point = await locate(page, needle, offset);
     await page.mouse.click(point.x, point.y);

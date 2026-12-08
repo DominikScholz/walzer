@@ -25,7 +25,7 @@ fn graph_renders_the_music_node_and_delivers_intensity_changes() {
         .add_node(
             quiet,
             Some(MusicConfig {
-                program: common::program().into(),
+                score: common::score().into(),
                 ..Default::default()
             }),
         )

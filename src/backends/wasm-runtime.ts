@@ -50,9 +50,9 @@ export interface EngineExports extends WebAssembly.Exports {
   music_loop_count: (handle: number) => number;
   /** 1 when the loaded score loops forever. */
   music_looping: (handle: number) => number;
-  /** Seconds in one loop (v2) or in the song without its tail (v1). */
+  /** Seconds in one loop. */
   music_loop_seconds: (handle: number) => number;
-  /** Score format of the loaded score (1 or 2), 0 without one. */
+  /** Score format of the loaded score (2), 0 without one. */
   music_version: (handle: number) => number;
   /** 1 once the engine has rendered its last frame. */
   music_ended: (handle: number) => number;

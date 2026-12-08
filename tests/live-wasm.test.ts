@@ -30,11 +30,11 @@ const render = (
   }
 };
 
-// The browser worklet's live hand-over at a cycle boundary, through the checked-in build.
-test("WASM live hand-over at a cycle matches one continuous render across the wrap", async () => {
+// The browser worklet's live hand-over at a bar line, through the checked-in build.
+test("WASM live hand-over at a bar line matches one continuous render across the wrap", async () => {
   const e = await engine();
   const { score, samples } = await prepared(code);
-  assert.equal(score.cycles, 2);
+  assert.equal(score.bars, 2);
   const json = new TextEncoder().encode(JSON.stringify(score));
   const sr = 16000,
     block = 128;
@@ -45,7 +45,7 @@ test("WASM live hand-over at a cycle matches one continuous render across the wr
 
   const mixed = new Float32Array(frames * 2 + block * 2);
   const old = loadWasmScore(e, json, samples, sr);
-  const boundary = 3 * 2 * sr; // cycle 3 (the second cycle of the second pass)
+  const boundary = 3 * 2 * sr; // bar 3 (the second bar of the second pass)
   const head = Math.floor(boundary / block) * block;
   render(e, old, head, mixed);
   const live = loadWasmScore(e, json, {}, sr, old);

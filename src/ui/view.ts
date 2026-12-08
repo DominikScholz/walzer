@@ -20,10 +20,8 @@ export interface ViewEvent {
 
 export interface SongView {
   title: string;
-  /** Beats per minute as shown (cycles per second × 60 × beats per cycle). */
   bpm: number;
-  cps: number;
-  /** Bars (cycles) in one loop. */
+  /** Bars in one loop. */
   bars: number;
   beatsPerBar: number;
   /** Length of one loop, seconds. */
@@ -47,13 +45,12 @@ const DRUM_WAVES = new Set([
 ]);
 
 export function songView(score: ScoreV2): SongView {
-  const beats = score.beatsPerCycle ?? 4;
+  const beats = score.beatsPerBar ?? 4;
   const loop = score.loop !== false;
   return {
     title: score.title ?? "",
-    bpm: Math.round(score.cps * 60 * beats * 100) / 100,
-    cps: score.cps,
-    bars: score.cycles,
+    bpm: Math.round(score.bpm * 100) / 100,
+    bars: score.bars,
     beatsPerBar: beats,
     seconds: score.seconds,
     tail: loop ? 0 : (score.tail ?? 0),

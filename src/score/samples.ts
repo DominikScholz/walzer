@@ -173,10 +173,9 @@ const WAVES: Record<string, WaveName> = {
 };
 
 /**
- * Walzer's synth presets from the v1 instrument table, each a wave plus default controls
- * (complete envelopes, so the "one envelope control replaces the defaults" rule never
- * applies half-way). v1's FM preset becomes `sine` with `fmi`/`fmh`; `pad` becomes a
- * three-voice supersaw.
+ * Walzer's synth presets, each a wave plus default controls (complete envelopes, so the
+ * "one envelope control replaces the defaults" rule never applies half-way). The FM preset
+ * is `sine` with `fmi`/`fmh`; `pad` is a three-voice supersaw.
  */
 export const SYNTH_PRESETS: Record<
   string,
@@ -191,7 +190,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.6,
       sustain: 0.12,
       release: 0.45,
-      cutoff: 9000,
+      lpf: 9000,
     },
   },
   bell: {
@@ -203,7 +202,7 @@ export const SYNTH_PRESETS: Record<
       decay: 1.4,
       sustain: 0.03,
       release: 1.2,
-      cutoff: 9000,
+      lpf: 9000,
     },
   },
   bass: {
@@ -213,7 +212,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.22,
       sustain: 0.25,
       release: 0.09,
-      cutoff: 950,
+      lpf: 950,
     },
   },
   sub: {
@@ -223,7 +222,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.15,
       sustain: 0.65,
       release: 0.1,
-      cutoff: 500,
+      lpf: 500,
     },
   },
   lead: {
@@ -233,7 +232,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.14,
       sustain: 0.3,
       release: 0.18,
-      cutoff: 2600,
+      lpf: 2600,
     },
   },
   pluck: {
@@ -243,7 +242,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.22,
       sustain: 0.06,
       release: 0.16,
-      cutoff: 5000,
+      lpf: 5000,
     },
   },
   pad: {
@@ -253,7 +252,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.7,
       sustain: 0.65,
       release: 1.8,
-      cutoff: 1800,
+      lpf: 1800,
       unison: 3,
       detune: 0.14,
       spread: 0.5,
@@ -305,7 +304,7 @@ const INSTRUMENTS = bundled.instruments as Record<string, Zone[]>;
 const VOX = bundled.vox as Record<string, { root: number; loop?: number[] }>;
 const UZU = bundled.uzu as Record<string, string[]>;
 
-/** Walzer's one-shot sample names (v1), each one bundled file. */
+/** Walzer's one-shot sample names, each one bundled file. */
 const WALZER_SAMPLES: Record<string, string> = {
   kick: "sp-bd-haus",
   kick808: "sp-bd-808",

@@ -16,7 +16,7 @@ export interface ArrangementEditing {
   /** The track's bar windows as written in the code; undefined (after reporting why) if not editable. */
   windows(track: string): BarWindow[] | undefined;
   setWindows(track: string, windows: BarWindow[]): boolean;
-  /** `current` is the lane's level as it plays now; patterned gains are scaled from it. */
+  /** `current` is the lane's level as it plays now; varying gains are scaled from it. */
   setGain(track: string, gain: number, current: number): boolean;
   /** Why a track cannot be edited from the timeline (not written as a key of song(), …); undefined if it can. */
   locked?(track: string): string | undefined;
@@ -149,8 +149,8 @@ export class Arrangement {
     const windows = this.editing!.windows(name);
     if (!windows) return;
     const bars = this.score!.bars;
-    // Patterns loop; a clip is the bar window in which its track plays. Notes that ring
-    // past a window (or a pattern's rests inside one) make clips and windows differ a
+    // Parts loop; a clip is the bar window in which its track plays. Notes that ring
+    // past a window (or a part's rests inside one) make clips and windows differ a
     // little, so the clip belongs to the window it overlaps most.
     const overlap = ([from, to]: BarWindow) =>
       Math.min(hit.clip.end, Math.min(to, bars)) -

@@ -1,18 +1,15 @@
 //! Portable score renderer. Native game hosts and the browser AudioWorklet call the same engine.
 //!
-//! Two score formats load through [`Engine`]: v1 (patches, tracks and timed notes, see
-//! [`v1`]) and Score v2 (self-describing events with per-voice controls, shared orbit buses
-//! and seamless looping). No device is opened here.
+//! [`Engine`] loads a Score v2 (see [`v2`]): self-describing events with per-voice controls,
+//! shared buses and seamless looping. No device is opened here.
 use serde::Deserialize;
 use std::{collections::HashMap, sync::Arc};
 
 pub mod dsp;
 pub mod effects;
 mod ffi;
-pub mod v1;
 pub mod v2;
 pub use ffi::*;
-pub use v1::{Duck, Event, Patch, Program, Sweep, Track};
 
 #[cfg(feature = "firewheel")]
 pub mod firewheel_node;
@@ -35,8 +32,8 @@ pub struct Sample {
     #[serde(default)]
     pub right: Option<Vec<f32>>,
 }
-/// Recordings by the id their patches (v1) or assets (v2) name. Hosts pass these beside the
-/// program JSON, which would otherwise spell out every sample value as text.
+/// Recordings by the id the score's assets name. Hosts pass these beside the score JSON,
+/// which would otherwise spell out every sample value as text.
 pub type Samples = HashMap<String, Arc<Sample>>;
 impl Sample {
     /// Decode a mono or stereo PCM16 WAV file, the format of the bundled recordings.
@@ -91,41 +88,15 @@ struct VersionProbe {
     version: u32,
 }
 
-enum Inner {
-    V1(Box<v1::Engine>),
-    V2(Box<v2::Engine>),
-}
-/// Calls `$call` on whichever engine is loaded.
-macro_rules! each {
-    ($self:expr, $e:ident => $call:expr) => {
-        match $self {
-            Inner::V1($e) => $call,
-            Inner::V2($e) => $call,
-        }
-    };
-}
-
-/// A loaded score of either version, ready to render.
+/// A loaded score, ready to render.
 pub struct Engine {
-    inner: Inner,
+    inner: Box<v2::Engine>,
 }
 impl Engine {
     pub fn from_json(json: &str, sample_rate: f64) -> Result<Self, String> {
         Self::from_json_with(json, sample_rate, Samples::new(), None)
     }
-    /// A v1 program.
-    pub fn new(program: Program, sample_rate: f64) -> Result<Self, String> {
-        Self::with_samples(program, sample_rate, Samples::new())
-    }
-    /// Like `new`, with recordings passed beside the program instead of inside it.
-    pub fn with_samples(
-        program: Program,
-        sample_rate: f64,
-        samples: Samples,
-    ) -> Result<Self, String> {
-        v1::Engine::build(program, sample_rate, samples, None, None).map(Self::v1)
-    }
-    /// Live-coding reload: like `from_json`, but samples omitted from the program are shared
+    /// Live-coding reload: like `from_json`, but samples omitted from the score are shared
     /// from a running engine instead of being re-sent and re-parsed, and reverbs with
     /// identical settings copy its prepared impulse response instead of regenerating it.
     pub fn from_json_sharing(
@@ -136,7 +107,7 @@ impl Engine {
         Self::from_json_with(json, sample_rate, Samples::new(), Some(source))
     }
     /// The general load: `samples` are recordings passed beside the JSON, and `source` is a
-    /// running engine (of either version) to share from, as in `from_json_sharing`.
+    /// running engine to share from, as in `from_json_sharing`.
     pub fn from_json_with(
         json: &str,
         sample_rate: f64,
@@ -144,151 +115,125 @@ impl Engine {
         source: Option<&Engine>,
     ) -> Result<Self, String> {
         if json.len() > MAX_JSON {
-            return Err("Program exceeds 64 MiB".into());
+            return Err("Score exceeds 64 MiB".into());
         }
         let probe: VersionProbe = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        let shared = source.map(|s| s.samples());
-        match probe.version {
-            1 => {
-                let program: Program = serde_json::from_str(json).map_err(|e| e.to_string())?;
-                let template = source.and_then(Engine::as_v1);
-                v1::Engine::build(program, sample_rate, samples, shared, template).map(Self::v1)
-            }
-            2 => {
-                let template = source.and_then(|s| match &s.inner {
-                    Inner::V2(e) => Some(&**e),
-                    Inner::V1(_) => None,
-                });
-                v2::Engine::from_json(json, sample_rate, samples, shared, template).map(|e| Self {
-                    inner: Inner::V2(Box::new(e)),
-                })
-            }
-            _ => Err("Unsupported score version".into()),
+        if probe.version != 2 {
+            return Err("Unsupported score version".into());
         }
+        let shared = source.map(|s| s.inner.samples());
+        let template = source.map(|s| &*s.inner);
+        v2::Engine::from_json(json, sample_rate, samples, shared, template)
+            .map(|e| Self { inner: Box::new(e) })
     }
-    fn v1(engine: v1::Engine) -> Self {
-        Self {
-            inner: Inner::V1(Box::new(engine)),
-        }
+    /// The loaded score.
+    pub fn score(&self) -> &v2::score::Score {
+        self.inner.score()
     }
-    fn as_v1(&self) -> Option<&v1::Engine> {
-        match &self.inner {
-            Inner::V1(e) => Some(e),
-            Inner::V2(_) => None,
-        }
-    }
-    fn samples(&self) -> &Samples {
-        match &self.inner {
-            Inner::V1(e) => &e.samples,
-            Inner::V2(e) => e.samples(),
-        }
-    }
-    /// The loaded Score v2 engine, if this is one.
-    pub fn as_v2(&self) -> Option<&v2::Engine> {
-        match &self.inner {
-            Inner::V2(e) => Some(e),
-            Inner::V1(_) => None,
-        }
-    }
-    /// The score format: 1 or 2.
+    /// The score format: 2.
     pub fn version(&self) -> u32 {
-        match &self.inner {
-            Inner::V1(_) => 1,
-            Inner::V2(_) => 2,
-        }
+        2
     }
     /// Frames until the engine falls silent and reports its end; `u64::MAX` while looping.
     pub fn length_frames(&self) -> u64 {
-        each!(&self.inner, e => e.length_frames())
+        self.inner.length_frames()
     }
-    /// The playback position in frames: within the loop for a looping v2 score, else from
-    /// the start.
+    /// The playback position in frames: within the loop for a looping score, else from the
+    /// start.
     pub fn position(&self) -> u64 {
-        each!(&self.inner, e => e.position())
+        self.inner.position()
     }
     /// Frames rendered on the engine's timeline since the start, across loops. `seek`,
     /// `jump` and `cut` take frames on this timeline.
     pub fn timeline_frame(&self) -> u64 {
-        match &self.inner {
-            Inner::V1(e) => e.frame,
-            Inner::V2(e) => e.timeline_frame(),
-        }
+        self.inner.timeline_frame()
     }
-    /// Completed passes through the loop (0 for v1 and one-shot scores).
+    /// Completed passes through the loop (0 for one-shot scores).
     pub fn loop_count(&self) -> u64 {
-        match &self.inner {
-            Inner::V1(_) => 0,
-            Inner::V2(e) => e.loop_count(),
-        }
+        self.inner.loop_count()
     }
     /// Whether the score wraps forever.
     pub fn is_looping(&self) -> bool {
-        match &self.inner {
-            Inner::V1(_) => false,
-            Inner::V2(e) => e.is_looping(),
-        }
+        self.inner.is_looping()
     }
-    /// Length of one loop (v2) or of the song without its tail (v1), in seconds.
+    /// Length of one loop in seconds.
     pub fn loop_seconds(&self) -> f64 {
-        match &self.inner {
-            Inner::V1(e) => e.seconds(),
-            Inner::V2(e) => e.loop_seconds(),
-        }
+        self.inner.loop_seconds()
     }
     pub fn sample_rate(&self) -> f32 {
-        match &self.inner {
-            Inner::V1(e) => e.sample_rate,
-            Inner::V2(e) => e.sample_rate(),
-        }
+        self.inner.sample_rate()
     }
     /// Jump an idle engine to `frame` for a live hand-over, starting only events at or after
     /// `first_event`. Notes before it belong to the engine being replaced, so they are never
     /// duplicated. Allocation-free.
     pub fn seek(&mut self, frame: u64, first_event: u64) {
-        each!(&mut self.inner, e => e.seek(frame, first_event))
+        self.inner.seek(frame, first_event)
     }
     /// Jump to `frame` and pick up the music there: notes that began earlier and are still
     /// sounding continue from where they would be, fading in over a few milliseconds.
     /// Notes sounding before the jump stop. Allocation-free.
     pub fn jump(&mut self, frame: u64) {
-        each!(&mut self.inner, e => e.jump(frame))
+        self.inner.jump(frame)
     }
     /// Fade every sounding note out over a few milliseconds; echoes and reverberation ring on.
     pub fn fade_voices(&mut self) {
-        each!(&mut self.inner, e => e.fade_voices())
+        self.inner.fade_voices()
     }
     /// Stop starting events at or after `frame`; sounding notes and effect tails continue.
     pub fn cut(&mut self, frame: u64) {
-        each!(&mut self.inner, e => e.cut(frame))
+        self.inner.cut(frame)
     }
     /// Play `loops` more passes from the start of the current one (at least the current
-    /// pass), then let `tail` seconds ring out and end. For v1 and one-shot scores only the
-    /// tail changes.
+    /// pass), then let `tail` seconds ring out and end. For one-shot scores only the tail
+    /// changes.
     pub fn finish_after(&mut self, loops: u64, tail: f64) {
-        match &mut self.inner {
-            Inner::V1(e) => e.set_tail(tail),
-            Inner::V2(e) => e.finish_after(loops, tail),
-        }
+        self.inner.finish_after(loops, tail)
     }
     pub fn active_voices(&self) -> usize {
-        each!(&self.inner, e => e.active_voices())
+        self.inner.active_voices()
     }
     pub fn set_intensity(&mut self, value: f32) {
-        each!(&mut self.inner, e => e.set_intensity(value))
+        self.inner.set_intensity(value)
     }
-    /// Scale track `index` live, like a mixer fader (1 plays it as written). Score v2 only;
-    /// v1 programs ignore it.
+    /// Scale track `index` live, like a mixer fader (1 plays it as written).
     pub fn set_track_trim(&mut self, index: usize, value: f32) {
-        if let Inner::V2(e) = &mut self.inner {
-            e.set_track_trim(index, value)
-        }
+        self.inner.set_track_trim(index, value)
     }
-    /// Interleaved stereo output; allocation-free after program load. A host may supply any
-    /// block size.
+    /// Interleaved stereo output; allocation-free after the score is loaded. A host may
+    /// supply any block size.
     pub fn process(&mut self, output: &mut [f32]) {
-        each!(&mut self.inner, e => e.process(output))
+        self.inner.process(output)
     }
     pub(crate) fn render_block(&mut self, frames: usize) -> *const f32 {
-        each!(&mut self.inner, e => e.render_block(frames))
+        self.inner.render_block(frames)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn wav_files_decode_to_the_channels_they_hold() {
+        let frames: [[i16; 2]; 3] = [[0, 0], [16384, -16384], [-32768, 32767]];
+        let mut file = b"RIFF\0\0\0\0WAVEfmt ".to_vec();
+        file.extend(16u32.to_le_bytes());
+        for field in [1u16, 2] {
+            file.extend(field.to_le_bytes());
+        }
+        file.extend(24000u32.to_le_bytes());
+        file.extend(96000u32.to_le_bytes());
+        for field in [4u16, 16] {
+            file.extend(field.to_le_bytes());
+        }
+        file.extend(b"data");
+        file.extend(12u32.to_le_bytes());
+        file.extend(frames.iter().flatten().flat_map(|v| v.to_le_bytes()));
+        let sample = Sample::from_wav(&file).unwrap();
+        assert_eq!(sample.sample_rate, 24000.0);
+        assert_eq!(sample.data, [0.0, 0.5, -1.0]);
+        assert_eq!(sample.right.unwrap(), [0.0, -0.5, 32767.0 / 32768.0]);
+        assert!(Sample::from_wav(&file[..file.len() - 1]).is_err());
+        file[20] = 3; // not PCM
+        assert!(Sample::from_wav(&file).is_err());
     }
 }

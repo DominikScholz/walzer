@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ORBIT_DEFAULTS } from "../src/score/controls.ts";
+import { BUS_DEFAULTS } from "../src/score/controls.ts";
 import { DEFAULT_MASTER } from "../src/core/song.ts";
 import { renderWasmScore } from "../src/backends/wasm-runtime.ts";
 import { compile, engineModule, prepared } from "./helpers-v2.ts";
@@ -13,12 +13,12 @@ import { compile, engineModule, prepared } from "./helpers-v2.ts";
 const one = (part: string) =>
   `export default song({ bars: 1 }, { a: ${part} });`;
 
-test("orbit defaults agree with the engine's", async () => {
+test("bus defaults agree with the engine's", async () => {
   const score = await readFile("native/src/v2/score.rs", "utf8");
-  assert.match(score, new RegExp(`delaytime: ${ORBIT_DEFAULTS.delaytime},`));
+  assert.match(score, new RegExp(`delaytime: ${BUS_DEFAULTS.delaytime},`));
   assert.match(
     score,
-    new RegExp(`delayfeedback: ${ORBIT_DEFAULTS.delayfeedback},`),
+    new RegExp(`delayfeedback: ${BUS_DEFAULTS.delayfeedback},`),
   );
 });
 

@@ -15,21 +15,21 @@ const STEADY_LOOP_SECONDS = 60;
 
 /**
  * One track alone, before the master stage. Events of other tracks that duck this track's
- * orbits stay in, silenced, so its ducking still shows.
+ * buses stay in, silenced, so its ducking still shows.
  */
 export function waveformStem(score: ScoreV2, track: number): ScoreV2 {
-  const orbits = new Set(
-    score.events.filter((e) => e.track === track).map((e) => e.orbit ?? 0),
+  const buses = new Set(
+    score.events.filter((e) => e.track === track).map((e) => e.bus ?? 0),
   );
   const events = score.events.flatMap((e) => {
     if (e.track === track) return [e];
-    const targets = e.p?.duckorbit;
+    const targets = e.p?.duckbus;
     const list = Array.isArray(targets)
       ? targets
       : typeof targets === "number"
         ? [targets]
         : [];
-    if (!list.some((o) => orbits.has(o))) return [];
+    if (!list.some((o) => buses.has(o))) return [];
     const p: Record<string, ParamValue> = { ...e.p, postgain: 0 };
     delete p.delay;
     delete p.room;
@@ -41,7 +41,7 @@ export function waveformStem(score: ScoreV2, track: number): ScoreV2 {
     used.add(
       "wave" in e.src ? "" : "sample" in e.src ? e.src.sample : e.src.wavetable,
     );
-  for (const o of score.orbits) {
+  for (const o of score.buses) {
     if (o.ir) used.add(o.ir);
     for (const c of o.changes ?? []) if (c.ir) used.add(c.ir);
   }

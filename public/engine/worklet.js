@@ -256,9 +256,8 @@ class MusicProcessor extends AudioWorkletProcessor {
     this.port.postMessage({
       type: "scheduled",
       version: record.version,
-      bar,
-      // The cycle within the playing loop where the change takes over.
-      cycle: Math.round((at.position * sampleRate) / active.bar),
+      // The bar of the playing loop where the change takes over.
+      bar: Math.round((at.position * sampleRate) / active.bar),
       at: at.position,
       position: this.where(record, this.pending.start).position,
     });

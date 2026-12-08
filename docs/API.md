@@ -548,11 +548,11 @@ After adding or changing samples: commit and push them, then run
 
    const program = evaluate(source); // throws EvaluationError with line and column
    const { score, warnings } = compileProgram(program);
-   console.log(score.cycles, score.events.length, program.warnings, warnings);
+   console.log(score.bars, score.events.length, program.warnings, warnings);
    console.log(validateScore(score)); // [] when valid
    ```
 
-   Check the loop length in bars (`score.cycles`), the number of notes per track and that
+   Check the loop length in bars (`score.bars`), the number of notes per track and that
    there are no warnings (unknown sounds, unknown parameters, missing bank sounds). In this
    repository, import from `./src/index.ts` instead.
 

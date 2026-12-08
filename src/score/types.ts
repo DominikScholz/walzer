@@ -3,21 +3,22 @@
 export interface ScoreV2 {
   version: 2;
   title?: string;
-  /** Cycles per second, 0.01–10. */
-  cps: number;
-  /** Loop length in cycles, 1–1024. */
-  cycles: number;
-  /** cycles / cps, ≤ 2048 s. */
+  /** Beats per minute; one bar lasts between 0.1 and 100 s. */
+  bpm: number;
+  /** Length in bars, at most 1024. */
+  bars: number;
+  /** bars × `barSeconds`, ≤ 2048 s. */
   seconds: number;
   loop?: boolean;
   /** Seconds after a one-shot score ends, 0–15. */
   tail?: number;
   seed?: number;
   maxPolyphony?: number;
-  beatsPerCycle?: number;
+  /** Beats in a bar, 1–32; 4 when absent. */
+  beatsPerBar?: number;
   master?: MasterV2;
   tracks: TrackV2[];
-  orbits: OrbitV2[];
+  buses: BusV2[];
   assets?: Record<string, AssetV2>;
   /** Sorted by `t`. */
   events: EventV2[];
@@ -44,8 +45,8 @@ export interface TrackV2 {
   gain?: number;
 }
 
-/** Shared-bus settings an orbit holds (the state at t = 0, and in changes). */
-export interface OrbitSettings {
+/** The settings a bus holds (the state at t = 0, and in changes). */
+export interface BusSettings {
   delaytime?: number;
   delayfeedback?: number;
   roomsize?: number;
@@ -61,14 +62,14 @@ export interface OrbitSettings {
   irspeed?: number;
 }
 
-export interface OrbitChange extends OrbitSettings {
+export interface BusChange extends BusSettings {
   /** Seconds from the start of the loop. */
   t: number;
 }
 
-export interface OrbitV2 extends OrbitSettings {
+export interface BusV2 extends BusSettings {
   label?: number | string;
-  changes?: OrbitChange[];
+  changes?: BusChange[];
 }
 
 export type SourceV2 =
@@ -115,7 +116,7 @@ export interface EventV2 {
   /** Gate length in seconds. */
   d: number;
   track: number;
-  orbit?: number;
+  bus?: number;
   src: SourceV2;
   /** MIDI note, fractional allowed. */
   note?: number;
@@ -137,8 +138,8 @@ export interface AssetV2 {
 export const LIMITS = {
   events: 100_000,
   tracks: 32,
-  orbits: 16,
-  orbitChanges: 1024,
+  buses: 16,
+  busChanges: 1024,
   reverbs: 16,
   reverbSeconds: 40,
   assets: 256,
@@ -148,5 +149,9 @@ export const LIMITS = {
   seconds: 2048,
   gate: 2048,
   tail: 15,
-  cycles: 1024,
+  bars: 1024,
 } as const;
+
+/** The length of one bar of `score` in seconds. */
+export const barSeconds = (score: Pick<ScoreV2, "bpm" | "beatsPerBar">) =>
+  (60 * (score.beatsPerBar ?? 4)) / score.bpm;

@@ -36,8 +36,8 @@ const close = (a: number, b: number, eps = 1e-6) =>
 // ---- song length --------------------------------------------------------------------------
 
 test("song length: the bars of song(), eight by default", () => {
-  assert.equal(one(`sound("bd sd")`, "").score.cycles, 8);
-  assert.equal(one(`sound("bd sd")`, "bars: 3").score.cycles, 3);
+  assert.equal(one(`sound("bd sd")`, "").score.bars, 8);
+  assert.equal(one(`sound("bd sd")`, "bars: 3").score.bars, 3);
   assert.equal(one(`sound("<bd sd hh>")`, "bars: 3").score.events.length, 3);
   // Nothing about a part changes the length: a slow part is cut, a short one repeats.
   assert.equal(one(`sound("bd sd").slow(4)`, "bars: 2").score.events.length, 1);
@@ -56,7 +56,7 @@ test("song length: the bars of song(), eight by default", () => {
     [0],
   );
   const program = evaluate(song(`a: sound("bd")`, "bars: 3"));
-  assert.equal(compileProgram(program, { bars: 2 }).score.cycles, 2);
+  assert.equal(compileProgram(program, { bars: 2 }).score.bars, 2);
 });
 
 test("song settings: title, seed, polyphony and master reach the score", () => {
@@ -98,7 +98,7 @@ test("onsets and gates are in seconds", () => {
   );
   const score = one(`sound("bd*4")`, "bpm: 480, bars: 1").score;
   assert.equal(score.seconds, 0.5);
-  assert.equal(score.cps, 2);
+  assert.equal(score.bpm, 480);
   assert.deepEqual(
     score.events.map((e) => e.t),
     [0, 0.125, 0.25, 0.375],
@@ -285,7 +285,7 @@ test("Walzer names, presets and General MIDI names map onto bundled sounds", () 
   assert.match(ids[3]!, /^font-/);
   const [bass] = events(`note("c2").sound("bass").lpf(400)`);
   assert.deepEqual(bass!.src, { wave: "sawtooth" });
-  assert.equal(bass!.p!.cutoff, 400);
+  assert.equal(bass!.p!.lpf, 400);
   assert.equal(bass!.p!.decay, 0.22);
   const [keys] = events(`note("c4").sound("keys")`);
   assert.equal(keys!.p!.fmi, 1.2);
@@ -394,8 +394,8 @@ test("defaults are left out of p; other values are written, each argument under 
     decay: 0.2,
     sustain: 0.5,
     release: 0.3,
-    cutoff: 800,
-    resonance: 4,
+    lpf: 800,
+    lpq: 4,
     fmi: 2,
     fmh: 3,
     vib: 5,
@@ -427,7 +427,7 @@ test("one envelope setting fills in the rest", () => {
   });
   const [lp] = events(`note("c").sound("sine").lpf(300, undefined, 2)`);
   assert.deepEqual(lp!.p, {
-    cutoff: 300,
+    lpf: 300,
     lpenv: 2,
     lpattack: 0.005,
     lpdecay: 0.14,
@@ -478,7 +478,7 @@ test("sync rates are rounds per bar, in hertz; delaysync is bars, in seconds", (
   // A bar lasts half a second: four rounds a bar are 8 Hz.
   assert.equal(r.score.events[0]!.p!.tremolo, 8);
   assert.equal(r.score.events[0]!.p!.lprate, 4);
-  assert.equal(r.score.orbits[0]!.delaytime, 0.125);
+  assert.equal(r.score.buses[0]!.delaytime, 0.125);
 });
 
 // ---- buses ------------------------------------------------------------------------------------
@@ -488,16 +488,16 @@ test("buses are dense and keep their number; feedback and the number of reverbs 
     song(`a: sound("bd").bus(3), b: sound("hh"), c: sound("sd").bus(7)`),
   );
   assert.deepEqual(
-    r.score.orbits.map((o) => o.label),
+    r.score.buses.map((o) => o.label),
     [1, 3, 7],
   );
   const byTrack = Object.fromEntries(
-    r.score.events.map((e) => [e.track, e.orbit ?? 0]),
+    r.score.events.map((e) => [e.track, e.bus ?? 0]),
   );
   assert.deepEqual(byTrack, { 0: 1, 1: 0, 2: 2 });
   // Delay feedback is capped at 0.98.
   assert.equal(
-    one(`sound("bd").delay(.5, .25, 1.5)`).score.orbits[0]!.delayfeedback,
+    one(`sound("bd").delay(.5, .25, 1.5)`).score.buses[0]!.delayfeedback,
     0.98,
   );
   // Too many distinct reverbs are refused.
@@ -509,11 +509,11 @@ test("buses are dense and keep their number; feedback and the number of reverbs 
 
 test("bus settings change only with notes that send to the effect, inside the song", () => {
   const r = one(`sound("bd*4").room("0.5 0 0.5 0.5", "2 9 4 4")`);
-  const [orbit] = r.score.orbits;
+  const [bus] = r.score.buses;
   // Looping: the state at t = 0 is the state at the end of the loop.
-  assert.equal(orbit!.roomsize, 4);
+  assert.equal(bus!.roomsize, 4);
   // The note without a send (room size 9) changes nothing.
-  assert.deepEqual(orbit!.changes, [
+  assert.deepEqual(bus!.changes, [
     { t: 0, roomsize: 2 },
     { t: 1, roomsize: 4 },
   ]);
@@ -525,8 +525,8 @@ test("bus settings change only with notes that send to the effect, inside the so
   ).score;
   assert.equal(once.loop, false);
   assert.equal(once.tail, 1);
-  assert.equal(once.orbits[0]!.delaytime, 0.3);
-  assert.deepEqual(once.orbits[0]!.changes, [{ t: 1, delaytime: 0.6 }]);
+  assert.equal(once.buses[0]!.delaytime, 0.3);
+  assert.deepEqual(once.buses[0]!.changes, [{ t: 1, delaytime: 0.6 }]);
 
   // A note nudged to a millionth of a second before the loop's end: its bus change stays
   // inside the loop too.
@@ -534,14 +534,14 @@ test("bus settings change only with notes that send to the effect, inside the so
     `note("c4*2").delay(.3, "0.2 0.3").nudge("0 0.9999998")`,
     "bpm: 120, bars: 1",
   );
-  const changes = score.orbits[0]!.changes ?? [];
+  const changes = score.buses[0]!.changes ?? [];
   assert.ok(changes.length > 0);
   for (const change of changes)
     assert.ok(change.t < score.seconds, `${change.t}`);
   for (const event of score.events) assert.ok(event.t < score.seconds);
   // The validator holds bus changes to the same bound as the engine.
   const bad = structuredClone(score);
-  bad.orbits[0]!.changes![0]!.t = bad.seconds;
+  bad.buses[0]!.changes![0]!.t = bad.seconds;
   assert.ok(validateScore(bad).some((e) => /changes\[0\]\.t/.test(e)));
 });
 
@@ -552,7 +552,7 @@ test("each changes every track", () => {
       "bars: 1, each: (track) => track.roomsize(5)",
     ),
   );
-  assert.equal(r.score.orbits[0]!.roomsize, 5);
+  assert.equal(r.score.buses[0]!.roomsize, 5);
   assert.throws(
     () => compile(song(`a: sound("bd")`, "each: 3")),
     /each must be a function/,
@@ -573,20 +573,20 @@ test(".duck(): the ducked track gets its own bus; kicks, or the track it names, 
   );
   const { score } = r;
   assert.deepEqual(
-    score.orbits.map((o) => o.label),
+    score.buses.map((o) => o.label),
     [1, "1:bass"],
   );
   const kicks = score.events.filter((e) => e.track === 0);
   assert.equal(kicks.length, 2);
   for (const k of kicks)
     assert.deepEqual(k.p, {
-      duckorbit: [1],
+      duckbus: [1],
       duckdepth: [0.3],
       duckattack: [0.2],
       duckonset: [0.001],
     });
   for (const b of score.events.filter((e) => e.track === 1)) {
-    assert.equal(b.orbit, 1);
+    assert.equal(b.bus, 1);
     assert.equal(b.p, undefined);
   }
   for (const h of score.events.filter((e) => e.track === 2))
@@ -598,7 +598,7 @@ test(".duck(): the ducked track gets its own bus; kicks, or the track it names, 
   snare: sound("~ sd"),
   pad: note("c3").sound("sawtooth").duck(0.5, 0.3, "snare")`),
   ).score;
-  const triggers = named.events.filter((e) => e.p?.duckorbit);
+  const triggers = named.events.filter((e) => e.p?.duckbus);
   assert.deepEqual(
     triggers.map((e) => named.tracks[e.track]!.name),
     ["snare"],
@@ -615,15 +615,15 @@ test(".duck(): the ducked track gets its own bus; kicks, or the track it names, 
   ]);
 });
 
-test("duckorbit targets are mapped to dense buses", () => {
+test("duckbus targets are mapped to dense buses", () => {
   const r = compile(
     song(
-      `a: sound("bd*2").set({ duckorbit: 2, duckdepth: .5 }), b: note("c2").sound("sine").bus(2)`,
+      `a: sound("bd*2").set({ duckbus: 2, duckdepth: .5 }), b: note("c2").sound("sine").bus(2)`,
     ),
   );
   const [k] = r.score.events.filter((e) => e.track === 0);
   assert.deepEqual(k!.p, {
-    duckorbit: [1],
+    duckbus: [1],
     duckdepth: [0.5],
     duckattack: [0.1],
     duckonset: [0.003],

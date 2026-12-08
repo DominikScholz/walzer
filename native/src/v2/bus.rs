@@ -1,4 +1,4 @@
-//! Orbits: the shared buses of Score v2. Each sums the dry signal of its voices, runs one
+//! The shared buses of a score. Each sums the dry signal of its voices, runs one
 //! feedback delay and feeds one reverb (crossfading when the reverb changes), and ducks the
 //! sum when a trigger event asks it to.
 use super::score::Reverb;
@@ -32,7 +32,7 @@ pub struct DelayLine {
     feedback_step: f32,
 }
 impl DelayLine {
-    /// `max` is the longest delay time (seconds) the orbit ever uses.
+    /// `max` is the longest delay time (seconds) the bus ever uses.
     pub fn new(max: f32, sr: f32, time: f32, feedback: f32) -> Self {
         let frames = (max * sr).ceil() as usize + 4;
         let time = (time * sr).max(1.0);
@@ -184,7 +184,7 @@ enum Room {
         filters: [Box<dyn AudioUnit>; 2],
     },
 }
-/// One reverb, fed by one orbit (or several identical, unducked ones).
+/// One reverb, fed by one bus (or several identical, unducked ones).
 pub struct ReverbUnit {
     pub config: Reverb,
     room: Room,
@@ -193,7 +193,7 @@ pub struct ReverbUnit {
     pub input: [[f32; 2]; FX_BLOCK],
     pub output: [[f32; 2]; FX_BLOCK],
     idle: usize,
-    /// The orbit whose duck stage the output passes through; `None` goes to the master.
+    /// The bus whose duck stage the output passes through; `None` goes to the master.
     pub owner: Option<usize>,
 }
 /// Resample an impulse-response recording from `begin` at `speed`, scaled like Web Audio's
@@ -282,7 +282,7 @@ impl ReverbUnit {
                 )
             }
             Reverb::Algorithmic { size, lowpass } => {
-                // The v1 room: band-limited input into FunDSP's stereo reverb.
+                // Band-limited input into FunDSP's stereo reverb.
                 let mut node: Box<dyn AudioUnit> = Box::new(reverb_stereo(10.0, *size, 0.65));
                 node.set_sample_rate(sr as f64);
                 node.allocate();
@@ -363,16 +363,16 @@ impl ReverbUnit {
     }
 }
 
-/// The orbit's settings over the loop, in frames.
+/// The bus's settings over the loop, in frames.
 pub struct Change {
     pub offset: u64,
     pub delaytime: f32,
     pub delayfeedback: f32,
-    /// Index of the reverb unit, if the orbit has a reverb.
+    /// Index of the reverb unit, if the bus has a reverb.
     pub unit: Option<usize>,
 }
 
-pub struct OrbitBus {
+pub struct Bus {
     pub dry: [[f32; 2]; FX_BLOCK],
     pub delay_send: [[f32; 2]; FX_BLOCK],
     pub room_send: [[f32; 2]; FX_BLOCK],
@@ -389,7 +389,7 @@ pub struct OrbitBus {
     pub crossfade_step: f32,
     pub used: bool,
 }
-impl OrbitBus {
+impl Bus {
     pub fn apply(&mut self, change: usize, sr: f32, snap: bool) {
         let c = &self.changes[change];
         if let Some(delay) = &mut self.delay {

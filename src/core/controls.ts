@@ -49,12 +49,12 @@ pcurve       pcurve
 panchor      panchor
 vib          vib vibmod
 vibmod       vibmod
-lpf          cutoff resonance lpenv
-lpq          resonance
-hpf          hcutoff hresonance hpenv
-hpq          hresonance
-bpf          bandf bandq bpenv
-bpq          bandq
+lpf          lpf lpq lpenv
+lpq          lpq
+hpf          hpf hpq hpenv
+hpq          hpq
+bpf          bpf bpq bpenv
+bpq          bpq
 ftype        ftype
 drive        drive
 fanchor      fanchor
@@ -99,8 +99,8 @@ loop         loop
 loopBegin    loopBegin
 loopEnd      loopEnd
 cut          cut
-gate         clip
-bus          orbit
+gate         gate
+bus          bus
 dry          dry
 delay        delay delaytime delayfeedback
 delaytime    delaytime

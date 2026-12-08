@@ -11,7 +11,7 @@ import {
   CONSUMED,
   DELAY_STATE,
   KNOWN_CONTROLS,
-  ORBIT_DEFAULTS,
+  BUS_DEFAULTS,
   REVERB_STATE,
   SYNC_RATES,
   VOICE_CONTROLS,
@@ -31,13 +31,8 @@ for (const line of rust.slice(rust.indexOf("\ncontrols! {")).split("\n")) {
 
 test("the compiler's list of voice controls is the engine's", () => {
   assert.ok(engine.size > 150, `${engine.size} controls read from the engine`);
-  const read = [...engine]
-    .filter(([name, { kind }]) => kind !== "Ignored" && !name.startsWith("_"))
-    .map(([name]) => name);
+  const read = [...engine.keys()].filter((name) => !name.startsWith("_"));
   assert.deepEqual([...VOICE_CONTROLS].sort(), read.sort());
-  // A name the engine only accepts never reaches it from a song.
-  for (const [name, { kind }] of engine)
-    if (kind === "Ignored") assert.ok(!VOICE_CONTROLS.has(name), name);
 });
 
 test("controls with a list as their value are the engine's", () => {
@@ -66,7 +61,7 @@ test("controls that take a name are the engine's; the rest take numbers only", (
     ],
     [
       `note("c").lpf("bright")`,
-      /\.lpf\(\) takes a number for "cutoff", not "bright"/,
+      /\.lpf\(\) takes a number for "lpf", not "bright"/,
     ],
     [
       `note("c").delay(.5, "long")`,
@@ -75,7 +70,7 @@ test("controls that take a name are the engine's; the rest take numbers only", (
     [`note("c").room("big")`, /\.room\(\) takes a number/],
     [
       `note("c").bus("drums")`,
-      /\.bus\(\) takes a number for "orbit", not "drums"/,
+      /\.bus\(\) takes a number for "bus", not "drums"/,
     ],
     [`note("c").tremolosync("fast")`, /\.tremolosync\(\) takes a number/],
     [`note("c").set({ cut: "x" })`, /takes a number for "cut", not "x"/],
@@ -90,8 +85,8 @@ test("controls that take a name are the engine's; the rest take numbers only", (
   // The validator holds a hand-written score to the same rule.
   const { score } = compile(songCode(`a: note("c").lpf(400)`));
   const bad = structuredClone(score);
-  bad.events[0]!.p!.cutoff = "bright";
-  assert.ok(validateScore(bad).some((e) => /p\.cutoff: not a number/.test(e)));
+  bad.events[0]!.p!.lpf = "bright";
+  assert.ok(validateScore(bad).some((e) => /p\.lpf: not a number/.test(e)));
 });
 
 test("defaults the compiler leaves out are the engine's defaults", () => {
@@ -105,7 +100,7 @@ test("defaults the compiler leaves out are the engine's defaults", () => {
     ["spread", 0.6],
     ["detune", 0.2],
     ["density", 0.03],
-    ["resonance", 1],
+    ["lpq", 1],
     ["vibmod", 0.5],
   ] as const)
     assert.equal(engine.get(name)?.value, value, name);
@@ -120,7 +115,7 @@ test("every parameter belongs to exactly one group", () => {
   }
   for (const name of [...DELAY_STATE, ...REVERB_STATE])
     assert.ok(CONSUMED.has(name), name);
-  for (const name of Object.keys(ORBIT_DEFAULTS))
+  for (const name of Object.keys(BUS_DEFAULTS))
     assert.ok(
       ([...DELAY_STATE, ...REVERB_STATE] as string[]).includes(name),
       name,

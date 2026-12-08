@@ -1,6 +1,6 @@
 // Notation written as JavaScript: seq(0, 2, 4).fast(2) is "[0 2 4]*2". Each builder
 // returns a `Notation`, which is exactly the string it stands for, so everything that
-// reads notation takes both forms. Use them to compute a pattern in code:
+// reads notation takes both forms. Use them to compute notation in code:
 //
 //   note(cat(...roots.map((root) => seq(root, root + 7))))
 //

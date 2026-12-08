@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a pattern function, instrument, effect or workflow
+description: Suggest notation, a method, an instrument, an effect or a workflow
 labels: [enhancement]
 body:
   - type: textarea

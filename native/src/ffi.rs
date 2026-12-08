@@ -72,7 +72,7 @@ unsafe fn load(
 }
 #[no_mangle]
 /// Stage one recording for the next `music_load` or `music_load_live` on this handle, which
-/// consumes it. Programs name it by `id` (UTF-8) in a patch's `sample`. `left` and `right`
+/// consumes it. A score's asset names it by `id` (UTF-8). `left` and `right`
 /// each hold `frames` native-endian f32 values within -1..1; `right` is null for mono.
 /// # Safety
 /// `handle` must be a live, exclusively accessed engine handle. `id` must point to `id_len`
@@ -239,7 +239,7 @@ pub unsafe extern "C" fn music_track_trim(handle: *mut MusicHandle, index: u32, 
     }
 }
 #[no_mangle]
-/// Seconds into the song, or into the current loop of a looping v2 score.
+/// Seconds into the song, or into the current loop of a looping score.
 /// # Safety
 /// `handle` must be null or a live handle with no concurrent mutation or destruction.
 pub unsafe extern "C" fn music_position(handle: *const MusicHandle) -> f64 {
@@ -277,14 +277,14 @@ unsafe fn engine<'a>(handle: *const MusicHandle) -> Option<&'a Engine> {
 #[no_mangle]
 /// Frames rendered since the start of the engine's timeline, across loops: the frame that
 /// `music_seek`, `music_jump` and `music_cut` address. Equal to `music_position` × rate for
-/// v1 and one-shot scores.
+/// one-shot scores.
 /// # Safety
 /// `handle` must be null or a live handle with no concurrent mutation or destruction.
 pub unsafe extern "C" fn music_frame(handle: *const MusicHandle) -> f64 {
     engine(handle).map_or(0.0, |e| e.timeline_frame() as f64)
 }
 #[no_mangle]
-/// Completed passes through the loop of a looping v2 score; 0 otherwise.
+/// Completed passes through the loop of a looping score; 0 otherwise.
 /// # Safety
 /// `handle` must be null or a live handle with no concurrent mutation or destruction.
 pub unsafe extern "C" fn music_loop_count(handle: *const MusicHandle) -> f64 {
@@ -298,14 +298,14 @@ pub unsafe extern "C" fn music_looping(handle: *const MusicHandle) -> i32 {
     engine(handle).map_or(0, |e| e.is_looping() as i32)
 }
 #[no_mangle]
-/// Seconds in one loop (v2) or in the song without its tail (v1).
+/// Seconds in one loop.
 /// # Safety
 /// `handle` must be null or a live handle with no concurrent mutation or destruction.
 pub unsafe extern "C" fn music_loop_seconds(handle: *const MusicHandle) -> f64 {
     engine(handle).map_or(0.0, |e| e.loop_seconds())
 }
 #[no_mangle]
-/// Score format of the loaded score (1 or 2), 0 without a score.
+/// Score format of the loaded score (2), 0 without a score.
 /// # Safety
 /// `handle` must be null or a live handle with no concurrent mutation or destruction.
 pub unsafe extern "C" fn music_version(handle: *const MusicHandle) -> u32 {
@@ -321,7 +321,7 @@ pub unsafe extern "C" fn music_ended(handle: *const MusicHandle) -> i32 {
 }
 #[no_mangle]
 /// Play `loops` passes counted from the start of the current one, then ring out for `tail`
-/// seconds and end. For v1 and one-shot scores only the tail changes.
+/// seconds and end. For one-shot scores only the tail changes.
 /// # Safety
 /// `handle` must be null or a live handle with exclusive access for this call.
 pub unsafe extern "C" fn music_finish_after(handle: *mut MusicHandle, loops: f64, tail: f64) {

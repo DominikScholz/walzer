@@ -1,4 +1,4 @@
-use music_engine::{Engine, Program, Sample, Samples};
+use music_engine::{Engine, Sample, Samples};
 use std::{
     env,
     fs::File,
@@ -11,7 +11,7 @@ const USAGE: &str =
     "Usage: music-render score.json output.wav [sample-rate] [intensity] [samples-dir] \
 [--loops N] [--tail SECONDS]
 
-Renders a v1 program, or a Score v2 for N loops (default 1) followed by its tail.";
+Renders a score for N loops (default 1) followed by its tail.";
 
 /// Read `<dir>/<id>.wav` for every id not already present.
 fn load_samples<'a>(
@@ -66,35 +66,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let json = std::fs::read_to_string(&args[0])?;
     let header: serde_json::Value = serde_json::from_str(&json)?;
-    let mut engine = if header["version"] == 2 {
-        // Assets the score names without inline PCM are read from <samples-dir>/<id>.wav.
-        let assets = header["assets"].as_object().cloned().unwrap_or_default();
-        let ids: Vec<String> = assets.keys().cloned().collect();
-        let samples = load_samples(args.get(4), ids.iter(), |id| {
-            assets[id].get("data").is_some()
-        })?;
-        drop(header);
-        let mut engine = Engine::from_json_with(&json, sr as f64, samples, None)
-            .map_err(std::io::Error::other)?;
-        let tail = tail.unwrap_or_else(|| engine.as_v2().map_or(0.0, |e| e.score().tail));
-        engine.finish_after(loops, tail);
-        engine
-    } else {
-        drop(header);
-        let program: Program = serde_json::from_str(&json)?;
-        // Recordings the program names but does not carry are read from <samples-dir>/<id>.wav.
-        let samples = load_samples(
-            args.get(4),
-            program.patches.values().filter_map(|p| p.sample.as_ref()),
-            |id| program.samples.contains_key(id),
-        )?;
-        let mut engine =
-            Engine::with_samples(program, sr as f64, samples).map_err(std::io::Error::other)?;
-        if let Some(tail) = tail {
-            engine.finish_after(1, tail);
-        }
-        engine
-    };
+    // Assets the score names without inline PCM are read from <samples-dir>/<id>.wav.
+    let assets = header["assets"].as_object().cloned().unwrap_or_default();
+    let ids: Vec<String> = assets.keys().cloned().collect();
+    let samples = load_samples(args.get(4), ids.iter(), |id| {
+        assets[id].get("data").is_some()
+    })?;
+    drop(header);
+    let mut engine =
+        Engine::from_json_with(&json, sr as f64, samples, None).map_err(std::io::Error::other)?;
+    let tail = tail.unwrap_or_else(|| engine.score().tail);
+    engine.finish_after(loops, tail);
     engine.set_intensity(intensity);
     let frames = engine.length_frames() as usize;
     let bytes = u32::try_from(frames * 4)?;

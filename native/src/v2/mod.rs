@@ -1,15 +1,15 @@
 //! The Score v2 engine: events scheduled loop after loop on one timeline, a shared voice pool
-//! with a polyphony cap, orbit buses, track fades and the master stage.
+//! with a polyphony cap, buses, track fades and the master stage.
+mod bus;
 pub mod controls;
-mod orbit;
 pub mod score;
 mod voice;
 
 use crate::dsp::convolution::FX_BLOCK;
 use crate::effects::MasterProcessor;
 use crate::{Samples, MAX_BLOCK};
+use bus::{Bus, Change, DelayLine, Duck, ReverbUnit};
 use fundsp::prelude32::{highpass_hz, AudioUnit};
-use orbit::{Change, DelayLine, Duck, OrbitBus, ReverbUnit};
 use score::{Score, TrackConfig};
 use voice::{Layout, Scratch, Shared, Voice};
 
@@ -48,13 +48,13 @@ impl Timeline {
     }
 }
 
-/// Frame of an orbit's next change.
-fn next_change(timeline: &Timeline, looping: bool, orbit: &OrbitBus) -> u64 {
-    let (pass, index) = orbit.cursor;
-    if index >= orbit.changes.len() || (!looping && pass > 0) {
+/// Frame of an bus's next change.
+fn next_change(timeline: &Timeline, looping: bool, bus: &Bus) -> u64 {
+    let (pass, index) = bus.cursor;
+    if index >= bus.changes.len() || (!looping && pass > 0) {
         u64::MAX
     } else {
-        timeline.start(pass) + orbit.changes[index].offset
+        timeline.start(pass) + bus.changes[index].offset
     }
 }
 
@@ -69,7 +69,7 @@ struct TrackState {
 #[derive(Clone, Copy)]
 struct Trigger {
     offset: u32,
-    orbit: u16,
+    bus: u16,
     depth: f32,
     attack: f32,
     onset: f32,
@@ -93,7 +93,7 @@ pub struct Engine {
     cursor: (u64, usize),
     tracks: Vec<TrackState>,
     track_gains: Vec<[f32; FX_BLOCK]>,
-    orbits: Vec<OrbitBus>,
+    buses: Vec<Bus>,
     units: Vec<ReverbUnit>,
     triggers: Vec<Trigger>,
     scratch: Box<Scratch>,
@@ -107,8 +107,8 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Load a Score v2 document. `shared` are recordings of a running engine (either
-    /// version); `template` a running v2 engine whose prepared reverbs may be copied.
+    /// Load a Score v2 document. `shared` are recordings of a running engine; `template`
+    /// a running engine whose prepared reverbs may be copied.
     pub fn from_json(
         json: &str,
         sample_rate: f64,
@@ -143,11 +143,11 @@ impl Engine {
         let pool = score.max_polyphony + FADE_RESERVE;
         let voices = (0..pool).map(|_| Voice::new(layout.total())).collect();
 
-        // Reverbs: one unit per distinct configuration, shared by unducked orbits; a ducked
-        // orbit gets its own units so ducking does not reach other orbits.
+        // Reverbs: one unit per distinct configuration, shared by unducked buses; a ducked
+        // bus gets its own units so ducking does not reach other buses.
         let mut units: Vec<ReverbUnit> = Vec::new();
-        let mut orbits = Vec::new();
-        for (index, plan) in score.orbits.iter().enumerate() {
+        let mut buses = Vec::new();
+        for (index, plan) in score.buses.iter().enumerate() {
             let owner = plan.ducked.then_some(index);
             let mut changes = Vec::new();
             for (t, state) in &plan.states {
@@ -184,8 +184,8 @@ impl Engine {
                 let first = &plan.states[0].1;
                 DelayLine::new(max, sr, first.delaytime, first.delayfeedback)
             });
-            let used = score.events.iter().any(|e| e.orbit as usize == index);
-            let mut bus = OrbitBus {
+            let used = score.events.iter().any(|e| e.bus as usize == index);
+            let mut bus = Bus {
                 dry: [[0.0; 2]; FX_BLOCK],
                 delay_send: [[0.0; 2]; FX_BLOCK],
                 room_send: [[0.0; 2]; FX_BLOCK],
@@ -203,7 +203,7 @@ impl Engine {
             };
             bus.apply(0, sr, true);
             bus.next_change = next_change(&timeline, score.looping, &bus);
-            orbits.push(bus);
+            buses.push(bus);
         }
         let mut dc_filters: [Box<dyn AudioUnit>; 2] = [
             Box::new(highpass_hz(5.0, 0.707)),
@@ -243,7 +243,7 @@ impl Engine {
             cursor: (0, 0),
             track_gains: vec![[0.0; FX_BLOCK]; tracks.len()],
             tracks,
-            orbits,
+            buses,
             units,
             triggers: Vec::with_capacity(MAX_TRIGGERS),
             scratch: Box::default(),
@@ -392,7 +392,7 @@ impl Engine {
     }
 
     /// Move an idle engine to `frame` for a hand-over, starting only events at or after
-    /// `first_event`. Orbit settings and track gains snap to that position.
+    /// `first_event`. Bus settings and track gains snap to that position.
     pub fn seek(&mut self, frame: u64, first_event: u64) {
         self.frame = frame;
         self.cursor = self.first_at(first_event);
@@ -403,22 +403,22 @@ impl Engine {
         let start = self.timeline.start(pass);
         let looping = self.score.looping;
         let sr = self.sr;
-        for orbit in &mut self.orbits {
+        for bus in &mut self.buses {
             let within = frame - start;
-            let current = orbit
+            let current = bus
                 .changes
                 .partition_point(|c| c.offset <= within)
                 .saturating_sub(1);
-            orbit.apply(current, sr, true);
-            orbit.cursor = if current + 1 < orbit.changes.len() {
+            bus.apply(current, sr, true);
+            bus.cursor = if current + 1 < bus.changes.len() {
                 (pass, current + 1)
             } else if looping {
                 (pass + 1, 0)
             } else {
-                (pass, orbit.changes.len())
+                (pass, bus.changes.len())
             };
-            orbit.duck = Duck::default();
-            orbit.next_change = next_change(&self.timeline, looping, orbit);
+            bus.duck = Duck::default();
+            bus.next_change = next_change(&self.timeline, looping, bus);
         }
     }
 
@@ -489,7 +489,7 @@ impl Engine {
                 if self.triggers.len() < MAX_TRIGGERS {
                     self.triggers.push(Trigger {
                         offset,
-                        orbit: d.orbit,
+                        bus: d.bus,
                         depth: d.depth,
                         attack: d.attack,
                         onset: d.onset,
@@ -581,12 +581,12 @@ impl Engine {
                 started += 1;
             }
         }
-        for orbit in &mut self.orbits {
-            orbit.dry[..n].fill([0.0; 2]);
-            orbit.delay_send[..n].fill([0.0; 2]);
-            orbit.room_send[..n].fill([0.0; 2]);
+        for bus in &mut self.buses {
+            bus.dry[..n].fill([0.0; 2]);
+            bus.delay_send[..n].fill([0.0; 2]);
+            bus.room_send[..n].fill([0.0; 2]);
         }
-        // Voices into their orbits' sums and sends.
+        // Voices into their buses' sums and sends.
         let shared = Shared {
             sr,
             score: &self.score,
@@ -601,84 +601,84 @@ impl Engine {
                 continue;
             }
             let gains = &self.track_gains[voice.track as usize];
-            let orbit = &mut self.orbits[voice.orbit as usize];
+            let bus = &mut self.buses[voice.bus as usize];
             let [dry, delay, room] = voice.sends;
             let out = &self.scratch.out;
-            for (k, (bus, send)) in [
-                (&mut orbit.dry, dry),
-                (&mut orbit.delay_send, delay),
-                (&mut orbit.room_send, room),
+            for (k, (buffer, send)) in [
+                (&mut bus.dry, dry),
+                (&mut bus.delay_send, delay),
+                (&mut bus.room_send, room),
             ]
             .into_iter()
             .enumerate()
             {
                 if send == 0.0
-                    || (k == 1 && orbit.delay.is_none())
-                    || (k == 2 && orbit.unit.is_none() && orbit.previous.is_none())
+                    || (k == 1 && bus.delay.is_none())
+                    || (k == 2 && bus.unit.is_none() && bus.previous.is_none())
                 {
                     continue;
                 }
                 for i in a..b {
                     let g = gains[i] * send;
-                    bus[i][0] += out[0][i] * g;
-                    bus[i][1] += out[1][i] * g;
+                    buffer[i][0] += out[0][i] * g;
+                    buffer[i][1] += out[1][i] * g;
                 }
             }
         }
-        // Orbit changes, ducking, delays and reverb sends, frame by frame.
+        // Bus changes, ducking, delays and reverb sends, frame by frame.
         let timeline = self.timeline;
         let looping = self.score.looping;
-        for (index, orbit) in self.orbits.iter_mut().enumerate() {
-            if !orbit.used {
+        for (index, bus) in self.buses.iter_mut().enumerate() {
+            if !bus.used {
                 continue;
             }
             let mut next_trigger = 0;
             for i in 0..n {
                 let frame = f0 + i as u64;
-                while orbit.next_change <= frame {
-                    let change = orbit.cursor.1;
-                    orbit.apply(change, sr, false);
-                    orbit.cursor.1 += 1;
-                    if orbit.cursor.1 >= orbit.changes.len() && looping {
-                        orbit.cursor = (orbit.cursor.0 + 1, 0);
+                while bus.next_change <= frame {
+                    let change = bus.cursor.1;
+                    bus.apply(change, sr, false);
+                    bus.cursor.1 += 1;
+                    if bus.cursor.1 >= bus.changes.len() && looping {
+                        bus.cursor = (bus.cursor.0 + 1, 0);
                     }
-                    orbit.next_change = next_change(&timeline, looping, orbit);
+                    bus.next_change = next_change(&timeline, looping, bus);
                 }
                 // Triggers are in time order.
                 while next_trigger < self.triggers.len()
                     && self.triggers[next_trigger].offset as usize <= i
                 {
                     let t = self.triggers[next_trigger];
-                    if t.orbit as usize == index {
-                        orbit.duck.trigger(t.depth, t.onset, t.attack, sr);
+                    if t.bus as usize == index {
+                        bus.duck.trigger(t.depth, t.onset, t.attack, sr);
                     }
                     next_trigger += 1;
                 }
-                orbit.duck_gain[i] = orbit.duck.tick();
-                if let Some(delay) = &mut orbit.delay {
-                    let echo = delay.tick(orbit.delay_send[i]);
-                    orbit.dry[i][0] += echo[0];
-                    orbit.dry[i][1] += echo[1];
+                bus.duck_gain[i] = bus.duck.tick();
+                if let Some(delay) = &mut bus.delay {
+                    let echo = delay.tick(bus.delay_send[i]);
+                    bus.dry[i][0] += echo[0];
+                    bus.dry[i][1] += echo[1];
                 }
-                let send = orbit.room_send[i];
-                if send != [0.0; 2] || orbit.previous.is_some() {
-                    let x = orbit.crossfade;
-                    if let Some(u) = orbit.unit {
+                let send = bus.room_send[i];
+                if send != [0.0; 2] || bus.previous.is_some() {
+                    let x = bus.crossfade;
+                    if let Some(u) = bus.unit {
                         let unit = &mut self.units[u];
                         unit.input[i][0] += send[0] * x;
                         unit.input[i][1] += send[1] * x;
                     }
-                    if let Some(p) = orbit.previous {
+                    if let Some(p) = bus.previous {
                         let unit = &mut self.units[p];
                         unit.input[i][0] += send[0] * (1.0 - x);
                         unit.input[i][1] += send[1] * (1.0 - x);
                     }
                 }
-                if orbit.crossfade_step != 0.0 {
-                    orbit.crossfade = (orbit.crossfade + orbit.crossfade_step).min(1.0);
-                    if orbit.crossfade >= 1.0 {
-                        orbit.crossfade_step = 0.0;
-                        orbit.previous = None;
+                if bus.crossfade_step != 0.0 {
+                    bus.crossfade = (bus.crossfade + bus.crossfade_step).min(1.0);
+                    if bus.crossfade >= 1.0 {
+                        bus.crossfade_step = 0.0;
+                        bus.previous = None;
                     }
                 }
             }
@@ -686,22 +686,22 @@ impl Engine {
         for unit in &mut self.units {
             unit.process(n);
         }
-        // Orbit sums (with their own reverbs) through the duck stage, shared reverbs direct.
+        // Bus sums (with their own reverbs) through the duck stage, shared reverbs direct.
         self.mix[..n].fill([0.0; 2]);
-        for (index, orbit) in self.orbits.iter_mut().enumerate() {
-            if !orbit.used {
+        for (index, bus) in self.buses.iter_mut().enumerate() {
+            if !bus.used {
                 continue;
             }
             for unit in self.units.iter().filter(|u| u.owner == Some(index)) {
                 for i in 0..n {
-                    orbit.dry[i][0] += unit.output[i][0];
-                    orbit.dry[i][1] += unit.output[i][1];
+                    bus.dry[i][0] += unit.output[i][0];
+                    bus.dry[i][1] += unit.output[i][1];
                 }
             }
             for i in 0..n {
-                let g = orbit.duck_gain[i];
-                self.mix[i][0] += orbit.dry[i][0] * g;
-                self.mix[i][1] += orbit.dry[i][1] * g;
+                let g = bus.duck_gain[i];
+                self.mix[i][0] += bus.dry[i][0] * g;
+                self.mix[i][1] += bus.dry[i][1] * g;
             }
         }
         for unit in self.units.iter().filter(|u| u.owner.is_none()) {

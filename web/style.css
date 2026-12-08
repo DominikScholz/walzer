@@ -910,7 +910,7 @@ kbd + kbd {
   color: inherit !important;
 }
 
-/* Mini-notation inside pattern strings. Its marks wrap the JS string token, so that inner
+/* Notation inside strings. Its marks wrap the JS string token, so that inner
    span must inherit instead of repainting everything in the string color. */
 [class^="mn-"] > span {
   color: inherit;
@@ -1877,27 +1877,27 @@ body.is-playing .tape-live {
   }
 }
 
-/* ---------- Pattern hover help (src/ui/pattern-help.ts) ---------- */
+/* ---------- Notation hover help (src/ui/notation-help.ts) ---------- */
 
-.pattern-help {
+.notation-help {
   --track: var(--accent);
   --lane: 19px;
   max-width: 440px;
   padding: 10px 12px 12px;
   font: 12px/1.45 var(--mono);
 }
-.pattern-help p {
+.notation-help p {
   margin: 0 0 4px;
   color: var(--text);
 }
-.pattern-help p + p {
+.notation-help p + p {
   color: var(--muted);
 }
 .ph-signature code {
   display: block;
   margin-bottom: 3px;
 }
-.pattern-help code {
+.notation-help code {
   font: inherit;
   font-weight: 600;
   color: oklch(from var(--track) calc(l + 0.1) calc(c * 0.9) h);
@@ -1922,7 +1922,7 @@ body.is-playing .tape-live {
   position: relative;
   height: calc(var(--lanes) * var(--lane));
   border-radius: 4px;
-  /* Faint lines: four beats of a cycle, or the cycles of a timeline row. */
+  /* Faint lines: four beats of a bar, or the bars of a timeline row. */
   background:
     linear-gradient(
         to right,
