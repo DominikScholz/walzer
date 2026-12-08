@@ -190,7 +190,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.6,
       sustain: 0.12,
       release: 0.45,
-      cutoff: 9000,
+      lpf: 9000,
     },
   },
   bell: {
@@ -202,7 +202,7 @@ export const SYNTH_PRESETS: Record<
       decay: 1.4,
       sustain: 0.03,
       release: 1.2,
-      cutoff: 9000,
+      lpf: 9000,
     },
   },
   bass: {
@@ -212,7 +212,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.22,
       sustain: 0.25,
       release: 0.09,
-      cutoff: 950,
+      lpf: 950,
     },
   },
   sub: {
@@ -222,7 +222,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.15,
       sustain: 0.65,
       release: 0.1,
-      cutoff: 500,
+      lpf: 500,
     },
   },
   lead: {
@@ -232,7 +232,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.14,
       sustain: 0.3,
       release: 0.18,
-      cutoff: 2600,
+      lpf: 2600,
     },
   },
   pluck: {
@@ -242,7 +242,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.22,
       sustain: 0.06,
       release: 0.16,
-      cutoff: 5000,
+      lpf: 5000,
     },
   },
   pad: {
@@ -252,7 +252,7 @@ export const SYNTH_PRESETS: Record<
       decay: 0.7,
       sustain: 0.65,
       release: 1.8,
-      cutoff: 1800,
+      lpf: 1800,
       unison: 3,
       detune: 0.14,
       spread: 0.5,

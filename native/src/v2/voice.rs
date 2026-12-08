@@ -959,7 +959,7 @@ impl Voice {
         };
         // A low-pass or band-pass at 0 Hz lets nothing through (Web Audio's biquads output
         // silence there too).
-        if [C::Cutoff, C::Bandf]
+        if [C::Lpf, C::Bpf]
             .into_iter()
             .any(|c| p.is_set(c) && p.get(c) <= 0.0)
         {
@@ -969,8 +969,8 @@ impl Voice {
         self.filters = [
             filter(
                 0,
-                C::Cutoff,
-                C::Resonance,
+                C::Lpf,
+                C::Lpq,
                 [
                     C::Lpenv,
                     C::Lpattack,
@@ -990,8 +990,8 @@ impl Voice {
             ),
             filter(
                 1,
-                C::Hcutoff,
-                C::Hresonance,
+                C::Hpf,
+                C::Hpq,
                 [
                     C::Hpenv,
                     C::Hpattack,
@@ -1011,8 +1011,8 @@ impl Voice {
             ),
             filter(
                 2,
-                C::Bandf,
-                C::Bandq,
+                C::Bpf,
+                C::Bpq,
                 [
                     C::Bpenv,
                     C::Bpattack,

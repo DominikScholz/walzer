@@ -110,23 +110,23 @@ fn low_high_and_band_pass_shape_the_spectrum_and_q_raises_the_peak() {
     let plain = left(json!({}));
     let (low, high) = (magnitude(&plain, 110.0), magnitude(&plain, 3520.0));
     assert!(low > 0.2 && high > 0.01, "{low} {high}");
-    let lp = left(json!({"cutoff": 500}));
+    let lp = left(json!({"lpf": 500}));
     assert!(magnitude(&lp, 110.0) / low > 0.9);
     assert!(magnitude(&lp, 3520.0) / high < 0.05);
-    let lp24 = left(json!({"cutoff": 500, "ftype": "24db"}));
+    let lp24 = left(json!({"lpf": 500, "ftype": "24db"}));
     assert!(magnitude(&lp24, 3520.0) < magnitude(&lp, 3520.0) * 0.2);
-    let ladder = left(json!({"cutoff": 500, "ftype": "ladder"}));
+    let ladder = left(json!({"lpf": 500, "ftype": "ladder"}));
     assert!(magnitude(&ladder, 3520.0) / high < 0.01);
-    let hp = left(json!({"hcutoff": 2000}));
+    let hp = left(json!({"hpf": 2000}));
     assert!(magnitude(&hp, 110.0) / low < 0.02);
     assert!(magnitude(&hp, 3520.0) / high > 0.7);
-    let bp = left(json!({"bandf": 990, "bandq": 5}));
+    let bp = left(json!({"bpf": 990, "bpq": 5}));
     assert!(magnitude(&bp, 990.0) / magnitude(&plain, 990.0) > 0.8);
     assert!(magnitude(&bp, 110.0) / low < 0.1);
     assert!(magnitude(&bp, 3520.0) / high < 0.1);
     // Resonance at the cutoff: a 1 kHz sine through a 1 kHz low-pass.
     let at_cutoff = |q: f64| {
-        let p = json!({"cutoff": 1000, "resonance": q});
+        let p = json!({"lpf": 1000, "lpq": q});
         let out = render(
             &score(json!([note(0.0, 1.0, "sine", hz_note(1000.0), p)])),
             0.8,
@@ -142,7 +142,7 @@ fn filter_envelopes_and_djf_move_the_cutoff() {
         let out = render(&score(json!([note(0.0, 1.5, "sawtooth", 45.0, p)])), 1.2);
         magnitude(span(&channel(&out, 0), t, t + 0.1), 1760.0)
     };
-    let env = json!({"cutoff": 200, "lpenv": 5, "lpattack": 0.6, "lpsustain": 1});
+    let env = json!({"lpf": 200, "lpenv": 5, "lpattack": 0.6, "lpsustain": 1});
     assert!(high_at(env.clone(), 0.8) > high_at(env, 0.02) * 10.0);
     // Below 0.5 the DJ filter is a low-pass, above it a high-pass.
     let plain = high_at(json!({}), 0.5);
@@ -880,7 +880,7 @@ fn live_replacement_hands_over_at_a_bar_line() {
     let events = json!([
         note(0.0, 0.3, "sine", 69.0, json!({"delay": 0.3})),
         note(0.8, 0.5, "sine", 64.0, json!({"room": 0.4})),
-        note(1.0, 0.3, "sawtooth", 57.0, json!({"cutoff": 800})),
+        note(1.0, 0.3, "sawtooth", 57.0, json!({"lpf": 800})),
         note(1.5, 0.3, "sine", 72.0, json!({}))
     ]);
     let s = score(events);
@@ -922,9 +922,9 @@ fn rendering_is_deterministic_and_independent_of_block_size() {
             0.5,
             "supersaw",
             48.0,
-            json!({"cutoff": 900, "lpenv": 2, "room": 0.3, "delay": 0.3})
+            json!({"lpf": 900, "lpenv": 2, "room": 0.3, "delay": 0.3})
         ),
-        note(0.1, 0.4, "white", 60.0, json!({"bandf": 2000, "pan": 0.2})),
+        note(0.1, 0.4, "white", 60.0, json!({"bpf": 2000, "pan": 0.2})),
         note(
             0.2,
             0.3,
@@ -1006,7 +1006,7 @@ fn invalid_scores_are_rejected_and_out_of_range_values_clamped() {
     assert!(Engine::from_json(&many.to_string(), SR).is_err());
     // Clamped and unknown controls load.
     let mut lenient = good.clone();
-    lenient["events"][0]["p"] = json!({"gain": 99, "cutoff": -5, "mystery": 1, "vowel": "zz"});
+    lenient["events"][0]["p"] = json!({"gain": 99, "lpf": -5, "mystery": 1, "vowel": "zz"});
     assert!(Engine::from_json(&lenient.to_string(), SR).is_ok());
     // A reverb budget of 16 configurations.
     let mut rooms = good.clone();
@@ -1082,7 +1082,7 @@ fn performance_128_voices_and_four_buses() {
     for i in 0..128 {
         let wave = ["sawtooth", "square", "supersaw", "triangle"][i % 4];
         let p = json!({
-            "cutoff": 400 + 30 * i, "resonance": 6, "lpenv": 2, "lpdecay": 0.5,
+            "lpf": 400 + 30 * i, "lpq": 6, "lpenv": 2, "lpdecay": 0.5,
             "delay": 0.3, "room": 0.3, "pan": (i % 8) as f64 / 7.0,
             "unison": if wave == "supersaw" { 3 } else { 1 }
         });
@@ -1123,10 +1123,10 @@ fn performance_128_voices_and_four_buses() {
 fn perf_variants() {
     for (name, p, rooms) in [
         ("saw only", json!({}), false),
-        ("saw+lp", json!({"cutoff": 800, "resonance": 6}), false),
+        ("saw+lp", json!({"lpf": 800, "lpq": 6}), false),
         (
             "saw+lp+env",
-            json!({"cutoff": 800, "resonance": 6, "lpenv": 2, "lpdecay": 0.5}),
+            json!({"lpf": 800, "lpq": 6, "lpenv": 2, "lpdecay": 0.5}),
             false,
         ),
         (

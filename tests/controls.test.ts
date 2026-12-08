@@ -61,7 +61,7 @@ test("controls that take a name are the engine's; the rest take numbers only", (
     ],
     [
       `note("c").lpf("bright")`,
-      /\.lpf\(\) takes a number for "cutoff", not "bright"/,
+      /\.lpf\(\) takes a number for "lpf", not "bright"/,
     ],
     [
       `note("c").delay(.5, "long")`,
@@ -85,8 +85,8 @@ test("controls that take a name are the engine's; the rest take numbers only", (
   // The validator holds a hand-written score to the same rule.
   const { score } = compile(songCode(`a: note("c").lpf(400)`));
   const bad = structuredClone(score);
-  bad.events[0]!.p!.cutoff = "bright";
-  assert.ok(validateScore(bad).some((e) => /p\.cutoff: not a number/.test(e)));
+  bad.events[0]!.p!.lpf = "bright";
+  assert.ok(validateScore(bad).some((e) => /p\.lpf: not a number/.test(e)));
 });
 
 test("defaults the compiler leaves out are the engine's defaults", () => {
@@ -100,7 +100,7 @@ test("defaults the compiler leaves out are the engine's defaults", () => {
     ["spread", 0.6],
     ["detune", 0.2],
     ["density", 0.03],
-    ["resonance", 1],
+    ["lpq", 1],
     ["vibmod", 0.5],
   ] as const)
     assert.equal(engine.get(name)?.value, value, name);

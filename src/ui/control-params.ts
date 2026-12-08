@@ -1,7 +1,7 @@
 // The values of a sound's controls as they are written in the code, and edits to them.
 //
 // A control is found on the method chain of the call under the pointer:
-// `note("c").lpf(800).lpq(4)` sets `cutoff` and `resonance`. A value can be edited when it
+// `note("c").lpf(800).lpq(4)` sets `lpf` and `lpq`. A value can be edited when it
 // is written as a plain number (`.lpf(800)`, each argument of `.adsr(.01, .2, .5, .3)`),
 // as one word (`.ftype("ladder")`), or as the ends of a signal's range
 // (`.lpf(sine.range(200, 2000))`). Anything else (a notation string, a computed value) is
@@ -44,13 +44,13 @@ const WORD = /^\w[\w-]*$/;
 
 /**
  * The score parameters a method sets, in the order of its arguments: `adsr` sets attack,
- * decay, sustain and release, `lpf` sets cutoff, resonance and lpenv, `gain` only gain.
+ * decay, sustain and release, `lpf` sets lpf, lpq and lpenv, `gain` only gain.
  */
 export function controlKeys(name: string): readonly string[] | undefined {
   return SOUND_METHODS.get(name);
 }
 
-/** The method that sets `key` with its first argument: `lpf` for cutoff, `hpf` for hcutoff. */
+/** The method that sets `key` with its first argument: `fm` for fmi, `phaser` for phaserrate. */
 export function methodFor(key: string): string {
   if (SOUND_METHODS.get(key)?.[0] === key) return key;
   for (const [name, keys] of SOUND_METHODS) if (keys[0] === key) return name;
@@ -137,7 +137,7 @@ function readArg(code: Code, arg: SyntaxNode): Reading {
 }
 
 /**
- * A key is a control's canonical name (`cutoff`), or `name#n` for argument n of a function
+ * A key is a control's canonical name (`lpf`), or `name#n` for argument n of a function
  * that is not a control (`duck#1`, the release of `.duck(amount, release)`).
  */
 function readCall(

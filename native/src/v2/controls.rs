@@ -138,12 +138,12 @@ controls! {
     Warpskew "warpskew" Num, 0.5, 0.0, 1.0;
     Warpdc "warpdc" Num, 0.5, -1.0, 1.0;
     // Filters
-    Cutoff "cutoff" Num, N, 0.0, 20000.0;
-    Resonance "resonance" Num, 1.0, 0.0, 50.0;
-    Hcutoff "hcutoff" Num, N, 0.0, 20000.0;
-    Hresonance "hresonance" Num, 1.0, 0.0, 50.0;
-    Bandf "bandf" Num, N, 0.0, 20000.0;
-    Bandq "bandq" Num, 1.0, 0.0, 50.0;
+    Lpf "lpf" Num, N, 0.0, 20000.0;
+    Lpq "lpq" Num, 1.0, 0.0, 50.0;
+    Hpf "hpf" Num, N, 0.0, 20000.0;
+    Hpq "hpq" Num, 1.0, 0.0, 50.0;
+    Bpf "bpf" Num, N, 0.0, 20000.0;
+    Bpq "bpq" Num, 1.0, 0.0, 50.0;
     Ftype "ftype" Named(Names::FilterType), 0.0, 0.0, 2.0;
     Drive "drive" Num, 0.0, 0.0, 10.0;
     Fanchor "fanchor" Num, 0.0, 0.0, 1.0;

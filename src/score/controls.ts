@@ -128,7 +128,7 @@ accelerate penv pattack pdecay psustain prelease pcurve panchor vib vibmod stret
 curve slide deltaSlide zmod zcrush zdelay pitchJump pitchJumpTime lfo znoise zzfx wt
 wtphaserand warp warpmode wtenv wtattack wtdecay wtsustain wtrelease wtrate wtdepth wtshape
 wtskew wtdc warpenv warpattack warpdecay warpsustain warprelease warprate warpdepth
-warpshape warpskew warpdc cutoff resonance hcutoff hresonance bandf bandq ftype drive
+warpshape warpskew warpdc lpf lpq hpf hpq bpf bpq ftype drive
 fanchor lpenv lpattack lpdecay lpsustain lprelease hpenv hpattack hpdecay hpsustain
 hprelease bpenv bpattack bpdecay bpsustain bprelease lprate lpdepth lpdepthfrequency lpshape
 lpskew lpdc hprate hpdepth hpdepthfrequency hpshape hpskew hpdc bprate bpdepth

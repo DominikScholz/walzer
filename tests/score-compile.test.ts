@@ -285,7 +285,7 @@ test("Walzer names, presets and General MIDI names map onto bundled sounds", () 
   assert.match(ids[3]!, /^font-/);
   const [bass] = events(`note("c2").sound("bass").lpf(400)`);
   assert.deepEqual(bass!.src, { wave: "sawtooth" });
-  assert.equal(bass!.p!.cutoff, 400);
+  assert.equal(bass!.p!.lpf, 400);
   assert.equal(bass!.p!.decay, 0.22);
   const [keys] = events(`note("c4").sound("keys")`);
   assert.equal(keys!.p!.fmi, 1.2);
@@ -394,8 +394,8 @@ test("defaults are left out of p; other values are written, each argument under 
     decay: 0.2,
     sustain: 0.5,
     release: 0.3,
-    cutoff: 800,
-    resonance: 4,
+    lpf: 800,
+    lpq: 4,
     fmi: 2,
     fmh: 3,
     vib: 5,
@@ -427,7 +427,7 @@ test("one envelope setting fills in the rest", () => {
   });
   const [lp] = events(`note("c").sound("sine").lpf(300, undefined, 2)`);
   assert.deepEqual(lp!.p, {
-    cutoff: 300,
+    lpf: 300,
     lpenv: 2,
     lpattack: 0.005,
     lpdecay: 0.14,

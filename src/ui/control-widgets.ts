@@ -193,9 +193,9 @@ const FILTERS: Record<
   FilterKind,
   { hz: string; q: string; insert: [string, string] }
 > = {
-  lp: { hz: "cutoff", q: "resonance", insert: ["lpf", "lpq"] },
-  hp: { hz: "hcutoff", q: "hresonance", insert: ["hpf", "hpq"] },
-  bp: { hz: "bandf", q: "bandq", insert: ["bpf", "bpq"] },
+  lp: { hz: "lpf", q: "lpq", insert: ["lpf", "lpq"] },
+  hp: { hz: "hpf", q: "hpq", insert: ["hpf", "hpq"] },
+  bp: { hz: "bpf", q: "bpq", insert: ["bpf", "bpq"] },
 };
 function filter(focus: FilterKind): Widget {
   const own = FILTERS[focus];
@@ -432,9 +432,9 @@ register(family("p", "penv"), () =>
 register(family("fm"), () =>
   envelope("fm", [0, 0, 1, 0], { curved: (v) => v.word("fmenv") !== "lin" }),
 );
-register(["cutoff", "resonance", "ftype"], () => filter("lp"));
-register(["hcutoff", "hresonance"], () => filter("hp"));
-register(["bandf", "bandq"], () => filter("bp"));
+register(["lpf", "lpq", "ftype"], () => filter("lp"));
+register(["hpf", "hpq"], () => filter("hp"));
+register(["bpf", "bpq"], () => filter("bp"));
 register(["distort", "distortvol", "distorttype"], distortion);
 register(["shape"], () => ({
   knobs: [

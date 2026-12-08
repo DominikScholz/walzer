@@ -106,8 +106,8 @@ fn soft_limiter_passes_ordinary_levels_and_rounds_off_peaks() {
 fn rich_v2() -> String {
     let mut events = Vec::new();
     let controls = [
-        serde_json::json!({"cutoff": 800, "lpenv": 2, "lprate": 3, "lpdepth": 1, "resonance": 8, "delay": 0.4, "room": 0.3}),
-        serde_json::json!({"hcutoff": 300, "bandf": 1200, "ftype": "ladder", "drive": 2, "vowel": "o", "cut": 1}),
+        serde_json::json!({"lpf": 800, "lpenv": 2, "lprate": 3, "lpdepth": 1, "lpq": 8, "delay": 0.4, "room": 0.3}),
+        serde_json::json!({"hpf": 300, "bpf": 1200, "ftype": "ladder", "drive": 2, "vowel": "o", "cut": 1}),
         serde_json::json!({"crush": 5, "coarse": 3, "shape": 0.5, "distort": 2, "distorttype": "fold", "triode": 1, "krush": 0.5}),
         serde_json::json!({"squiz": 3, "waveloss": 20, "octer": 0.5, "octersub": 0.5, "ring": 0.5, "ringf": 300, "fshift": 1, "fshiftnote": 50}),
         serde_json::json!({"comb": 0.4, "chorus": 0.5, "leslie": 0.6, "stretch": 1, "transient": [0.5, 0.2], "tremolo": 5, "compressor": -20, "phaserrate": 1}),

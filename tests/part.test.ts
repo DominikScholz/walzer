@@ -632,7 +632,7 @@ test("dynamics: .accent() and .humanize() scale the velocity", () => {
 });
 
 test("settings: a number, a notation string, a signal or a list, read at the note's place in the rhythm", () => {
-  const cut = (part: Part, bars = 1) => values(notes(part, bars), "cutoff");
+  const cut = (part: Part, bars = 1) => values(notes(part, bars), "lpf");
   assert.deepEqual(cut(sound("hh*2").lpf(800)), [800, 800]);
   assert.deepEqual(cut(sound("hh*2").lpf("800")), [800, 800]);
   assert.deepEqual(cut(sound("hh*4").lpf("300 600")), [300, 300, 600, 600]);
@@ -767,7 +767,7 @@ test("methods with several arguments fill their parameters in order", () => {
   assert.throws(() => sound("bd").gain(1, 2), /gain\(\) takes one value/);
   assert.throws(
     () => sound("bd").lpf(1, 2, 3, 4),
-    /lpf\(\) takes at most 3 values: cutoff, resonance, lpenv/,
+    /lpf\(\) takes at most 3 values: lpf, lpq, lpenv/,
   );
   assert.throws(() => sound("bd").set(3 as never), /set\(\) takes an object/);
   assert.throws(

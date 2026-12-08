@@ -6,8 +6,9 @@ with how to migrate a song.
 
 ## Unreleased
 
-Songs are not affected. The score that the compiler emits and the engine plays now uses
-the words of the song language, and the engine loads that format only.
+The score that the compiler emits and the engine plays now uses the words of the song
+language, and the engine loads that format only. A song changes only where it names a
+renamed parameter in `.set()`.
 
 ### Changed
 
@@ -15,8 +16,21 @@ the words of the song language, and the engine loads that format only.
   `orbit`) and `duckbus` (was `duckorbit`); `bpm` and `bars` (were `cps` and `cycles`) and
   `beatsPerBar` (was `beatsPerCycle`). The engine refuses a score with the old names, so a
   score has to be compiled again with this version.
-- **`.set({ gate })`.** The parameter that `.gate()` sets is named `gate` in `.set()` too
-  (was `clip`).
+- **Parameters are named as the methods that set them.** In `.set()` and in the score:
+
+  | Was          | Is     |
+  | ------------ | ------ |
+  | `clip`       | `gate` |
+  | `cutoff`     | `lpf`  |
+  | `resonance`  | `lpq`  |
+  | `hcutoff`    | `hpf`  |
+  | `hresonance` | `hpq`  |
+  | `bandf`      | `bpf`  |
+  | `bandq`      | `bpq`  |
+
+  The methods (`.gate()`, `.lpf()`, `.lpq()`, …) are unchanged. The editor's help and the
+  compiler's messages name these parameters too, so they now read "sets lpq".
+
 - **`LiveUpdate.bar`.** The bar at which `player.update()` takes over (was `cycle`).
 
 ### Removed

@@ -265,7 +265,7 @@ test("strings are explained by where they are used", () => {
   assert.match(valueLines("800", { use: "lpf" })[0]!, /^lpf 800 Hz: Low-pass/);
   assert.equal(
     valueLines("4", { use: "lpf", arg: 1 })[0],
-    "4: sets resonance (lpf(hz, resonance, envelope)).",
+    "4: sets lpq (lpf(hz, resonance, envelope)).",
   );
   assert.match(
     valueLines("RolandTR909", { use: "bank" })[0]!,
