@@ -7,6 +7,7 @@ import downloadSimple from "@phosphor-icons/core/regular/download-simple.svg?raw
 import githubLogo from "@phosphor-icons/core/regular/github-logo.svg?raw";
 import heart from "@phosphor-icons/core/regular/heart.svg?raw";
 import keyboard from "@phosphor-icons/core/regular/keyboard.svg?raw";
+import linkSimple from "@phosphor-icons/core/regular/link-simple.svg?raw";
 import sidebarSimple from "@phosphor-icons/core/regular/sidebar-simple.svg?raw";
 import squaresFour from "@phosphor-icons/core/regular/squares-four.svg?raw";
 import x from "@phosphor-icons/core/regular/x.svg?raw";
@@ -27,6 +28,7 @@ export const icons = {
   shortcuts: ph(keyboard),
   credits: ph(heart),
   github: ph(githubLogo),
+  link: ph(linkSimple),
   download: ph(downloadSimple),
   close: ph(x),
   undo: ph(arrowUUpLeft),

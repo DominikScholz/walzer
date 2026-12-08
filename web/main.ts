@@ -51,6 +51,11 @@ import { SandboxedCompiler } from "./sandbox.ts";
 import { audioFolder } from "./audio.ts";
 import { icons } from "./icons.ts";
 import { setPlayback } from "../src/ui/pattern-help.ts";
+import {
+  decodeShareHash,
+  encodeShareHash,
+  hasShareHash,
+} from "../src/ui/share.ts";
 
 // Full-color track inks on near-black, stepping round the hue circle so neighbors differ.
 const colors = [
@@ -102,6 +107,7 @@ app.innerHTML = `
       <button id="open-credits" class="header-link" type="button" aria-haspopup="dialog" aria-controls="credits" aria-label="Credits" title="Credits">${icons.credits}<span class="summary-text">Credits</span></button>
       <a class="header-link" href="https://github.com/DominikScholz/walzer" target="_blank" rel="noreferrer" aria-label="Walzer on GitHub" title="GitHub">${icons.github}<span class="summary-text">GitHub</span></a>
       <div class="exports" role="group" aria-label="Export">
+        <button id="share-link" class="text-button export" aria-label="Copy share link" title="Copy share link">${icons.link}<span>Share</span></button>
         <button id="export-wav" class="text-button export" aria-label="Export WAV" title="Export WAV">${icons.download}<span>WAV</span></button>
         <button id="export-score" class="text-button export" aria-label="Export JSON" title="Export JSON">${icons.download}<span>JSON</span></button>
       </div>
@@ -1059,8 +1065,9 @@ visualizer.onLevel = (peak) => {
 function showScore(compiled: Compiled, transport = true) {
   const value = compiled.view;
   score = value;
-  $("title").textContent =
-    value.title || exampleById(currentExample)?.title || "Untitled";
+  const title = value.title || exampleById(currentExample)?.title || "Untitled";
+  $("title").textContent = title;
+  if (!exampleById(currentExample)) $("library-title").textContent = title;
   $("tempo").textContent = String(value.bpm);
   $("bars").textContent = String(Math.round(value.bars * 1000) / 1000);
   $("tracks").textContent = String(value.tracks.length);
@@ -1331,9 +1338,15 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- Examples ---------- */
 
+function clearShareHash() {
+  if (hasShareHash(location.hash))
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+}
+
 async function choose(id: string) {
   const example = exampleById(id);
   if (!example) return;
+  clearShareHash();
   stop();
   const token = generation;
   currentExample = id;
@@ -1364,6 +1377,42 @@ async function choose(id: string) {
     showAudio(value);
     status(
       `Ready. Press play or ${mod}+Enter to hear the composition.${warningText(value.compiled.warnings)}`,
+    );
+  } catch (error) {
+    if (token !== generation) return;
+    setCompileState("error", message(error));
+    status(message(error), "error");
+  }
+}
+
+async function loadShared(source: string) {
+  stop();
+  const token = generation;
+  currentExample = "shared";
+  editor.setText(source);
+  showStyle(source);
+  setDirty(false);
+  $("filename").textContent = "shared.music.js";
+  $("library-title").textContent = "Shared composition";
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-example]")
+    .forEach((button) => {
+      button.classList.remove("selected");
+      button.setAttribute("aria-pressed", "false");
+    });
+  document
+    .querySelectorAll(".song")
+    .forEach((row) => row.classList.remove("selected"));
+  status("Compiling…", "busy");
+  try {
+    const value = await compileSource();
+    editor.release(value.snapshot);
+    if (token !== generation) return;
+    setCompileState("ok");
+    showScore(value);
+    showAudio(value);
+    status(
+      `Loaded from link. Press play or ${mod}+Enter to hear the composition.${warningText(value.compiled.warnings)}`,
     );
   } catch (error) {
     if (token !== generation) return;
@@ -1589,6 +1638,21 @@ async function exportCompile(): Promise<Prepared> {
   }
   return withSamples(value.compiled, (text) => status(text, "busy"));
 }
+$<HTMLButtonElement>("share-link").onclick = () =>
+  void busy($("share-link"), async () => {
+    const hash = await encodeShareHash(editor.text());
+    const url = new URL(
+      `${location.pathname}${location.search}${hash}`,
+      location.href,
+    ).href;
+    history.replaceState(null, "", hash);
+    try {
+      await navigator.clipboard.writeText(url);
+      status("Share link copied to the clipboard.");
+    } catch {
+      status("Share link added to the address bar.");
+    }
+  });
 $<HTMLButtonElement>("export-score").onclick = () =>
   void busy($("export-score"), async () => {
     status("Packing score and samples…", "busy");
@@ -1657,7 +1721,27 @@ window.addEventListener("beforeunload", () => {
   for (const cancel of Object.values(cancels)) cancel?.();
   renderWorker?.terminate();
 });
+async function openFromHash(): Promise<"loaded" | "none" | string> {
+  if (!hasShareHash(location.hash)) return "none";
+  try {
+    const source = await decodeShareHash(location.hash);
+    if (source === undefined) return "none";
+    await loadShared(source);
+    return "loaded";
+  } catch (error) {
+    const text = message(error);
+    status(text, "error");
+    return text;
+  }
+}
+window.addEventListener("hashchange", () => void openFromHash());
+
 setPlayButton("idle");
 intensityInput.dispatchEvent(new Event("input"));
-if (examples.length) void choose(currentExample);
-else status("No examples found in examples/*.music.js.", "error");
+void openFromHash().then(async (result) => {
+  if (result === "loaded") return;
+  if (examples.length) {
+    await choose(currentExample);
+    if (result !== "none") status(result, "error");
+  } else status("No examples found in examples/*.music.js.", "error");
+});

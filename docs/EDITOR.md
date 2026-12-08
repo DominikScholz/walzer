@@ -9,7 +9,8 @@ The code pane sits on the left. Beside it, the tape-deck transport and an isomet
 - **Shortcuts:** **Ctrl/Cmd+Enter** plays or restarts, **Ctrl/Cmd+.** stops, **Space** pauses/resumes outside the code pane, **Left/Right** jumps by a bar, and **Home** returns to bar 0.
 - **Seeking:** Click the ruler or empty space in the timeline to move the playhead. Held notes at the target (including notes ringing across the loop wrap) are picked up partway through, and echoes/reverb from earlier notes are warmed up in the background.
 - **Live edits:** Working edits take over at the next cycle boundary without stopping playback (or on the next jump while paused). Broken code keeps the last working version playing and reports the error with its line number after typing pauses for 350 ms. Compiler warnings and sample-loading progress appear in the status line.
-- **Exports:** **JSON** downloads the score with its samples packed in. **WAV** renders one pass plus its ring-out tail as 48 kHz stereo PCM16 audio locally.
+- **Exports:** **Share** encodes the composition into a `#z=` URL hash and copies the link. **JSON** downloads the score with its samples packed in. **WAV** renders one pass plus its ring-out tail as 48 kHz stereo PCM16 audio locally.
+- **Share links:** The editor accepts `#z=` (deflate-raw base64url) and `#code=` (percent-encoded source) hashes, always compiled inside the sandbox.
 - **Sandbox:** Every compile runs in a fresh worker inside a sandboxed iframe with an opaque origin, a Content Security Policy blocking network access, and a 4-second timeout. Returned scores, URLs and highlight spans are validated on the page. Node.js scripts (`npm run render`, `npm run examples`) are unsandboxed; use them only with trusted code.
 
 ## Track timeline
