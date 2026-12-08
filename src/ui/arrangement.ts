@@ -512,6 +512,10 @@ export class Arrangement {
         score,
         samples,
         tracks,
+        wasmUrl: new URL(
+          `${import.meta.env.BASE_URL}engine/music-engine.wasm`,
+          location.href,
+        ).href,
         cacheLimit: Math.floor((8 * 1024 * 1024) / this.workerLimit),
       });
     });

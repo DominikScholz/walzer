@@ -13,6 +13,7 @@ type Request = {
   /** Samples this worker has not been sent before. */
   samples: Record<string, SampleData>;
   tracks: number[];
+  wasmUrl?: string;
   cacheLimit: number;
 };
 let pending: Request | undefined,
@@ -36,11 +37,13 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
 async function drain() {
   running = true;
   while (pending) {
-    const { id, score, tracks, cacheLimit } = pending;
+    const { id, score, tracks, wasmUrl, cacheLimit } = pending;
     pending = undefined;
     const started = performance.now();
     try {
-      module ??= fetch(`${import.meta.env.BASE_URL}engine/music-engine.wasm`)
+      module ??= fetch(
+        wasmUrl ?? `${import.meta.env.BASE_URL}engine/music-engine.wasm`,
+      )
         .then(async (response) => {
           if (!response.ok)
             throw new Error("Could not load waveform renderer.");

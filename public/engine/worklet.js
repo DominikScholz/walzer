@@ -54,9 +54,14 @@ class MusicProcessor extends AudioWorkletProcessor {
           this.started = false;
           this.gate = this.gateTarget = 1;
           if (!this.engine) {
-            const instance = await WebAssembly.instantiate(data.module, {});
+            const loaded = await WebAssembly.instantiate(
+              data.wasm ?? data.module,
+              {},
+            );
             if (this.disposed) return;
-            this.engine = instance.exports;
+            this.engine = (
+              "instance" in loaded ? loaded.instance : loaded
+            ).exports;
           }
           this.destroyAll();
           this.active = this.create(data, 0);

@@ -39,19 +39,34 @@ const TAIL_SECONDS = 4;
 export const DEFAULT_BASE: string =
   (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
 
+const bytesCache = new Map<string, Promise<ArrayBuffer>>();
 const compiled = new Map<string, Promise<WebAssembly.Module>>();
-/** The compiled engine, fetched once per base URL. */
-export function wasmModule(base = DEFAULT_BASE) {
-  let module = compiled.get(base);
-  if (!module) {
-    module = fetch(`${base}engine/music-engine.wasm`)
+/** Raw bytes of the engine binary, fetched once per base URL. */
+export function wasmBytes(base = DEFAULT_BASE) {
+  let bytes = bytesCache.get(base);
+  if (!bytes) {
+    bytes = fetch(`${base}engine/music-engine.wasm`)
       .then(async (response) => {
         if (!response.ok)
           throw new Error(
             `The Rust engine is missing at ${base}engine/music-engine.wasm.`,
           );
-        return WebAssembly.compile(await response.arrayBuffer());
+        return response.arrayBuffer();
       })
+      .catch((error) => {
+        bytesCache.delete(base);
+        throw error;
+      });
+    bytesCache.set(base, bytes);
+  }
+  return bytes;
+}
+/** The compiled engine, fetched once per base URL. */
+export function wasmModule(base = DEFAULT_BASE) {
+  let module = compiled.get(base);
+  if (!module) {
+    module = wasmBytes(base)
+      .then((bytes) => WebAssembly.compile(bytes))
       .catch((error) => {
         compiled.delete(base);
         throw error;
@@ -112,7 +127,7 @@ export class WasmPlayer {
       this.context ?? new AudioContext({ latencyHint: "interactive" });
     this.context = context;
     await context.audioWorklet.addModule(`${this.base}engine/worklet.js`);
-    const module = await wasmModule(this.base);
+    const wasm = (await wasmBytes(this.base)).slice(0);
     if (this.context !== context) return;
     const node = new AudioWorkletNode(context, "music-engine", {
       numberOfInputs: 0,
@@ -136,6 +151,10 @@ export class WasmPlayer {
       this.cancelLoad = () => {
         clearTimeout(timeout);
         reject(new DOMException("Playback canceled.", "AbortError"));
+      };
+      node.port.onmessageerror = () => {
+        clearTimeout(timeout);
+        reject(new Error("Audio engine message could not be delivered."));
       };
       node.port.onmessage = ({ data }) => {
         if (data.type === "ready") {
@@ -184,16 +203,18 @@ export class WasmPlayer {
       };
     });
     // The JSON carries the score only; recordings travel as raw floats.
+    // Pass raw WASM bytes rather than a WebAssembly.Module so WebKit/Safari
+    // AudioWorklets can receive it across MessagePort without DataCloneError.
     const bytes = new TextEncoder().encode(JSON.stringify(playable.score));
     node.port.postMessage(
       {
         type: "load",
-        module,
+        wasm,
         program: bytes.buffer,
         samples: playable.samples,
         ...this.timing(playable.score),
       },
-      [bytes.buffer],
+      [wasm, bytes.buffer],
     );
     await ready;
     this.scores.set(0, playable);
