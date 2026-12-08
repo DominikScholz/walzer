@@ -29,8 +29,7 @@ A new language for songs. Songs written for 0.1.0 need the changes under
 - **One-letter names.** `s()`, `.s()`, `n()`, `.n()` and the parameter names `s` and `n` in
   `.set()`.
 - **Loop-length detection.** `bars` is 8 unless the song sets it.
-- **Voicing dictionaries** (`dict()`, `offset()`) and the scale dictionary taken from
-  `@tonaljs/scale-type`, with its notice.
+- **Voicing dictionaries** (`dict()`, `offset()`).
 
 ### Added
 
@@ -51,6 +50,9 @@ A new language for songs. Songs written for 0.1.0 need the changes under
 sustain, release)`, `.lpf(hz, resonance, envelope)`, `.delay(send, time, feedback)`,
   `.room(send, size)`.
 - `song()` options `polyphony` and `each`.
+- **Scale names as one word.** The scales are those of Tonal's dictionary
+  (`@tonaljs/scale-type`, MIT), which is now an npm dependency. Besides
+  `"C4:harmonic minor"`, `"C4:harmonicMinor"` is read too.
 - **Mistakes are errors.** A word where a setting takes a number (`.lpf("bright")`, the
   colon strings of 0.1.0) and an option `song()` does not have (`cpm`) stop the song with a
   message instead of being ignored. A note name, scale degree or chord that cannot be read

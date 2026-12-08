@@ -41,11 +41,11 @@ Each imported sound's exact source URL and SHA-256 hash are recorded in the mani
 
 ## Dependencies
 
-Walzer's scale and chord tables ([`src/core/theory.ts`](../src/core/theory.ts)) are written out for Walzer: the interval steps of fourteen common scales and of the chord qualities it reads. They are not taken from a library.
+The scales come from [Tonal](https://github.com/tonaljs/tonal)'s scale dictionary, the npm package `@tonaljs/scale-type` (MIT, copyright (c) 2015 danigb). Walzer reads the names and the notes of each scale from it ([`src/core/theory.ts`](../src/core/theory.ts)); the package and the Tonal packages it depends on are bundled into the editor and the npm library, and their licence texts are in both notice files. The chord table in the same file is written out for Walzer: the interval steps of the chord qualities it reads.
 
 The Rust engine includes one ported sound generator: the `z_*` synth (`native/src/dsp/zzfx.rs`) is a port of [ZzFX](https://github.com/KilledByAPixel/ZzFX), copyright (c) 2019 Frank Force, under MIT, and the v1 engine's reduced `zzfx` wave (`native/src/v1.rs`) uses ZzFX's triangle formula and minimum attack. Both notice files print its license text under ADAPTED SOURCE CODE, and it is in the browser's WASM engine, so keep those notices with any build.
 
-The browser app (CodeMirror, Lezer) and the Rust engine (FunDSP and friends) depend on packages under permissive licenses such as MIT and Apache-2.0. The npm library bundles the Lezer JavaScript parser, which it uses to read a song's code. The dependency inventory lists no GPL or AGPL package; adapted source and sound licences are tracked separately.
+The browser app (CodeMirror, Lezer) and the Rust engine (FunDSP and friends) depend on packages under permissive licenses such as MIT and Apache-2.0. The npm library bundles the Lezer JavaScript parser, which it uses to read a song's code, and Tonal's scale dictionary. The dependency inventory lists no GPL or AGPL package; adapted source and sound licences are tracked separately.
 
 One exception is opt-in: the Rust engine's optional `firewheel` feature pulls in `triple_buffer` under MPL-2.0. It is not in the browser build or the default native build. If you ship it, its files stay under MPL-2.0, but the rest of your app does not.
 

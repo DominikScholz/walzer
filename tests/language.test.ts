@@ -38,6 +38,7 @@ import { Signal } from "../src/core/signal.ts";
 import {
   CHORDS,
   SCALES,
+  SCALE_NAMES,
   isNoteName,
   midi,
   midiOf,
@@ -302,8 +303,57 @@ test("scales: every table entry, degrees above and below the octave", () => {
   assert.deepEqual(parseScale("A3:minor"), { root: 57, steps: SCALES.minor });
   assert.equal(parseScale("Eb:dorian").root, 51);
   assert.deepEqual(parseScale("C4"), { root: 60, steps: SCALES.major });
-  assert.throws(() => parseScale("C4:blorp"), /Unknown scale "blorp"/);
+  assert.throws(
+    () => parseScale("C4:blorp"),
+    /Unknown scale "blorp"\. Scales are named as in docs\/API\.md: major, minor, dorian, harmonic minor, minor pentatonic and 105 more\./,
+  );
   assert.throws(() => parseScale("X4:major"), /is not a note/);
+});
+
+test("scales: the whole of Tonal's dictionary, by name, alias and as one word", () => {
+  assert.equal(SCALE_NAMES.length, 110);
+  for (const name of SCALE_NAMES) assert.ok(SCALES[name], name);
+  const steps = (key: string) => [...parseScale(key).steps];
+  // The scales known by heart.
+  assert.deepEqual(steps("C4:harmonic minor"), [0, 2, 3, 5, 7, 8, 11]);
+  assert.deepEqual(steps("C4:melodic minor"), [0, 2, 3, 5, 7, 9, 11]);
+  assert.deepEqual(steps("C4:major pentatonic"), [0, 2, 4, 7, 9]);
+  assert.deepEqual(steps("C4:minor pentatonic"), [0, 3, 5, 7, 10]);
+  assert.deepEqual(steps("C4:whole tone"), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(steps("C4:phrygian dominant"), [0, 1, 4, 5, 7, 8, 10]);
+  assert.deepEqual(steps("C4:hungarian minor"), [0, 2, 3, 6, 7, 8, 11]);
+  assert.deepEqual(steps("C4:hirajoshi"), [0, 2, 3, 7, 8]);
+  assert.deepEqual(steps("C4:lydian #9"), [0, 3, 4, 6, 7, 9, 11]);
+  // Other names for the same scale.
+  for (const [alias, name] of [
+    ["aeolian", "minor"],
+    ["ionian", "major"],
+    ["pentatonic", "major pentatonic"],
+    ["blues", "minor blues"],
+    ["spanish", "phrygian dominant"],
+    ["dominant", "mixolydian"],
+    // As one word, and in any case.
+    ["harmonicMinor", "harmonic minor"],
+    ["melodicMinor", "melodic minor"],
+    ["minorPentatonic", "minor pentatonic"],
+    ["wholeTone", "whole tone"],
+    ["phrygianDominant", "phrygian dominant"],
+    ["Harmonic Minor", "harmonic minor"],
+    ["DORIAN", "dorian"],
+  ] as const)
+    assert.deepEqual(steps(`D3:${alias}`), steps(`D3:${name}`), alias);
+  // Names of the language itself are not scales.
+  for (const name of ["constructor", "toString", "__proto__", ""])
+    assert.throws(() => parseScale(`C4:${name}`), /Unknown scale/, name);
+  // In a song.
+  assert.deepEqual(
+    expand(language.degree("0 1 2 3 4").scale("A3:hirajoshi"), {
+      bars: 1,
+      seed: 1,
+      loop: true,
+    }).map((n) => n.values.note),
+    [57, 59, 60, 64, 65],
+  );
 });
 
 test("chords: every quality in the table is spelled from its root", () => {

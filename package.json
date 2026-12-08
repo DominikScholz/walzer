@@ -81,6 +81,7 @@
     "@lezer/javascript": "1.5.6",
     "@phosphor-icons/core": "^2.1.1",
     "@playwright/test": "1.64.1",
+    "@tonaljs/scale-type": "4.10.3",
     "@types/node": "26.6.5",
     "prettier": "3.9.10",
     "rolldown": "1.2.15",

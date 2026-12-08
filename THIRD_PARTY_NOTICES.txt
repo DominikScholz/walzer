@@ -1622,6 +1622,85 @@ SOFTWARE.
 
 
 ========================================================================
+@tonaljs/collection 4.9.4
+Browser editor
+https://www.npmjs.com/package/@tonaljs/collection/v/4.9.4
+Declared license: MIT
+
+--- LICENSE ---
+The MIT License (MIT)
+
+Copyright (c) 2015 danigb
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+========================================================================
+@tonaljs/pcset 4.10.9
+Browser editor
+https://www.npmjs.com/package/@tonaljs/pcset/v/4.10.9
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
+@tonaljs/pitch 5.0.5
+Browser editor
+https://www.npmjs.com/package/@tonaljs/pitch/v/5.0.5
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
+@tonaljs/pitch-distance 5.1.4
+Browser editor
+https://www.npmjs.com/package/@tonaljs/pitch-distance/v/5.1.4
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
+@tonaljs/pitch-interval 6.4.2
+Browser editor
+https://www.npmjs.com/package/@tonaljs/pitch-interval/v/6.4.2
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
+@tonaljs/pitch-note 6.2.2
+Browser editor
+https://www.npmjs.com/package/@tonaljs/pitch-note/v/6.2.2
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
+@tonaljs/scale-type 4.10.3
+Browser editor
+https://www.npmjs.com/package/@tonaljs/scale-type/v/4.10.3
+Declared license: MIT
+
+--- LICENSE: word for word the text of @tonaljs/collection 4.9.4 (LICENSE) above ---
+
+========================================================================
 crelt 1.0.7
 Browser editor
 https://www.npmjs.com/package/crelt/v/1.0.7

@@ -12,7 +12,7 @@ import { SOUND_METHODS } from "../../core/controls.ts";
 import { parseNotation, stepsBetween } from "../../core/notation.ts";
 import {
   CHORDS,
-  SCALES,
+  SCALE_NAMES,
   midiOf,
   noteName as nameOfMidi,
   parseChord,
@@ -271,7 +271,7 @@ function scaleLines(atom: string): string[] {
     ];
   } catch {
     return [
-      `"${atom}" is not a scale: write a root with its octave and a name, such as C4:major or D3:dorian. Scales: ${Object.keys(SCALES).join(", ")}.`,
+      `"${atom}" is not a scale: write a root with its octave and a name, such as C4:major or D3:dorian. Scales: ${SCALE_NAMES.join(", ")}.`,
     ];
   }
 }
@@ -760,7 +760,7 @@ export function completions(): Completions {
     detail: `${b.sounds.length} sounds · drum machines pack, no license published`,
     info: `${b.sounds.join(" ")}. ${AVAILABILITY.runtime}`,
   }));
-  const scales = Object.keys(SCALES).map((label): Completion => ({
+  const scales = SCALE_NAMES.map((label): Completion => ({
     label,
     type: "enum",
     detail: "scale",

@@ -1,5 +1,7 @@
 // Note names, scales and chords.
 
+import { all as tonalScales } from "@tonaljs/scale-type";
+
 const LETTERS: Record<string, number> = {
   c: 0,
   d: 2,
@@ -50,23 +52,38 @@ export function noteName(midiNumber: number): string {
   return `${NAMES[pitch]}${Math.floor(rounded / 12) - 1}`;
 }
 
-/** Scales, as semitones above the root. */
-export const SCALES: Readonly<Record<string, readonly number[]>> = {
-  major: [0, 2, 4, 5, 7, 9, 11],
-  minor: [0, 2, 3, 5, 7, 8, 10],
-  dorian: [0, 2, 3, 5, 7, 9, 10],
-  phrygian: [0, 1, 3, 5, 7, 8, 10],
-  lydian: [0, 2, 4, 6, 7, 9, 11],
-  mixolydian: [0, 2, 4, 5, 7, 9, 10],
-  locrian: [0, 1, 3, 5, 6, 8, 10],
-  harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
-  melodicMinor: [0, 2, 3, 5, 7, 9, 11],
-  pentatonic: [0, 2, 4, 7, 9],
-  minorPentatonic: [0, 3, 5, 7, 10],
-  blues: [0, 3, 5, 6, 7, 10],
-  wholeTone: [0, 2, 4, 6, 8, 10],
-  chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-};
+/** The steps of a set of pitch classes written as twelve bits: "101011010101" is major. */
+const stepsOf = (chroma: string) =>
+  [...chroma].flatMap((bit, step) => (bit === "1" ? [step] : []));
+
+/** "harmonic minor" as one word: harmonicMinor. */
+const oneWord = (name: string) =>
+  name.replace(/[ -]+(\w)/g, (_, letter: string) => letter.toUpperCase());
+
+/**
+ * The names of the scales: the dictionary of Tonal (`@tonaljs/scale-type`, MIT), such as
+ * "major", "dorian", "harmonic minor" and "minor pentatonic".
+ */
+export const SCALE_NAMES: readonly string[] = tonalScales().map(
+  (scale) => scale.name,
+);
+
+/**
+ * Scales, as semitones above the root, by every name they go by: Tonal's names and
+ * aliases ("minor" and "aeolian"), each also as one word (`harmonicMinor`).
+ */
+export const SCALES: Readonly<Record<string, readonly number[]>> = (() => {
+  // No prototype: "constructor" is not a scale.
+  const table = Object.create(null) as Record<string, readonly number[]>;
+  for (const scale of tonalScales()) {
+    const steps = stepsOf(scale.chroma);
+    for (const name of [scale.name, ...scale.aliases]) {
+      table[name] ??= steps;
+      table[oneWord(name)] ??= steps;
+    }
+  }
+  return table;
+})();
 
 /** A scale written as `"C4:minor"`: its root as a MIDI number and its steps. */
 export function parseScale(key: string): {
@@ -74,10 +91,10 @@ export function parseScale(key: string): {
   steps: readonly number[];
 } {
   const [root = "", name = "major"] = String(key).split(":");
-  const steps = SCALES[name];
+  const steps = SCALES[name] ?? SCALES[name.trim().toLowerCase()];
   if (!steps)
     throw new Error(
-      `Unknown scale "${name}". Scales: ${Object.keys(SCALES).join(", ")}.`,
+      `Unknown scale "${name}". Scales are named as in docs/API.md: major, minor, dorian, harmonic minor, minor pentatonic and ${SCALE_NAMES.length - 5} more.`,
     );
   return { root: midi(root), steps };
 }

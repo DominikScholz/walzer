@@ -91,7 +91,8 @@ for (const pkg of metadata.packages) {
 }
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
 // Start with the editor's direct dependencies and follow the lockfile. Their
-// code ships in the page, and the library also bundles the JavaScript parser.
+// code ships in the page, and the library also bundles the JavaScript parser and
+// Tonal's scale dictionary.
 const bundled = new Set();
 function includeBundled(directory) {
   if (bundled.has(directory)) return;
@@ -109,7 +110,10 @@ function includeBundled(directory) {
   }
 }
 for (const name of Object.keys(lock.packages[""].devDependencies))
-  if (/^@(?:codemirror|lezer)\//.test(name) || name === "@phosphor-icons/core")
+  if (
+    /^@(?:codemirror|lezer|tonaljs)\//.test(name) ||
+    name === "@phosphor-icons/core"
+  )
     includeBundled(`node_modules/${name}`);
 for (const [directory, pkg] of Object.entries(lock.packages))
   if (directory && (!pkg.dev || bundled.has(directory))) {
