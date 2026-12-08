@@ -21,6 +21,9 @@
 
 ![The Walzer editor](docs/images/screenshot.png)
 
+> [!NOTE]
+> **Walzer is at an early stage and we are still figuring things out.** The whole language (its functions, their parameters and the notation inside the strings) and many design decisions of the project may still change.
+
 ## Why Walzer
 
 Walzer aims to be the three.js of audio. It has two parts:
