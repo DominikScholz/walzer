@@ -37,7 +37,7 @@ Walzer is **AI-first**. Its design assumes an agent will write many of the track
 
 - A song is a few lines of JavaScript: short notation strings for the notes and plain method calls for the sound ([language reference](docs/API.md)).
 - Mistakes fail fast with a plain message and a line number, such as `Line 3: sound(...).revreb is not a function`, and a valid song compiles to a JSON score an agent can read and check.
-- `npm run render -- song.music.js --wasm` turns a song into a WAV file from the command line, so an agent can render its work without a browser.
+- `npm run render -- song.music.js --wasm` turns a song into a WAV file from the command line, so an agent can render its work without a browser. Bundled samples only: a track that needs an on-demand sample is rendered without it, with a warning naming the skipped samples.
 - The WASM engine in the browser and the native engine render the same audio, so the WAV an agent checks is what your app plays.
 
 ## A song in a few lines
