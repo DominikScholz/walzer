@@ -6567,27 +6567,27 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 
 ========================================================================
-serde 1.0.229
+serde 1.0.230
 Rust/WASM (includes build dependencies)
-https://crates.io/crates/serde/1.0.229
+https://crates.io/crates/serde/1.0.230
 Declared license: MIT OR Apache-2.0
 
 --- LICENSE-APACHE: word for word the text of audio-codec-algorithms 0.8.1 (LICENSE-APACHE) above ---
 --- LICENSE-MIT: word for word the text of portable-atomic 1.15.0 (LICENSE-MIT) above ---
 
 ========================================================================
-serde_core 1.0.229
+serde_core 1.0.230
 Rust/WASM (includes build dependencies)
-https://crates.io/crates/serde_core/1.0.229
+https://crates.io/crates/serde_core/1.0.230
 Declared license: MIT OR Apache-2.0
 
 --- LICENSE-APACHE: word for word the text of audio-codec-algorithms 0.8.1 (LICENSE-APACHE) above ---
 --- LICENSE-MIT: word for word the text of portable-atomic 1.15.0 (LICENSE-MIT) above ---
 
 ========================================================================
-serde_derive 1.0.229
+serde_derive 1.0.230
 Rust/WASM (includes build dependencies)
-https://crates.io/crates/serde_derive/1.0.229
+https://crates.io/crates/serde_derive/1.0.230
 Declared license: MIT OR Apache-2.0
 
 --- LICENSE-APACHE: word for word the text of audio-codec-algorithms 0.8.1 (LICENSE-APACHE) above ---
