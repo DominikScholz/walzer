@@ -78,15 +78,15 @@ jobs:
           targets: wasm32-unknown-unknown
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --release -p music-engine --all-targets --features firewheel -- -D warnings
-      - run: cargo test --release -p music-engine --features firewheel
+      - run: cargo clippy --release -p walzer --all-targets --features firewheel -- -D warnings
+      - run: cargo test --release -p walzer --features firewheel
       - run: cargo clippy --release -p walzer-decode --all-targets -- -D warnings
       - run: cargo test --release -p walzer-decode
       - name: WASM engine builds
-        run: cargo build --release -p music-engine --lib --target wasm32-unknown-unknown
+        run: cargo build --release -p walzer --lib --target wasm32-unknown-unknown
       # The browser and unit tests run the checked-in WASM engine: this renders every example
       # with the engine built from source and with that file, and fails when they differ.
-      - run: cargo build --release -p music-engine --features firewheel --bin music-render
+      - run: cargo build --release -p walzer --features firewheel --bin music-render
       - uses: actions/setup-node@v7
         with:
           node-version: 24
