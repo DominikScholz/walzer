@@ -225,11 +225,14 @@ export class AssetLoader {
     unverified: boolean,
   ): Promise<SampleData> {
     const name = source.name ?? "";
+    // Maps that could not be loaded, with why ("x.test/map.json answered 404").
+    const failed: string[] = [];
     for (const url of source.manifests ?? []) {
       let manifest: Manifest;
       try {
         manifest = await this.manifest(url);
-      } catch {
+      } catch (error) {
+        failed.push(error instanceof Error ? error.message : String(error));
         continue;
       }
       const file = manifestFile(manifest, name, source.n ?? 0);
@@ -238,7 +241,9 @@ export class AssetLoader {
           await this.file({ ...source, bundled: false }, file, unverified),
         );
     }
-    throw new Error(`"${name}" is in none of the loaded sample maps`);
+    throw new Error(
+      `"${name}" is in none of the loaded sample maps${failed.length ? `; not loaded: ${failed.join("; ")}` : ""}`,
+    );
   }
 
   manifest(url: string): Promise<Manifest> {
