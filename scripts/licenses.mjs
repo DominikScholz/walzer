@@ -42,7 +42,7 @@ function packages(args, edges = "normal,build") {
     }),
   );
 }
-const engine = ["-p", "music-engine"];
+const engine = ["-p", "walzer"];
 const native = packages(engine),
   wasm = packages([...engine, "--target", "wasm32-unknown-unknown"]),
   firewheel = packages([...engine, "--features", "firewheel"]),
@@ -82,7 +82,7 @@ const deps = [...adapted];
 for (const pkg of metadata.packages) {
   const id = `${pkg.name}@${pkg.version}`;
   if (
-    pkg.name === "music-engine" ||
+    pkg.name === "walzer" ||
     pkg.name === "walzer-decode" ||
     (!defaultPackages.has(id) && !firewheel.has(id) && !decoder.has(id))
   )

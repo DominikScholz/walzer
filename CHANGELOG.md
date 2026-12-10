@@ -14,6 +14,9 @@ renamed parameter in `.set()`.
 
 - **AIFF samples.** `samples()` can load AIFF and AIFF-C files (integer PCM, `sowt` and
   float), decoded by Walzer itself, so they play in every browser and in `npm run render`.
+- **The engine is on crates.io as [`walzer`](https://crates.io/crates/walzer).** The Rust
+  package was called `music-engine`: depend on `walzer = "0.1"`, write `use walzer::…`
+  instead of `use music_engine::…`, and link the C library as `-lwalzer`.
 
 ### Changed
 
