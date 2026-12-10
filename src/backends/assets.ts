@@ -232,7 +232,10 @@ export class AssetLoader {
       try {
         manifest = await this.manifest(url);
       } catch (error) {
-        failed.push(error instanceof Error ? error.message : String(error));
+        const why = error instanceof Error ? error.message : String(error);
+        failed.push(
+          why.includes(shortUrl(url)) ? why : `${shortUrl(url)}: ${why}`,
+        );
         continue;
       }
       const file = manifestFile(manifest, name, source.n ?? 0);
