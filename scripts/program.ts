@@ -88,10 +88,13 @@ export function missingText(
     else other.push(`${name} (${reason})`);
   }
   const out: string[] = [];
-  const maps = fetched ? [] : (compiled.needsMaps ?? []);
+  // A map still needed after compiling was not fetched, or could not be (404, network, …).
+  const maps = compiled.needsMaps ?? [];
   if (maps.length)
     out.push(
-      `${maps.length} sample map(s) were not loaded (${shortList(maps)}), so their sounds cannot replace Walzer's; add --fetch-samples to download them.`,
+      fetched
+        ? `${maps.length} sample map(s) could not be loaded (${shortList(maps)}), so their sounds cannot replace Walzer's.`
+        : `${maps.length} sample map(s) were not loaded (${shortList(maps)}), so their sounds cannot replace Walzer's; add --fetch-samples to download them.`,
     );
   if (remote.length)
     out.push(
@@ -121,7 +124,10 @@ export function skippedText(prepared: Prepared): string {
   return `skipped ${prepared.missing.length} on-demand sample(s) (${prepared.missing.slice(0, 4).join(", ")}${prepared.missing.length > 4 ? ", …" : ""}); they load in the browser`;
 }
 
-/** PCM16 WAV of 16-bit samples decoded to floats (x / 32768), exactly as they were. */
+/**
+ * PCM16 WAV, the format the native renderer reads: exact for 16-bit samples decoded to
+ * floats (x / 32768); other samples (MP3, Vorbis, 24-bit or float files) are rounded to 16 bits.
+ */
 function pcm16Wav(
   data: Float32Array,
   right: Float32Array | undefined,

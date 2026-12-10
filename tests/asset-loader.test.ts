@@ -114,6 +114,11 @@ test("npm run render names the samples it would leave out; --fetch-samples decod
     missingText(await nodePrepared(mapped), mapped, false).join(" "),
     /^1 sample map\(s\) were not loaded \(https:\/\/x\.test\/map\.json\).*--fetch-samples/,
   );
+  // Still needed after fetching: it could not be loaded, and that fails the render too.
+  assert.match(
+    missingText(await nodePrepared(mapped), mapped, true).join(" "),
+    /^1 sample map\(s\) could not be loaded \(https:\/\/x\.test\/map\.json\)/,
+  );
   // Fetched: the soundfont's MP3 zones decode with Walzer's decoder (a 0.25 s sine at
   // 22.05 kHz, encoder delay trimmed); a sample that still fails is named with its reason.
   const mp3 = await readFile("tests/fixtures/sine-441hz-22050.mp3");

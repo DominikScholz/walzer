@@ -38,6 +38,8 @@ export function unsupportedFormat(bytes: ArrayBuffer): string | undefined {
   if (text(0, 4) === "caff") return "CAF";
   if (text(0, 4) === "RIFF" && text(8, 12) === "WAVE")
     return "this WAV codec (compressed WAV)";
+  if (text(0, 4) === "FORM" && /^AIF[FC]$/.test(text(8, 12)))
+    return "this AIFF codec (compressed AIFF-C)";
   return undefined;
 }
 
