@@ -32,6 +32,11 @@ renamed parameter in `.set()`.
   compiler's messages name these parameters too, so they now read "sets lpq".
 
 - **`LiveUpdate.bar`.** The bar at which `player.update()` takes over (was `cycle`).
+- **`npm run render` fails when notes would be missing.** A song with a sample that cannot
+  be loaded used to render without its notes and exit with 0; now the render stops with an
+  error that names the samples. `--fetch-samples` downloads on-demand samples (VCSL,
+  `samples()` packs; soundfonts that are not bundled still need the browser), and
+  `--allow-missing` renders without them as before.
 
 ### Removed
 

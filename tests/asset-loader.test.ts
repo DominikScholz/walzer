@@ -18,6 +18,7 @@ import {
 } from "../src/score/samples.ts";
 import { validateScore } from "../src/score/validate.ts";
 import { compile, songCode } from "./helpers-v2.ts";
+import { missingText, nodePrepared } from "../scripts/program.ts";
 
 /** A fetch that serves `files` (URL → bytes or JSON) and counts requests. */
 function fakeFetch(files: Record<string, ArrayBuffer | object | number>) {
@@ -86,6 +87,29 @@ test("a sample that fails to load drops only its events; the rest still plays", 
   assert.deepEqual(prepared.missing.sort(), ["down:0", "gone:0"]);
   assert.equal(prepared.score.events.length, 3, "two ok hits and the synth");
   assert.deepEqual(validateScore(prepared.score, { requirePcm: true }), []);
+});
+
+test("npm run render names the samples it would leave out and the option that loads them", async () => {
+  const compiled = compile(
+    songCode(
+      `a: sound("bd"), b: note("c5").sound("glockenspiel"), c: note("c5").sound("gm_flute")`,
+    ),
+  );
+  const prepared = await nodePrepared(compiled);
+  const [vcsl, font, ...rest] = missingText(prepared, compiled, false);
+  assert.match(vcsl!, /\(glockenspiel\); add --fetch-samples/);
+  assert.match(font!, /\(gm_flute:0\).*--fetch-samples does not help/);
+  assert.deepEqual(rest, []);
+  // Fetched and still failing: the reason, and no option that would not help.
+  const id = Object.keys(compiled.sources).find((k) => k.startsWith("vcsl/"))!;
+  const fetched = prepareScore(compiled, {
+    samples: prepared.samples,
+    failed: { [id]: "answered 404" },
+  });
+  assert.deepEqual(missingText(fetched, compiled, true), [
+    font,
+    "1 sample(s) could not be loaded: glockenspiel (answered 404).",
+  ]);
 });
 
 test("github: repositories resolve names through their sample map", async () => {
