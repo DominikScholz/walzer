@@ -17,7 +17,7 @@ import {
 import { isUnverifiedSource } from "../src/score/opt-in.ts";
 import { decodeInNode } from "./decode.ts";
 import { decodeFlac } from "../src/backends/flac.ts";
-import { loadSamplePacks } from "../src/score/load-packs.ts";
+import { compileWithPacks, loadSamplePacks } from "../src/score/load-packs.ts";
 
 // The browser loads the sample-pack indexes when a song needs them; here, all up front.
 await loadSamplePacks();
@@ -26,6 +26,20 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 export function compileCode(source: string): CompileResult {
   return compileProgram(evaluate(source));
+}
+
+/**
+ * `compileCode`, and with `fetch` it first downloads the sample maps that `samples()` loads
+ * by address, so their sounds replace Walzer's as they do in the editor.
+ */
+export async function compileSong(
+  source: string,
+  { fetch = false } = {},
+): Promise<CompileResult> {
+  const program = evaluate(source);
+  return fetch
+    ? compileWithPacks(() => compileProgram(program))
+    : compileProgram(program);
 }
 
 const readBundled = async (path: string) => {
@@ -74,6 +88,11 @@ export function missingText(
     else other.push(`${name} (${reason})`);
   }
   const out: string[] = [];
+  const maps = fetched ? [] : (compiled.needsMaps ?? []);
+  if (maps.length)
+    out.push(
+      `${maps.length} sample map(s) were not loaded (${shortList(maps)}), so their sounds cannot replace Walzer's; add --fetch-samples to download them.`,
+    );
   if (remote.length)
     out.push(
       `${remote.length} on-demand sample(s) are not bundled (${shortList(remote)}); add --fetch-samples to download them.`,

@@ -102,6 +102,18 @@ test("npm run render names the samples it would leave out; --fetch-samples decod
   assert.deepEqual(missingText(prepared, compiled, false), [
     "2 on-demand sample(s) are not bundled (glockenspiel, gm_flute:0); add --fetch-samples to download them.",
   ]);
+  // A sample map loaded by address may replace Walzer's own sounds: without it, say so.
+  const mapped = compile(
+    songCode(
+      `a: sound("bd")`,
+      "bars: 1",
+      `samples("https://x.test/map.json");`,
+    ),
+  );
+  assert.match(
+    missingText(await nodePrepared(mapped), mapped, false).join(" "),
+    /^1 sample map\(s\) were not loaded \(https:\/\/x\.test\/map\.json\).*--fetch-samples/,
+  );
   // Fetched: the soundfont's MP3 zones decode with Walzer's decoder (a 0.25 s sine at
   // 22.05 kHz, encoder delay trimmed); a sample that still fails is named with its reason.
   const mp3 = await readFile("tests/fixtures/sine-441hz-22050.mp3");

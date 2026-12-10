@@ -7,7 +7,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { basename } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  compileCode,
+  compileSong,
   missingText,
   nodePrepared,
   sampleDir,
@@ -39,9 +39,11 @@ const loops = Number(option("loops") ?? 1);
 if (!Number.isInteger(loops) || loops < 1 || loops > 64)
   throw new Error("Loops must be a whole number from 1 to 64.");
 
-const compiled = compileCode(await readFile(file, "utf8"));
-for (const warning of compiled.warnings) console.warn(`warning: ${warning}`);
 const fetchSamples = args.includes("--fetch-samples");
+const compiled = await compileSong(await readFile(file, "utf8"), {
+  fetch: fetchSamples,
+});
+for (const warning of compiled.warnings) console.warn(`warning: ${warning}`);
 const prepared = await nodePrepared(compiled, { fetch: fetchSamples });
 const missing = missingText(prepared, compiled, fetchSamples);
 if (missing.length && !args.includes("--allow-missing")) {

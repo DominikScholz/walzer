@@ -40,11 +40,12 @@ renamed parameter in `.set()`.
 - **`npm run render` fails when notes would be missing.** A song with a sample that cannot
   be loaded used to render without its notes and exit with 0; now the render stops with an
   error that names the samples. `--fetch-samples` downloads on-demand samples (soundfonts,
-  VCSL, `samples()` packs), and `--allow-missing` renders without them as before. MP3
-  (the soundfonts' zones) and Ogg Vorbis are decoded with Walzer's own decoder
-  (`scripts/decode.wasm`, built from `native/decode` with nanomp3 and lewton), where the
-  browser uses its own, so a render can differ slightly from the editor's. AAC, Opus and
-  other formats still need the browser; the error names the format.
+  VCSL, `samples()` packs, and the sample maps that let a pack replace Walzer's sounds),
+  and `--allow-missing` renders without them as before. MP3 (the soundfonts' zones) and Ogg
+  Vorbis are decoded with Walzer's own decoder (`scripts/decode.wasm`, built from
+  `native/decode` with nanomp3 and lewton), where the browser uses its own, so a render can
+  differ slightly from the editor's. AAC, Opus and other formats still need the browser;
+  the error names the format.
 
 ### Removed
 

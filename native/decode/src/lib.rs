@@ -58,8 +58,10 @@ fn mp3(bytes: &[u8]) -> Option<Pcm> {
     }
     let (left, right) = decoded
         .samples
-        .chunks_exact(2)
-        .map(|pair| (pair[0], pair[1]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&[l, r]| (l, r))
         .unzip();
     Some(Pcm {
         rate: decoded.sample_rate,

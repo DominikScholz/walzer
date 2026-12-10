@@ -362,12 +362,12 @@ export class AssetLoader {
       String.fromCharCode(...head.slice(0, 4)) === "RIFF" &&
       String.fromCharCode(...head.slice(8, 12)) === "WAVE";
     if (isFlac(bytes)) return decodeFlac(bytes);
-    if (isAiff(bytes)) return decodeAiff(bytes);
-    if (riff) {
+    const aiff = isAiff(bytes);
+    if (riff || aiff) {
       try {
-        return decodeWav(bytes);
+        return riff ? decodeWav(bytes) : decodeAiff(bytes);
       } catch (error) {
-        // Unusual WAV layouts (ADPCM, …): the platform decoder may know them.
+        // Unusual layouts (ADPCM WAV, μ-law AIFF-C, …): the platform decoder may know them.
         if (!this.decode) throw error;
       }
     }
