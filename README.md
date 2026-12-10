@@ -118,7 +118,7 @@ npm run render -- examples/melange-fable.music.js --wasm
 npm run render -- examples/kanal-fable.music.js --wasm
 ```
 
-This writes WAV files to `artifacts/`. The render uses the bundled sounds; add `--fetch-samples` to download on-demand ones (VCSL instruments, `samples()` packs). General MIDI soundfonts (`gm_*`) that Walzer does not bundle play only in the editor. If a sample cannot be loaded, the render stops with an error that names it; `--allow-missing` renders the song without those notes. To use the native engine instead, run `npm run native:build` once and drop `--wasm`. See [native integration](docs/NATIVE.md) to embed it in an app or game.
+This writes WAV files to `artifacts/`. The render uses the bundled sounds; add `--fetch-samples` to download on-demand ones too (General MIDI soundfonts, VCSL instruments, `samples()` packs). If a sample cannot be loaded, the render stops with an error that names it; `--allow-missing` renders the song without those notes. To use the native engine instead, run `npm run native:build` once and drop `--wasm`. See [native integration](docs/NATIVE.md) to embed it in an app or game.
 
 ## Documentation
 

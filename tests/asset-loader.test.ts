@@ -18,7 +18,9 @@ import {
 } from "../src/score/samples.ts";
 import { validateScore } from "../src/score/validate.ts";
 import { compile, songCode } from "./helpers-v2.ts";
+import { readFile } from "node:fs/promises";
 import { missingText, nodePrepared } from "../scripts/program.ts";
+import { decodeMp3 } from "../scripts/mp3.ts";
 
 /** A fetch that serves `files` (URL → bytes or JSON) and counts requests. */
 function fakeFetch(files: Record<string, ArrayBuffer | object | number>) {
@@ -89,27 +91,57 @@ test("a sample that fails to load drops only its events; the rest still plays", 
   assert.deepEqual(validateScore(prepared.score, { requirePcm: true }), []);
 });
 
-test("npm run render names the samples it would leave out and the option that loads them", async () => {
+test("npm run render names the samples it would leave out; --fetch-samples decodes MP3 soundfonts", async () => {
   const compiled = compile(
     songCode(
       `a: sound("bd"), b: note("c5").sound("glockenspiel"), c: note("c5").sound("gm_flute")`,
     ),
   );
   const prepared = await nodePrepared(compiled);
-  const [vcsl, font, ...rest] = missingText(prepared, compiled, false);
-  assert.match(vcsl!, /\(glockenspiel\); add --fetch-samples/);
-  assert.match(font!, /\(gm_flute:0\).*--fetch-samples does not help/);
-  assert.deepEqual(rest, []);
-  // Fetched and still failing: the reason, and no option that would not help.
-  const id = Object.keys(compiled.sources).find((k) => k.startsWith("vcsl/"))!;
-  const fetched = prepareScore(compiled, {
-    samples: prepared.samples,
-    failed: { [id]: "answered 404" },
-  });
-  assert.deepEqual(missingText(fetched, compiled, true), [
-    font,
-    "1 sample(s) could not be loaded: glockenspiel (answered 404).",
+  assert.deepEqual(missingText(prepared, compiled, false), [
+    "2 on-demand sample(s) are not bundled (glockenspiel, gm_flute:0); add --fetch-samples to download them.",
   ]);
+  // Fetched: the soundfont's MP3 zones decode with Walzer's decoder (a 0.25 s sine at
+  // 22.05 kHz, encoder delay trimmed); a sample that still fails is named with its reason.
+  const mp3 = await readFile("tests/fixtures/sine-441hz-22050.mp3");
+  const zone = `{file:'${mp3.toString("base64")}'}`;
+  const font = Object.values(compiled.sources).find(
+    (s) => s.format === "webaudiofont",
+  )!;
+  const { fetch } = fakeFetch({
+    [font.url!]: new TextEncoder().encode(
+      `var f={zones:[${Array(12).fill(zone).join(",")}]};`,
+    ).buffer,
+  });
+  const loaded = await new AssetLoader({
+    fetch,
+    decode: decodeMp3,
+    readBundled: async (path) => (await readFile(`public/${path}`)).buffer,
+  }).load(compiled.sources);
+  const flute = Object.entries(loaded.samples).filter(([id]) =>
+    id.startsWith("gm/"),
+  );
+  assert.equal(flute.length, 1);
+  for (const [id, pcm] of flute) {
+    assert.equal(pcm.sampleRate, 22050, id);
+    assert.equal(pcm.data.length, 5513, `${id}: gapless, 0.25 s`);
+    assert.equal(pcm.right, undefined, `${id}: mono`);
+  }
+  const [failed, ...more] = missingText(
+    prepareScore(compiled, loaded),
+    compiled,
+    true,
+  );
+  assert.match(
+    failed!,
+    /^1 sample\(s\) could not be loaded: glockenspiel \(.*\.wav answered 404\)\.$/,
+  );
+  assert.deepEqual(more, []);
+
+  await assert.rejects(
+    decodeMp3(new TextEncoder().encode("OggS, not an MP3").buffer),
+    /other formats need a browser/,
+  );
 });
 
 test("github: repositories resolve names through their sample map", async () => {

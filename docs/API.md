@@ -559,8 +559,7 @@ After adding or changing samples: commit and push them, then run
 4. Render and listen: `npm run render -- song.music.js --wasm` writes a WAV to `artifacts/`;
    add `--intensity=0.2` or `--intensity=0.95` for other layers. The render fails when a
    sample cannot be loaded: add `--fetch-samples` to download on-demand sounds, or
-   `--allow-missing` to render without their notes. Soundfonts that are not bundled (most
-   `gm_*`) play only in the editor. The native renderer
+   `--allow-missing` to render without their notes. The native renderer
    (`npm run native:build`, then `target/release/music-render score.json out.wav 48000 0.7
 public/audio --loops 2`) renders a score for several loops, so the wrap can be checked.
 5. Check the levels (no clipping, an RMS like the examples') and that the loop wrap has no gap

@@ -280,6 +280,22 @@
     "web": true
   },
   {
+    "name": "nanomp3",
+    "version": "0.2.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/nanomp3/0.2.0",
+    "scope": "Node scripts (MP3 decoder of npm run render, not in the engine)",
+    "web": false
+  },
+  {
+    "name": "nanomp3-core",
+    "version": "0.2.0",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://crates.io/crates/nanomp3-core/0.2.0",
+    "scope": "Node scripts (MP3 decoder of npm run render, not in the engine)",
+    "web": false
+  },
+  {
     "name": "arrayvec",
     "version": "0.7.8",
     "license": "MIT OR Apache-2.0",

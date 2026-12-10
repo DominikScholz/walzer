@@ -1,8 +1,9 @@
 // Node side of the pipeline for the CLI scripts: a song's code → Score v2 with the
 // samples it uses. By default only bundled samples load, so the scripts need no network;
-// `fetch` also downloads on-demand samples (VCSL, Dirt-Samples, samples()) in the formats
-// decoded here (WAV, FLAC). Events whose sample did not load are dropped; `missingText`
-// says which and why.
+// `fetch` also downloads the on-demand ones (soundfonts, VCSL, Dirt-Samples, samples()):
+// WAV and FLAC decode as in the browser, MP3 with Walzer's decoder (./mp3.ts) where the
+// browser uses its own. Events whose sample did not load are dropped; `missingText` says
+// which and why.
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,7 @@ import {
   type Prepared,
 } from "../src/backends/assets.ts";
 import { isUnverifiedSource } from "../src/score/opt-in.ts";
+import { decodeMp3 } from "./mp3.ts";
 import { decodeFlac } from "../src/backends/flac.ts";
 import { loadSamplePacks } from "../src/score/load-packs.ts";
 
@@ -34,8 +36,8 @@ const readBundled = async (path: string) => {
   ) as ArrayBuffer;
 };
 const bundledLoader = new AssetLoader({ bundledOnly: true, readBundled });
-// No decoder: soundfont zones (MP3) and other compressed files fail with a reason.
-const fetchingLoader = new AssetLoader({ readBundled });
+// MP3 (soundfont zones, some samples() files) through ./mp3.ts; OGG and others fail.
+const fetchingLoader = new AssetLoader({ readBundled, decode: decodeMp3 });
 
 /**
  * The score with the PCM of its bundled samples, and with `fetch` of the on-demand ones
@@ -63,24 +65,18 @@ export function missingText(
   compiled: CompileResult,
   fetched: boolean,
 ): string[] {
-  const soundfonts: string[] = [],
-    remote: string[] = [],
+  const remote: string[] = [],
     other: string[] = [];
   for (const [id, reason] of Object.entries(prepared.failed)) {
     const source = compiled.sources[id];
     const name = compiled.score.assets?.[id]?.name ?? id;
-    if (source?.format === "webaudiofont") soundfonts.push(name);
-    else if (!fetched && source && !source.bundled) remote.push(name);
+    if (!fetched && source && !source.bundled) remote.push(name);
     else other.push(`${name} (${reason})`);
   }
   const out: string[] = [];
   if (remote.length)
     out.push(
       `${remote.length} on-demand sample(s) are not bundled (${shortList(remote)}); add --fetch-samples to download them.`,
-    );
-  if (soundfonts.length)
-    out.push(
-      `${soundfonts.length} soundfont sample(s) (${shortList(soundfonts)}) are MP3 files, which only the browser decodes, so --fetch-samples does not help; play the song in the editor or use a bundled sound.`,
     );
   if (other.length)
     out.push(
