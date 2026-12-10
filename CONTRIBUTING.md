@@ -32,10 +32,10 @@ For engine work, install Rust stable and the WASM target:
 rustup target add wasm32-unknown-unknown
 npm run native:test   # Rust tests, including the optional Firewheel node
 npm run wasm:build    # rebuild public/engine/music-engine.wasm
-npm run mp3:build     # rebuild scripts/mp3.wasm, the MP3 decoder of npm run render
+npm run decode:build  # rebuild scripts/decode.wasm, the MP3/Vorbis decoder of npm run render
 ```
 
-Commit the rebuilt WASM together with Rust changes that affect it. `scripts/mp3.wasm` is used only by the Node scripts; the browser decodes MP3 itself.
+Commit the rebuilt WASM together with Rust changes that affect it. `scripts/decode.wasm` is used only by the Node scripts; the browser decodes MP3 and Vorbis itself.
 
 ## Before you open a pull request
 

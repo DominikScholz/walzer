@@ -1,5 +1,5 @@
 [workspace]
-members = ["native", "native/mp3"]
+members = ["native", "native/decode"]
 resolver = "2"
 
 [profile.release]

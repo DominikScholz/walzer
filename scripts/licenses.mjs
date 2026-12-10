@@ -51,8 +51,14 @@ const native = packages(engine),
     [...engine, "--target", "wasm32-unknown-unknown"],
     "normal,no-proc-macro",
   ),
-  // The MP3 decoder of the Node scripts (native/mp3); neither the engine nor the page has it.
-  mp3 = packages(["-p", "walzer-mp3", "--target", "wasm32-unknown-unknown"]);
+  // The audio decoder of the Node scripts (native/decode); neither the engine nor the page
+  // has it.
+  decoder = packages([
+    "-p",
+    "walzer-decode",
+    "--target",
+    "wasm32-unknown-unknown",
+  ]);
 const defaultPackages = new Set([...native, ...wasm]);
 // Source code adapted from projects that are not packages. Each keeps its copyright line
 // and licence; `file` holds the full licence text, printed in both notice files.
@@ -77,8 +83,8 @@ for (const pkg of metadata.packages) {
   const id = `${pkg.name}@${pkg.version}`;
   if (
     pkg.name === "music-engine" ||
-    pkg.name === "walzer-mp3" ||
-    (!defaultPackages.has(id) && !firewheel.has(id) && !mp3.has(id))
+    pkg.name === "walzer-decode" ||
+    (!defaultPackages.has(id) && !firewheel.has(id) && !decoder.has(id))
   )
     continue;
   deps.push({
@@ -91,7 +97,7 @@ for (const pkg of metadata.packages) {
       ? "Rust/WASM (includes build dependencies)"
       : firewheel.has(id)
         ? "Optional Firewheel"
-        : "Node scripts (MP3 decoder of npm run render, not in the engine)",
+        : "Node scripts (audio decoder of npm run render, not in the engine)",
     web: shipped.has(id),
   });
 }
@@ -149,6 +155,7 @@ const allowed = new Set([
   "0BSD",
   "Zlib",
   "BSD-2-Clause",
+  "BSD-3-Clause",
   "Unlicense",
   "Unicode-3.0",
 ]);

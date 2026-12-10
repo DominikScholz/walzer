@@ -10,6 +10,11 @@ The score that the compiler emits and the engine plays now uses the words of the
 language, and the engine loads that format only. A song changes only where it names a
 renamed parameter in `.set()`.
 
+### Added
+
+- **AIFF samples.** `samples()` can load AIFF and AIFF-C files (integer PCM, `sowt` and
+  float), decoded by Walzer itself, so they play in every browser and in `npm run render`.
+
 ### Changed
 
 - **The score speaks of buses and bars.** `buses` (was `orbits`), an event's `bus` (was
@@ -35,10 +40,11 @@ renamed parameter in `.set()`.
 - **`npm run render` fails when notes would be missing.** A song with a sample that cannot
   be loaded used to render without its notes and exit with 0; now the render stops with an
   error that names the samples. `--fetch-samples` downloads on-demand samples (soundfonts,
-  VCSL, `samples()` packs), and `--allow-missing` renders without them as before. The
-  soundfonts' MP3 zones are decoded with Walzer's own decoder (`scripts/mp3.wasm`, built
-  from `native/mp3` with nanomp3), where the browser uses its own, so a render can differ
-  slightly from the editor's.
+  VCSL, `samples()` packs), and `--allow-missing` renders without them as before. MP3
+  (the soundfonts' zones) and Ogg Vorbis are decoded with Walzer's own decoder
+  (`scripts/decode.wasm`, built from `native/decode` with nanomp3 and lewton), where the
+  browser uses its own, so a render can differ slightly from the editor's. AAC, Opus and
+  other formats still need the browser; the error names the format.
 
 ### Removed
 

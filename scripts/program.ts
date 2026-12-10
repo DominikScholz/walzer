@@ -1,8 +1,8 @@
 // Node side of the pipeline for the CLI scripts: a song's code → Score v2 with the
 // samples it uses. By default only bundled samples load, so the scripts need no network;
 // `fetch` also downloads the on-demand ones (soundfonts, VCSL, Dirt-Samples, samples()):
-// WAV and FLAC decode as in the browser, MP3 with Walzer's decoder (./mp3.ts) where the
-// browser uses its own. Events whose sample did not load are dropped; `missingText` says
+// WAV, FLAC and AIFF decode as in the browser; MP3 and Ogg Vorbis with Walzer's decoder
+// (./decode.ts), where the browser uses its own. Events whose sample did not load are dropped; `missingText` says
 // which and why.
 import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -15,7 +15,7 @@ import {
   type Prepared,
 } from "../src/backends/assets.ts";
 import { isUnverifiedSource } from "../src/score/opt-in.ts";
-import { decodeMp3 } from "./mp3.ts";
+import { decodeInNode } from "./decode.ts";
 import { decodeFlac } from "../src/backends/flac.ts";
 import { loadSamplePacks } from "../src/score/load-packs.ts";
 
@@ -36,8 +36,8 @@ const readBundled = async (path: string) => {
   ) as ArrayBuffer;
 };
 const bundledLoader = new AssetLoader({ bundledOnly: true, readBundled });
-// MP3 (soundfont zones, some samples() files) through ./mp3.ts; OGG and others fail.
-const fetchingLoader = new AssetLoader({ readBundled, decode: decodeMp3 });
+// MP3 and Ogg Vorbis through ./decode.ts; AAC, Opus and other formats fail with their name.
+const fetchingLoader = new AssetLoader({ readBundled, decode: decodeInNode });
 
 /**
  * The score with the PCM of its bundled samples, and with `fetch` of the on-demand ones
