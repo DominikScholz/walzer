@@ -272,23 +272,31 @@ const play = $<HTMLButtonElement>("play"),
   studio = $("studio"),
   intensityInput = $<HTMLInputElement>("intensity");
 
-// Reloading the page used to lose the selected song, the gain/intensity levels and any
-// unsaved edits (#10): kept here across reloads, in the same place as codeKey below.
+// The open song, the intensity and the unsaved edits outlive a reload (#10). Each draft
+// keeps the example source it was edited from, so a changed example (a new release of
+// the hosted page, a file rewritten on the dev server) is not hidden behind an old draft.
 const sessionKey = "walzer:session";
 interface Session {
-  exampleId?: string;
-  intensity?: number;
-  drafts?: Record<string, string>;
+  exampleId?: unknown;
+  intensity?: unknown;
+  drafts?: Record<string, { text?: unknown; base?: unknown }>;
 }
 function loadSession(): Session {
   try {
-    const raw = localStorage.getItem(sessionKey);
-    return raw ? (JSON.parse(raw) as Session) : {};
+    const value: unknown = JSON.parse(localStorage.getItem(sessionKey) ?? "{}");
+    return value && typeof value === "object" ? value : {};
   } catch {
     return {};
   }
 }
 const session = loadSession();
+/** The song the editor opens with: the one open before a reload, else the first. */
+function startExample() {
+  const id = session.exampleId;
+  if (typeof id === "string" && exampleById(id)) return id;
+  return examples[0]?.id ?? "composition";
+}
+const savedIntensity = session.intensity;
 
 let score: SongView | undefined,
   player: WasmPlayer | undefined,
@@ -298,29 +306,35 @@ let score: SongView | undefined,
   loading = false,
   // Where Play starts while stopped (seconds within the loop); set by clicking the timeline.
   cue = 0,
-  intensity = session.intensity ?? 0.7,
-  currentExample =
-    (session.exampleId && exampleById(session.exampleId)
-      ? session.exampleId
-      : undefined) ??
-    examples[0]?.id ??
-    "composition",
+  intensity =
+    typeof savedIntensity === "number" &&
+    savedIntensity >= 0 &&
+    savedIntensity <= 1
+      ? savedIntensity
+      : 0.7,
+  currentExample = startExample(),
   generation = 0,
   lastClock = "",
   lastLoop = "";
 let renderWorker: Worker | undefined, audioContext: AudioContext | undefined;
-const drafts = new Map<string, string>(
-  Object.entries(session.drafts ?? {}).filter(([id]) => exampleById(id)),
-);
+const drafts = new Map<string, string>();
+for (const [id, draft] of Object.entries(session.drafts ?? {})) {
+  const base = exampleById(id)?.source;
+  if (
+    base !== undefined &&
+    draft?.base === base &&
+    typeof draft.text === "string"
+  )
+    drafts.set(id, draft.text);
+}
 function saveSession() {
+  const saved: Session["drafts"] = {};
+  for (const [id, text] of drafts)
+    saved[id] = { text, base: exampleById(id)?.source };
   try {
     localStorage.setItem(
       sessionKey,
-      JSON.stringify({
-        exampleId: currentExample,
-        intensity,
-        drafts: Object.fromEntries(drafts),
-      }),
+      JSON.stringify({ exampleId: currentExample, intensity, drafts: saved }),
     );
   } catch {}
 }
