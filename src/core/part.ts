@@ -79,7 +79,8 @@ interface Leaf {
   /** Bars the notes are moved by. */
   shift: number;
   swing: readonly [number, number] | null;
-  nudge: Setting | null;
+  /** Seconds added to the onset. */
+  nudges: readonly Setting[];
   chance: number;
   windows: readonly BarWindow[] | null;
   /** Score parameters by name. */
@@ -291,8 +292,8 @@ export class Part {
   }
   /** Moves each note by seconds: a number, or a signal such as `rand.range(0, 0.01)`. */
   nudge(seconds: Value): Part {
-    const nudge = setting(seconds, "nudge()");
-    return this.each((leaf) => ({ ...leaf, nudge }));
+    const s = setting(seconds, "nudge()");
+    return this.each((leaf) => ({ ...leaf, nudges: [...leaf.nudges, s] }));
   }
   /**
    * Swing: the bar is cut into `slices` equal parts (4 by default, the beats), and a note
@@ -562,7 +563,7 @@ function make(mode: Mode, notation: unknown, name: string): Part {
       accents: [],
       shift: 0,
       swing: null,
-      nudge: null,
+      nudges: [],
       chance: 1,
       windows: null,
       controls: {},
@@ -849,9 +850,12 @@ function leafNotes(leaf: Leaf, ctx: ExpandContext): PartNote[] {
         velocity *= readNumber(accent, time, seed, "accent()") ?? 1;
       values.velocity = velocity;
     }
-    if (leaf.nudge) {
-      const seconds = readNumber(leaf.nudge, time, seed, "nudge()");
+    if (leaf.nudges.length) {
+      let seconds = typeof values.nudge === "number" ? values.nudge : 0;
+      for (const nudge of leaf.nudges)
+        seconds += readNumber(nudge, time, seed, "nudge()") ?? 0;
       if (seconds) values.nudge = seconds;
+      else delete values.nudge;
     }
     notes.push({ start, length: tone.length, values, sites: tone.sites });
   }

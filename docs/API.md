@@ -109,7 +109,7 @@ them.
 | `.fast(times)`           | fits `times` rounds of the notation into a bar                                                   |
 | `.slow(times)`           | stretches one round over `times` bars                                                            |
 | `.late(bars)`            | moves every note later; `.early(bars)` earlier. In a loop the notes wrap around                  |
-| `.nudge(seconds)`        | moves each note by seconds: `.nudge(rand.range(0, 0.01))` loosens the timing                     |
+| `.nudge(seconds)`        | moves each note by seconds (calls add up): `.nudge(rand.range(0, 0.01))` loosens the timing      |
 | `.swing(amount, slices)` | cuts the bar into `slices` (4) and delays the second half of each by `amount` (0–1) of that half |
 | `.during("0-8 16-24")`   | plays only in these bars (from 0, the end not included; fractions work)                          |
 
