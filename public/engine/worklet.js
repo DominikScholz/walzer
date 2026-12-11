@@ -93,7 +93,14 @@ class MusicProcessor extends AudioWorkletProcessor {
             this.trim(record, data.track, data.level);
         } else if (data.type === "muted" && this.engine) {
           // Mute / solo: heard at once in every engine and kept across live swaps and seeks.
-          this.muted = new Set(data.tracks ?? []);
+          // A seek tail is one mix of every track, so a changed mix fades it out.
+          const muted = new Set(data.tracks ?? []);
+          if (
+            muted.size === this.muted.size &&
+            [...muted].every((name) => this.muted.has(name))
+          )
+            return;
+          this.muted = muted;
           for (const record of this.records()) this.applyTrims(record);
           for (const tail of this.tails)
             tail.fade ||= 1 / (FORCED_FADE * sampleRate);
