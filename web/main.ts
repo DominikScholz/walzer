@@ -938,8 +938,13 @@ class Highlighter {
     const light = (i: number) => {
       const event = events[i]!;
       const track = entry.view.tracks[event.track];
-      // Layers faded out by the intensity control are not sounding.
-      if (!track || intensityGain(track.intensity, intensity) < 0.05) return;
+      // Layers faded out by intensity or silenced by mute/solo are not sounding.
+      if (
+        !track ||
+        intensityGain(track.intensity, intensity) < 0.05 ||
+        arrangement.isSilenced(track.name)
+      )
+        return;
       for (const span of spansOf[i] ?? [])
         if (!lit.has(span)) lit.set(span, colors[event.track % colors.length]!);
     };
@@ -1030,6 +1035,10 @@ function editFromArrangement(what: string, changes: () => SourceChange[]) {
 }
 // A gain slider is heard as it moves; the code it writes takes over at the next bar.
 arrangement.onLevel = (track, level) => player?.setTrackLevel(track, level);
+arrangement.onMix = (silenced, summary) => {
+  player?.setMutedTracks(silenced);
+  if (summary) status(summary, playing ? "playing" : "idle");
+};
 arrangement.editing = {
   windows(track) {
     try {
@@ -1287,6 +1296,7 @@ async function start() {
     }
     await resumed;
     next.setControl("intensity", intensity);
+    next.setMutedTracks(arrangement.silencedTracks());
     await next.play(from < value.view.seconds + value.view.tail ? from : 0);
     if (token !== generation) {
       next.dispose();
@@ -1348,6 +1358,7 @@ async function choose(id: string) {
   const example = exampleById(id);
   if (!example) return;
   stop();
+  arrangement.resetMix();
   const token = generation;
   currentExample = id;
   saveSession();
