@@ -57,6 +57,12 @@ renamed parameter in `.set()`.
   it go `Engine::new`, `Engine::with_samples` and the types `Program`, `Patch`, `Track`,
   `Event`, `Duck` and `Sweep`; the Firewheel node's config field is `score` (was `program`).
 
+### Fixed
+
+- **Stereo `.chorus()` and `.leslie()` on mono voices.** Mono samples and single
+  oscillators now widen into stereo across both effects while keeping mono center-pan
+  loudness parity.
+
 ## 0.2.0
 
 A new language for songs. Songs written for 0.1.0 need the changes under

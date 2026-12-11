@@ -368,6 +368,54 @@ fn modulation_effects_leave_their_marks() {
 }
 
 #[test]
+fn chorus_and_leslie_widen_mono_voices_without_level_jump() {
+    let diff_rms = |out: &[f32]| -> f32 {
+        let (l, r) = (channel(out, 0), channel(out, 1));
+        let diff: Vec<f32> = span(&l, 0.1, 1.5)
+            .iter()
+            .zip(span(&r, 0.1, 1.5))
+            .map(|(a, b)| a - b)
+            .collect();
+        rms(&diff)
+    };
+    // Mono oscillators with chorus or leslie produce genuine stereo width.
+    for (wave, p) in [
+        ("sawtooth", json!({"chorus": 0.6})),
+        ("sine", json!({"chorus": 0.6})),
+        ("sawtooth", json!({"leslie": 0.8})),
+    ] {
+        let out = render(&score(json!([note(0.0, 1.6, wave, 57.0, p.clone())])), 1.5);
+        let d = diff_rms(&out);
+        assert!(d > 0.01, "{wave} {p}: L-R RMS too small ({d})");
+    }
+    // A mono sample with chorus produces genuine stereo width.
+    let mut s = score(json!([{
+        "t": 0, "d": 1.6, "track": 0, "src": {"sample": "tone"}, "p": {"chorus": 0.6}
+    }]));
+    s["assets"] = json!({"tone": sine_asset(220.0, 1.6)});
+    let d = diff_rms(&render(&s, 1.5));
+    assert!(d > 0.01, "mono sample chorus: L-R RMS too small ({d})");
+    // Center-pan loudness on a mono voice has no +3 dB jump when chorus/leslie turns on.
+    let dry = render(
+        &score(json!([note(0.0, 1.6, "sine", 57.0, json!({}))])),
+        1.5,
+    );
+    let dry_rms = rms(span(&channel(&dry, 0), 0.1, 1.5));
+    for p in [json!({"chorus": 0.05}), json!({"leslie": 0.05})] {
+        let wet = render(
+            &score(json!([note(0.0, 1.6, "sine", 57.0, p.clone())])),
+            1.5,
+        );
+        let l_rms = rms(span(&channel(&wet, 0), 0.1, 1.5));
+        let r_rms = rms(span(&channel(&wet, 1), 0.1, 1.5));
+        assert!(
+            (l_rms / dry_rms - 1.0).abs() < 0.1 && (r_rms / dry_rms - 1.0).abs() < 0.1,
+            "{p}: level jumped from {dry_rms} to ({l_rms}, {r_rms})"
+        );
+    }
+}
+
+#[test]
 fn every_source_renders_audibly() {
     let mut events = Vec::new();
     for wave in [
