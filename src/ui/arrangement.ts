@@ -54,7 +54,7 @@ export class Arrangement {
   onMix:
     ((silenced: ReadonlySet<string>, summary?: string) => void) | undefined;
   private mixer = new TrackMixer();
-  private lastSilenced = "";
+  private lastSilenced = new Set<string>();
   private drag: Drag | undefined;
   /** Pointer dragging the playhead; the position it shows is sent when it is released. */
   private scrub:
@@ -422,6 +422,7 @@ export class Arrangement {
   /** Clear all mute and solo states (e.g. when switching compositions). */
   resetMix() {
     this.mixer.reset();
+    this.lastSilenced.clear();
     this.syncMix(true);
   }
 
@@ -468,9 +469,15 @@ export class Arrangement {
       if (isSilenced && this.lit[i]) this.light(i, false);
     });
     this.redraw();
-    const key = [...silenced].join("\0");
-    if (notify || key !== this.lastSilenced) {
-      this.lastSilenced = key;
+    // A silenced lane gone from the edited code stays silenced: the engine still playing
+    // the code before the edit has it until the next bar. Other engines have no such lane.
+    for (const name of this.lastSilenced)
+      if (!names.includes(name)) silenced.add(name);
+    const changed =
+      silenced.size !== this.lastSilenced.size ||
+      [...silenced].some((name) => !this.lastSilenced.has(name));
+    if (notify || changed) {
+      this.lastSilenced = silenced;
       this.onMix?.(silenced, summary);
     }
   }
