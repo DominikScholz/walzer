@@ -61,10 +61,10 @@ const hook = hall(feel(stack(
 const lead = hall(tune.sound("supersaw").unison(5).detune(.16).spread(.8)
   .adsr(.006, .2, .6, .16).hpf(380).lpf(5200).lpenv(1.5).lpdecay(.15)
   .gain(.56)).duck(.3, .15).delay(.2).delaysync(3 / 16).room(.3).during("8-16");
-const arp = chords.arp("<[0 2 3 2 1 3 2 0] [3 2 1 0 2 3 1 2]>*2").add(12)
+const arp = hall(chords.arp("<[0 2 3 2 1 3 2 0] [3 2 1 0 2 3 1 2]>*2").add(12)
   .sound("pulse").pw(.3).adsr(.002, .1, .1, .08).hpf(500).lpf(4200).lpenv(2)
-  .velocity("[1 .5 .7 .5]*4").gain(.48).pan(saw.range(.25, .75)).delay(.3)
-  .delaysync(3 / 16).delayfeedback(.4).room(.25).during("8-16");
+  .velocity("[1 .5 .7 .5]*4").gain(.48).pan(saw.range(.25, .75))).delay(.3)
+  .delaysync(3 / 16).delayfeedback(.4).room(.25).bus(3).during("8-16");
 
 export default song({ title: "Melange (Fable)", bpm: 126, bars: 16, seed: 7,
   master }, {

@@ -49,7 +49,7 @@ const lead = feel(note(`<[~@2 f#5@6] [g5@3 f#5@3 d5@2] [b4@6 ~@2]
   .sound("pulse").pw(.2).unison(2).detune(.09).spread(.5).adsr(.04, .3, .7, .3)
   .vib(5, 0.14).hpf(300).lpf(2900).lpenv(1).triode(.25).chorus(.3).gain(.5)
   .pan(.56), .008, .08, 1.31).delay(.3).delaysync(3 / 16).delayfeedback(.42)
-  .room(.45).during("8-24");
+  .room(.45).bus(3).during("8-24");
 
 // Drums: a heartbeat from bar 0, half-time kit from 8, hats from 16.
 const kick = feel(stack(sound("kick808 ~@2 kick808 ~@6 <~ kick808> ~@5")

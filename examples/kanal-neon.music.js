@@ -65,7 +65,7 @@ const lead = dub(feel(note(`<[g5@5 eb5@3] [d5@6 ~@2] [~@2 c5 d5 eb5@2 g5@2]
   [d5@3 b4@3 ~@2]>`).sound("sawtooth").unison(2).detune(.09).spread(.5).hpf(320)
   .adsr(.04, .25, .72, .3).vib(4.8, .13).ftype("ladder").drive(.9).lpf(3600)
   .lpq(2.2).lpenv(1.2).lpdecay(.24).triode(.22).chorus(.3).gain(.68).pan(.54),
-  .006, .08, 2.13), .28, .42, .4).during("8-16");
+  .006, .08, 2.13), .28, .42, .4).bus(3).during("8-16");
 
 export default song({ title: "Kanal (Neon)", bpm: 94, bars: 16, seed: 11,
   master }, {

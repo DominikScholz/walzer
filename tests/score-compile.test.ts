@@ -563,6 +563,46 @@ test("each changes every track", () => {
   );
 });
 
+test("conflicting bus settings across distinct tracks warn; single-track changes and omitted settings do not", () => {
+  const conflict = compile(
+    song(
+      `snare: sound("sd").room(0.3).roomsize(1.5), pad: note("c3").room(0.4).roomsize(3)`,
+    ),
+  );
+  assert.equal(conflict.warnings.length, 1);
+  assert.match(
+    conflict.warnings[0]!,
+    /Bus 1:.*"snare".*"pad".*"roomsize".*1\.5.*3.*\.bus\(\)/,
+  );
+
+  // Delay conflict deduplicates per bus and key across many events.
+  const delayConflict = compile(
+    song(`a: sound("bd*4").delay(0.3, 0.25), b: sound("hh*4").delay(0.2, 0.5)`),
+  );
+  assert.equal(delayConflict.warnings.length, 1);
+  assert.match(delayConflict.warnings[0]!, /Bus 1:.*"a".*"b".*"delaytime"/);
+
+  // One track varying its own roomsize over bars does not warn.
+  const singleTrack = compile(
+    song(`a: sound("bd*2").room(0.4, "<1.5 3>")`, "bars: 2"),
+  );
+  assert.deepEqual(singleTrack.warnings, []);
+
+  // Track B omitting roomsize inherits track A's roomsize cleanly without warning.
+  const inherited = compile(
+    song(`a: sound("sd").room(0.3).roomsize(3), b: sound("hh").room(0.2)`),
+  );
+  assert.deepEqual(inherited.warnings, []);
+
+  // Matching roomsize or separating buses does not warn.
+  const separate = compile(
+    song(
+      `a: sound("sd").room(0.3).roomsize(1.5), b: note("c3").room(0.4).roomsize(3).bus(2)`,
+    ),
+  );
+  assert.deepEqual(separate.warnings, []);
+});
+
 // ---- ducking --------------------------------------------------------------------------------
 
 test(".duck(): the ducked track gets its own bus; kicks, or the track it names, trigger it", () => {
@@ -613,6 +653,37 @@ test(".duck(): the ducked track gets its own bus; kicks, or the track it names, 
   assert.deepEqual(missing.warnings, [
     '.duck() of "bass" names the track "kik", which the song does not have; nothing ducks it.',
   ]);
+
+  // Static .duck() does not warn.
+  const staticDuck = compile(
+    song(`kick: sound("bd*4"), bass: note("c2*4").duck(0.5, 0.2)`),
+  );
+  assert.deepEqual(staticDuck.warnings, []);
+
+  // Time-varying duck settings warn once per track that only the first note's settings apply.
+  const varyingEvery = compile(
+    song(
+      `kick: sound("bd*2"), bass: note("c2*2").duck(0.2, 0.2).every(2, (p) => p.duck(0.8, 0.2))`,
+      "bars: 2",
+    ),
+  );
+  assert.equal(varyingEvery.warnings.length, 1);
+  assert.match(
+    varyingEvery.warnings[0]!,
+    /\.duck\(\) on track "bass".*first note/,
+  );
+
+  const varyingSet = compile(
+    song(
+      `kick: sound("bd*2"), bass: note("c2*2").set({ duckedby: "kick", duckdepth: "<0.2 0.8>" })`,
+      "bars: 2",
+    ),
+  );
+  assert.equal(varyingSet.warnings.length, 1);
+  assert.match(
+    varyingSet.warnings[0]!,
+    /\.duck\(\) on track "bass".*first note/,
+  );
 });
 
 test("duckbus targets are mapped to dense buses", () => {

@@ -31,7 +31,7 @@ const hats = feel(stack(sound("[~ openhat]*4").gate(.7).hpf(3000).gain(.5),
   sound("hh*16").velocity("[.5 .3 .9 .35]*4").hpf(5000).gain(.6)), .008, .2,
   .67)
   .pan(.58).bus(2).room(.1).during(drop);
-const crash = sound("<crash ~!7>").hpf(400).gain(.5).room(.5).roomsize(4);
+const crash = sound("<crash ~!7>").hpf(400).gain(.5).bus(3).room(.5).roomsize(4);
 
 // The build: a snare roll that doubles twice, under a rising noise sweep.
 const build = stack(sound("<snare*4 snare*8 snare*8 [snare*12 ~]>").hpf(200)
