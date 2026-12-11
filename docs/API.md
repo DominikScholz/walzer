@@ -572,6 +572,29 @@ Compilation is deterministic for a given source and seed; avoid `Math.random()` 
 `Date.now()` in songs. The editor runs songs sandboxed; `evaluate()` in Node.js is not a
 sandbox, so run only trusted code there.
 
+### Reading a rhythm typed as ones and zeros
+
+If the digits already match the intended grid, keep them as written: in
+`.struct()`, use `x` for each `1` and `~` for each `0`. If the rhythm was
+typed by feel, don't trim or pad it to make it fit.
+
+Count all digits and use the intended span from the song. For example, scale
+each zero-based hit index by `64 / digitCount` for four bars of sixteenths.
+Compare the hits within each bar. If the same figure is clearly repeating,
+average its first hit and the gaps between hits, then round those separately.
+Rounding the absolute hit positions can change the gap: a first hit around
+7.19 and a gap of 3.34 steps give hits at 7 and 10, not 7 and 11.
+
+```js
+const bass = note("a3").struct("~ ~ ~ ~ ~ ~ ~ x ~ ~ x ~ ~ ~ ~ ~").sound("sine");
+song({ bpm: 128, bars: 4 }, { bass });
+```
+
+Tell the person which steps you chose. Check the compiled event times: at
+128 BPM the first pair starts around 0.820 and 1.172 seconds and repeats every
+1.875 seconds. If the intended span or repetition is unclear, ask for one
+exact bar rather than flattening a varied pattern.
+
 ## Limits
 
 A loop is at most 1024 bars and 2048 seconds, with up to 32 tracks, 16 buses and 100,000
