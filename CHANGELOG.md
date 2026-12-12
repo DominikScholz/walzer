@@ -12,6 +12,10 @@ renamed parameter in `.set()`.
 
 ### Added
 
+- **Compiler warnings for bus conflicts and varying `.duck()`.** Sharing a bus between tracks
+  with conflicting delay or reverb settings now warns once per bus and parameter, and
+  varying `.duck()` settings across notes of a track warns that only the first note's
+  settings are used.
 - **AIFF samples.** `samples()` can load AIFF and AIFF-C files (integer PCM, `sowt` and
   float), decoded by Walzer itself, so they play in every browser and in `npm run render`.
 - **The engine is on crates.io as [`walzer`](https://crates.io/crates/walzer).** The Rust

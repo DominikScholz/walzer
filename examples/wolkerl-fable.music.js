@@ -56,12 +56,12 @@ const chops = hall(feel(note(`<[f#5 ~ a5 f#5 ~ d5 ~ a5 ~ f#5 ~ e5 ~ d5 a4 ~]
   .sound("[voxEh voxOo voxEh voxAh voxOo voxOh voxEh]%16").gate(.9).release(.07)
   .hpf(380).lpf(7500).velocity("[1 .8 .9 .75]*4").chorus(.2).gain(.8)
   .pan(rand.seed(2.6).range(.36, .64)), .006, .1, 1.91)).delay(.26)
-  .delaysync(3 / 16).delayfeedback(.36).room(.3).during(drop);
+  .delaysync(3 / 16).delayfeedback(.36).room(.3).bus(3).during(drop);
 // The float: a held "oh" an octave lower, and bells that never stop.
 const ooh = hall(note(`<[f#4@3 e4] [e4@3 c#4] [c#4@3 e4] [f#4@2 a4 b4]>`)
   .sound("voxOh").adsr(.06, .2, .9, .4).vib(5, 0.1).hpf(250).lpf(5000)
   .chorus(.4)
-  .gain(.7)).delay(.2).delaysync(3 / 16).delayfeedback(.4).room(.5)
+  .gain(.7)).delay(.2).delaysync(3 / 16).delayfeedback(.4).room(.5).bus(4)
   .during("8-12");
 const bells = feel(note("[f#6 a5 e6 b5 a6]%8").sound("sine").fm(2.5).fmh(3.5)
   .adsr(.002, .35, 0, .35).hpf(500).velocity("1 .6 .8 .6").gain(.42)

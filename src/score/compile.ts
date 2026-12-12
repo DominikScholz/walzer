@@ -605,12 +605,24 @@ class Compiler {
       const intensity = track.intensity;
       for (const note of this.notes(track, name)) {
         const value = note.values;
-        if (typeof value.duckedby === "string" && !ducked.has(index))
-          ducked.set(index, {
-            by: value.duckedby,
-            depth: num(firstOf(value.duckdepth)) ?? 0.4,
-            attack: num(firstOf(value.duckattack)) ?? 0.18,
-          });
+        if (typeof value.duckedby === "string") {
+          const by = value.duckedby;
+          const depth = num(firstOf(value.duckdepth)) ?? 0.4;
+          const attack = num(firstOf(value.duckattack)) ?? 0.18;
+          const first = ducked.get(index);
+          if (!first) {
+            ducked.set(index, { by, depth, attack });
+          } else if (
+            by !== first.by ||
+            Math.abs(depth - first.depth) > 1e-6 ||
+            Math.abs(attack - first.attack) > 1e-6
+          ) {
+            this.warn(
+              `duck-varies:${index}`,
+              `.duck() on track "${name}" varies across notes; only the first note's settings (${first.depth}, ${first.attack}, "${first.by}") are used.`,
+            );
+          }
+        }
         const draft = this.event(note, index, name);
         if (!draft) continue;
         if (ducked.has(index)) {
@@ -724,7 +736,7 @@ class Compiler {
     drafts.sort((a, b) => a.t - b.t || a.track - b.track || a.order - b.order);
 
     const buses: BusV2[] = busLabels.map((label) => ({ label }));
-    this.busStates(drafts, buses, dense);
+    this.busStates(drafts, buses, dense, trackNames);
 
     // Assets.
     const sources: Record<string, AssetSource> = {};
@@ -820,6 +832,7 @@ class Compiler {
     drafts: Draft[],
     buses: BusV2[],
     dense: (d: Draft) => number,
+    trackNames: string[],
   ): void {
     const reverbs = new Set<string>();
     let reverbSeconds = 0;
@@ -833,6 +846,7 @@ class Compiler {
       // second pass from it records the changes.
       const first: Record<string, number | string> = {};
       const end: Record<string, number | string | undefined> = { ...defaults };
+      const byTrack = new Map<string, Map<number, (number | string)[]>>();
       for (const d of drafts) {
         if (dense(d) !== index) continue;
         for (const key of [
@@ -843,6 +857,27 @@ class Compiler {
           if (v === undefined) continue;
           if (!(key in first)) first[key] = v;
           end[key] = v;
+          let tracksForKey = byTrack.get(key);
+          if (!tracksForKey) byTrack.set(key, (tracksForKey = new Map()));
+          let vals = tracksForKey.get(d.track);
+          if (!vals) tracksForKey.set(d.track, (vals = []));
+          if (!vals.some((prev) => sameBusValue(prev, v))) vals.push(v);
+        }
+      }
+      for (const [key, tracksForKey] of byTrack) {
+        if (tracksForKey.size < 2) continue;
+        const entries = [...tracksForKey.entries()];
+        const [firstTrack, firstVals] = entries[0]!;
+        for (let i = 1; i < entries.length; i++) {
+          const [otherTrack, otherVals] = entries[i]!;
+          const mismatch = findBusMismatch(firstVals, otherVals);
+          if (mismatch) {
+            this.warn(
+              `bus-conflict:${index}:${key}`,
+              `Bus ${bus.label}: tracks "${trackNames[firstTrack]}" and "${trackNames[otherTrack]}" set different "${key}" values (${mismatch[0]} vs ${mismatch[1]}); match them or move one track to another .bus().`,
+            );
+            break;
+          }
         }
       }
       const initial = this.program.loop ? end : { ...defaults, ...first };
@@ -915,6 +950,25 @@ class Compiler {
 
 function firstOf(value: unknown): unknown {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function sameBusValue(a: number | string, b: number | string): boolean {
+  return typeof a === "number" && typeof b === "number"
+    ? Math.abs(a - b) <= 1e-6
+    : a === b;
+}
+
+function findBusMismatch(
+  a: readonly (number | string)[],
+  b: readonly (number | string)[],
+): readonly [number | string, number | string] | undefined {
+  const n = Math.max(a.length, b.length);
+  for (let k = 0; k < n; k++) {
+    const va = a[k] ?? a[a.length - 1]!;
+    const vb = b[k] ?? b[b.length - 1]!;
+    if (!sameBusValue(va, vb)) return [va, vb];
+  }
+  return undefined;
 }
 
 /** Compiles a program into a Score v2 plus the data the player and editor need. */

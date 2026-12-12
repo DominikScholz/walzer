@@ -45,7 +45,7 @@ const wings = sky(changes.struct("<[x@3 x x@3 x] [x@3 x@2 ~ x@2]>")
 const glints = sky(note(`<[~@5 f#5 a5 d6] [~@4 a5 ~ e6 ~]
   [~@5 d6 c#6 a5] [e6@2 ~@6]>`).sound("sine").fm(1.8).fmh(3)
   .adsr(.003, .36, 0, .19).hpf(860).pan(.32).gain(.33))
-  .delay(.29).delaysync(3 / 16).delayfeedback(.32).room(.38).during("4-16");
+  .delay(.29).delaysync(3 / 16).delayfeedback(.32).room(.38).bus(3).during("4-16");
 const hush = sky(changes.sound("harp").arp("0 2 3 1").gate(.95)
   .hpf(160).lpf(5200).gain(.82)).room(.36).during("8-10");
 
