@@ -280,6 +280,7 @@ pub struct Voice {
     p: Params,
     kind: Kind,
     wave: Wave,
+    source_stereo: bool,
     stereo: bool,
     seed: u32,
     // Amplitude.
@@ -419,6 +420,7 @@ impl Voice {
             p: Params::default(),
             kind: Kind::Osc,
             wave: Wave::Sine,
+            source_stereo: false,
             stereo: false,
             seed: 1,
             env: Adsr::default(),
@@ -720,6 +722,7 @@ impl Voice {
         let note = Self::note(&p, e);
         self.freq = midi_to_hz(note.unwrap_or(48.0));
         self.wave = Wave::Sine;
+        self.source_stereo = false;
         self.stereo = false;
 
         // Amplitude, pan and sends.
@@ -851,7 +854,7 @@ impl Voice {
                 self.asset = asset;
                 let sample = &score.assets[asset as usize];
                 let frames = sample.data.len() as f64;
-                self.stereo = sample.right.is_some();
+                self.source_stereo = sample.right.is_some();
                 let (b, en) = (p.get(C::Begin) as f64, p.get(C::End) as f64);
                 self.start = (b * frames).floor();
                 self.end = (en * frames).floor().max(self.start);
@@ -1174,9 +1177,11 @@ impl Voice {
         self.phaser_state = [Phaser::default(); 2];
         self.phaser_coef = Phaser::coefficient(p.get(C::Phasercenter), sr);
 
+        self.stereo = self.source_stereo || self.chorus > 0.0 || self.leslie[0] > 0.0;
+
         let pan = p.get(C::Pan);
         let angle = pan * std::f32::consts::FRAC_PI_2;
-        self.pan = if self.stereo {
+        self.pan = if self.source_stereo {
             let s = std::f32::consts::SQRT_2;
             [(s * angle.cos()).min(1.0), (s * angle.sin()).min(1.0)]
         } else {
@@ -1209,7 +1214,7 @@ impl Voice {
             };
         }
         self.unison_gain = 1.0 / (count as f32).sqrt();
-        self.stereo |= count > 1 && spread > 0.0;
+        self.source_stereo |= count > 1 && spread > 0.0;
     }
 
     /// The voice as it sounds `age` frames after its onset: envelopes, sample positions and
@@ -1370,6 +1375,10 @@ impl Voice {
         if a >= b {
             self.active = false;
             return (a, a);
+        }
+        if !self.source_stereo && self.stereo {
+            let [left, right] = &mut scratch.out;
+            right[a..b].copy_from_slice(&left[a..b]);
         }
         if self.stretch > 0.0 {
             for ch in 0..channels {
@@ -1605,7 +1614,7 @@ impl Voice {
             Kind::Osc
                 if self.unison == 1
                     && self.coefficients.is_none()
-                    && !self.stereo
+                    && !self.source_stereo
                     && self.pw_depth == 0.0
                     && self.noise_mix == 0.0 =>
             {
@@ -1636,7 +1645,7 @@ impl Voice {
             }
             Kind::Osc => {
                 let coefficients = self.coefficients.map(|i| &sh.score.arrays[i as usize][..]);
-                let stereo = self.stereo;
+                let stereo = self.source_stereo;
                 let count = self.unison;
                 let gain = self.unison_gain;
                 // Stacked oscillators; the waveform is chosen once per block.
@@ -1863,7 +1872,7 @@ impl Voice {
                         let v = read(t0) * (1.0 - mix) + read(t1) * mix;
                         let next = self.phases[u] + step;
                         self.phases[u] = wrap(next);
-                        if self.stereo {
+                        if self.source_stereo {
                             sum[0] += v * self.unison_pans[u][0];
                             sum[1] += v * self.unison_pans[u][1];
                         } else {
@@ -1871,7 +1880,7 @@ impl Voice {
                         }
                     }
                     scratch.out[0][i] = sum[0] * self.unison_gain;
-                    if self.stereo {
+                    if self.source_stereo {
                         scratch.out[1][i] = sum[1] * self.unison_gain;
                     }
                 }
