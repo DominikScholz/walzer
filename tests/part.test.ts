@@ -695,11 +695,44 @@ test("settings: a number, a notation string, a signal or a list, read at the not
   // An anchor is read where its chord starts, for every note arpeggiated from it.
   const arp = notes(chord("C").voicing().anchor("c4 c5").arp("0 0"));
   assert.equal(arp[0]!.values.note, arp[1]!.values.note);
-  // A nudge of 0 is left out.
+  // A nudge of 0 is left out; nested nudges add up.
   assert.deepEqual(values(notes(sound("hh*2").nudge("0.01 0")), "nudge"), [
     0.01,
     undefined,
   ]);
+  assert.deepEqual(
+    values(notes(sound("hh*2").nudge("0.01 ~").nudge("0 0.02")), "nudge"),
+    [0.01, 0.02],
+  );
+  assert.deepEqual(
+    values(notes(sound("hh").nudge(0.01).nudge(0.02)), "nudge"),
+    [0.03],
+  );
+  assert.deepEqual(
+    values(notes(sound("hh").nudge(0.02).nudge(-0.01)), "nudge"),
+    [0.01],
+  );
+  assert.deepEqual(
+    values(notes(sound("hh").nudge(0.01).nudge(-0.01)), "nudge"),
+    [undefined],
+  );
+  assert.deepEqual(
+    values(notes(sound("hh").set({ nudge: 0.01 }).nudge(0.02)), "nudge"),
+    [0.03],
+  );
+  const stacked = notes(
+    stack(sound("bd*2").nudge(0.003), sound("sd*2").nudge(0.009)).nudge(
+      rand.range(0, 0.01),
+    ),
+  );
+  for (let i = 0; i < stacked.length; i += 2)
+    assert.ok(
+      Math.abs(
+        (stacked[i + 1]!.values.nudge as number) -
+          (stacked[i]!.values.nudge as number) -
+          0.006,
+      ) < 1e-12,
+    );
 
   assert.throws(() => sound("hh").gain(), /gain\(\) needs a value/);
   assert.throws(() => sound("hh").gain(NaN), /gain\(\) needs a finite number/);
@@ -711,6 +744,10 @@ test("settings: a number, a notation string, a signal or a list, read at the not
   assert.throws(() => sound("hh").gain("1 [2"), /"\]" is missing/);
   assert.throws(
     () => notes(sound("hh").nudge("a")),
+    /nudge\(\) needs numbers, not "a"/,
+  );
+  assert.throws(
+    () => notes(sound("hh").nudge("a").nudge(0.01)),
     /nudge\(\) needs numbers, not "a"/,
   );
 });

@@ -57,6 +57,12 @@ renamed parameter in `.set()`.
   it go `Engine::new`, `Engine::with_samples` and the types `Program`, `Patch`, `Track`,
   `Event`, `Duck` and `Sweep`; the Firewheel node's config field is `score` (was `program`).
 
+### Fixed
+
+- **Nested `.nudge()` calls add up.** Calling `.nudge()` on a part (or a `stack()` of
+  parts) that already has `.nudge()` now adds the offsets in seconds instead of
+  overwriting the inner offset.
+
 ## 0.2.0
 
 A new language for songs. Songs written for 0.1.0 need the changes under

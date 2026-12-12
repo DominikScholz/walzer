@@ -128,6 +128,16 @@ test("nudge shifts the onset in seconds, wrapping at the loop", () => {
     once.map((e) => e.t),
     [0],
   );
+  // Nested nudges add up, keeping inner offsets relative to outer ones.
+  const nested = events(`sound("bd").nudge(0.01).nudge(0.02)`);
+  close(nested[0]!.t, 0.03);
+  const signed = events(`sound("bd").nudge(0.02).nudge(-0.01)`);
+  close(signed[0]!.t, 0.01);
+  const stacked = events(
+    `stack(sound("bd*2").nudge(0.003), sound("sd*2").nudge(0.009)).nudge(rand.range(0, 0.01))`,
+  );
+  for (let i = 0; i < stacked.length; i += 2)
+    close(stacked[i + 1]!.t - stacked[i]!.t, 0.006, 1e-5);
 });
 
 // ---- pitch ------------------------------------------------------------------------------
