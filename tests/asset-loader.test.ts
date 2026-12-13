@@ -284,6 +284,25 @@ test("oversized samples are cut to the engine's limit; WAV and AIFF variants dec
   });
   assert.equal(prepared.score.assets![id]!.frames, MAX_ASSET_FRAMES);
 
+  // Samples a decoder overshot are clamped to the range the engine accepts.
+  const loud = {
+    sampleRate: 48000,
+    data: new Float32Array([-1.005, 2, 0.5, -0.25]),
+    right: new Float32Array([1.5, -2, 0.25, 1]),
+  };
+  const clamped = prepareScore(compiled, {
+    samples: { [id]: loud },
+    failed: {},
+  });
+  assert.deepEqual([...clamped.samples[id]!.data], [-1, 1, 0.5, -0.25]);
+  assert.deepEqual([...clamped.samples[id]!.right!], [1, -1, 0.25, 1]);
+  assert.deepEqual(
+    [...loud.data],
+    [Math.fround(-1.005), 2, 0.5, -0.25],
+    "the loaded sample is not mutated",
+  );
+  assert.deepEqual(validateScore(clamped.score, { requirePcm: true }), []);
+
   // 24-bit and 32-bit float WAV.
   const header = (format: number, bits: number, frames: number) => {
     const bytes = (bits / 8) * frames;

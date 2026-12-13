@@ -593,6 +593,20 @@ export interface Prepared {
   missing: string[];
 }
 
+/** Lossy decoders can overshoot the range the engine accepts by a few samples. */
+function clampedChannel(channel: Float32Array): Float32Array {
+  for (let i = 0; i < channel.length; i++) {
+    const v = channel[i]!;
+    if (v < -1 || v > 1) {
+      const out = new Float32Array(channel);
+      for (let j = 0; j < out.length; j++)
+        out[j] = Math.max(-1, Math.min(1, out[j]!));
+      return out;
+    }
+  }
+  return channel;
+}
+
 /**
  * Writes the loaded samples' metadata into a copy of the score, applies the deferred
  * `unit("c")` speeds and loop points, and drops events (and impulse responses) whose
@@ -629,6 +643,10 @@ export function prepareScore(
           ? { right: pcm.right.subarray(0, MAX_ASSET_FRAMES) }
           : {}),
       };
+    const data = clampedChannel(pcm.data);
+    const right = pcm.right ? clampedChannel(pcm.right) : undefined;
+    if (data !== pcm.data || right !== pcm.right)
+      pcm = { sampleRate: pcm.sampleRate, data, ...(right ? { right } : {}) };
     const values = pcm.data.length * (pcm.right ? 2 : 1);
     if (pcm.data.length < 2 || values > budget) {
       failed[id] =
