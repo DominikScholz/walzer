@@ -729,9 +729,22 @@ export function packedScore(prepared: Prepared, indent?: number): string {
 }
 const round = (x: number) => Math.round(x * 1e5) / 1e5;
 
+/** One seeded generator per write, matching native/src/main.rs so both emit identical bytes. */
+function ditherNoise(): () => number {
+  let state = 0x9e3779b9;
+  return () => {
+    state ^= (state << 13) >>> 0;
+    state ^= state >>> 17;
+    state ^= (state << 5) >>> 0;
+    state >>>= 0;
+    return state / 4294967296;
+  };
+}
+
 export function wavBytes(
   channels: Float32Array[],
   sampleRate: number,
+  dither = true,
 ): ArrayBuffer {
   const frames = channels[0]?.length ?? 0,
     n = channels.length,
@@ -753,12 +766,16 @@ export function wavBytes(
   v.setUint16(34, 16, true);
   str(36, "data");
   v.setUint32(40, bytes, true);
+  const next = ditherNoise();
   for (let i = 0; i < frames; i++)
-    for (let c = 0; c < n; c++)
+    for (let c = 0; c < n; c++) {
+      const scaled = Math.max(-1, Math.min(1, channels[c]![i]!)) * 32767;
+      const value = dither ? scaled + next() + next() - 1 : scaled;
       v.setInt16(
         44 + (i * n + c) * 2,
-        Math.round(Math.max(-1, Math.min(1, channels[c]![i]!)) * 32767),
+        Math.max(-32767, Math.min(32767, Math.round(value))),
         true,
       );
+    }
   return data;
 }

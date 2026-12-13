@@ -15,6 +15,7 @@ test("PCM16 decoding preserves opposite-phase stereo and drops an incomplete las
   const bytes = wavBytes(
     [new Float32Array([0, 0.5, -0.5]), new Float32Array([0, -0.5, 0.5])],
     44100,
+    false,
   );
   const sample = decodeWav(bytes);
   assert.equal(sample.sampleRate, 44100);
@@ -25,6 +26,21 @@ test("PCM16 decoding preserves opposite-phase stereo and drops an incomplete las
   view.setUint32(4, bad.byteLength - 8, true);
   view.setUint32(40, bad.byteLength - 44, true);
   assert.equal(decodeWav(bad).data.length, 2);
+});
+
+test("PCM16 export dithers by at most one LSB and is deterministic", () => {
+  const frames = new Float32Array(1000).fill(0.25);
+  const a = decodeWav(wavBytes([frames], 44100));
+  const b = decodeWav(wavBytes([frames], 44100));
+  assert.deepEqual([...a.data], [...b.data]);
+  assert.ok(a.data.every((v) => Math.abs(v * 32768 - 8192) <= 1));
+  assert.ok(new Set(a.data).size > 1, "dither varies the rounded values");
+  const silence = decodeWav(wavBytes([new Float32Array(1000)], 44100));
+  assert.ok(silence.data.every((v) => Math.abs(v) <= 1 / 32768));
+  assert.ok(
+    silence.data.some((v) => v !== 0),
+    "silence gains dither noise",
+  );
 });
 
 test("bundled CC0 audio matches its provenance manifest", async () => {

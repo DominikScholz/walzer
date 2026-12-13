@@ -9,9 +9,37 @@ use std::{
 
 const USAGE: &str =
     "Usage: music-render score.json output.wav [sample-rate] [intensity] [samples-dir] \
-[--loops N] [--tail SECONDS]
+[--loops N] [--tail SECONDS] [--no-dither]
 
-Renders a score for N loops (default 1) followed by its tail.";
+Renders a score for N loops (default 1) followed by its tail. PCM16 output is dithered
+with TPDF noise unless --no-dither is given.";
+
+/// One seeded generator per render, matching wavBytes in src/backends/assets.ts.
+struct Dither(u32);
+
+impl Dither {
+    fn next(&mut self) -> f64 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        f64::from(x) / 4294967296.0
+    }
+
+    fn triangle(&mut self) -> f64 {
+        self.next() + self.next() - 1.0
+    }
+}
+
+fn pcm16(v: f32, dither: Option<&mut Dither>) -> i16 {
+    let scaled = f64::from(v.clamp(-1.0, 1.0)) * 32767.0;
+    let value = match dither {
+        Some(d) => scaled + d.triangle(),
+        None => scaled,
+    };
+    value.round().clamp(-32767.0, 32767.0) as i16
+}
 
 /// Read `<dir>/<id>.wav` for every id not already present.
 fn load_samples<'a>(
@@ -39,11 +67,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args: Vec<String> = Vec::new();
     let mut loops: u64 = 1;
     let mut tail: Option<f64> = None;
+    let mut dither_on = true;
+    let mut dither = Dither(0x9e37_79b9);
     let mut raw = env::args().skip(1);
     while let Some(arg) = raw.next() {
         match arg.as_str() {
             "--loops" => loops = raw.next().ok_or(USAGE)?.parse()?,
             "--tail" => tail = Some(raw.next().ok_or(USAGE)?.parse()?),
+            "--no-dither" => dither_on = false,
             "-h" | "--help" => {
                 println!("{USAGE}");
                 return Ok(());
@@ -106,7 +137,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             peak = peak.max(v.abs());
             energy += (v as f64).powi(2);
-            file.write_all(&((v.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes())?;
+            let sample = pcm16(v, dither_on.then_some(&mut dither));
+            file.write_all(&sample.to_le_bytes())?;
         }
         done += count;
     }
@@ -120,4 +152,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (energy / (frames * 2) as f64).sqrt()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{pcm16, Dither};
+
+    #[test]
+    fn generator_matches_the_shared_seed_sequence() {
+        let mut dither = Dither(0x9e37_79b9);
+        assert_eq!(dither.next(), 1359758873.0 / 4294967296.0);
+        assert_eq!(dither.next(), 3761132862.0 / 4294967296.0);
+    }
+
+    #[test]
+    fn undithered_pcm16_rounds_as_before() {
+        assert_eq!(pcm16(0.5, None), 16384);
+        assert_eq!(pcm16(-0.5, None), -16384);
+        assert_eq!(pcm16(1.0, None), 32767);
+        assert_eq!(pcm16(-1.0, None), -32767);
+    }
+
+    #[test]
+    fn dithered_pcm16_stays_within_one_lsb_and_never_overflows() {
+        let mut dither = Dither(0x9e37_79b9);
+        let mut values = Vec::new();
+        for _ in 0..10_000 {
+            values.push(pcm16(0.25, Some(&mut dither)));
+        }
+        assert!(values.iter().all(|v| (8191..=8193).contains(v)));
+        assert!(values.windows(2).any(|w| w[0] != w[1]));
+        assert_eq!(pcm16(1.0, Some(&mut Dither(0x9e37_79b9))), 32767);
+        assert_eq!(pcm16(-1.0, Some(&mut Dither(0x9e37_79b9))), -32767);
+    }
 }

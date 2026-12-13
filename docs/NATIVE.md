@@ -28,10 +28,10 @@ music.process(&mut output);
 
 ```sh
 npm run native:build
-./target/release/music-render score.json out.wav [rate] [intensity] [samples-dir] --loops N --tail S
+./target/release/music-render score.json out.wav [rate] [intensity] [samples-dir] --loops N --tail S [--no-dither]
 ```
 
-`music-render` renders `N` passes of a looping score (default 1) plus its tail (default: the score's `tail`). When asset PCM is not inline, pass `<samples-dir>` containing `<asset-id>.wav` PCM16 files (`npm run render` prepares this folder automatically from bundled FLACs).
+`music-render` renders `N` passes of a looping score (default 1) plus its tail (default: the score's `tail`). PCM16 output carries TPDF dither unless `--no-dither` is given, matching the editor WAV export. When asset PCM is not inline, pass `<samples-dir>` containing `<asset-id>.wav` PCM16 files (`npm run render` prepares this folder automatically from bundled FLACs).
 
 ## C, C++ and game engines
 
