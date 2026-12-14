@@ -32,6 +32,7 @@ import { Arrangement } from "../src/ui/arrangement.ts";
 import {
   setTrackGain,
   setTrackWindows,
+  textChange,
   trackEditable,
   trackWindows,
   type SourceChange,
@@ -290,8 +291,20 @@ function loadSession(): Session {
   }
 }
 const session = loadSession();
-/** The song the editor opens with: the one open before a reload, else the first. */
+/**
+ * On the dev server, /?song=<id> opens that example and keeps it in step with its
+ * file (the song-sync plugin in vite.config.ts): an external edit lands in the
+ * editor without a reload, and an edit here is written back to the file. Only
+ * that song syncs, and only in dev; the built editor has no file to write to.
+ */
+const syncId = (() => {
+  if (!import.meta.hot) return undefined;
+  const id = new URLSearchParams(location.search).get("song");
+  return id && exampleById(id) ? id : undefined;
+})();
+/** The song the editor opens with: ?song=, else the one open before a reload, else the first. */
 function startExample() {
+  if (syncId) return syncId;
   const id = session.exampleId;
   if (typeof id === "string" && exampleById(id)) return id;
   return examples[0]?.id ?? "composition";
@@ -501,7 +514,39 @@ function edited() {
   setCompileState("pending");
   // No debounce: the view follows every keystroke that compiles (see preview()).
   void preview();
+  if (syncId && currentExample === syncId && !applyingFile) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      void fetch(`/__song/${syncId}`, {
+        method: "POST",
+        headers: { "x-walzer-song-sync": "1" },
+        body: editor.text(),
+      }).catch(() => {});
+    }, 400);
+  }
 }
+/** The pending write-back of the synced song, and whether a file change is landing. */
+let syncTimer: ReturnType<typeof setTimeout> | undefined,
+  applyingFile = false;
+if (import.meta.hot)
+  import.meta.hot.on(
+    "walzer:file",
+    ({ id, text }: { id: string; text: string }) => {
+      // Without ?song= an example file change reloads the page, as it did before
+      // the sync plugin took the update over.
+      if (!syncId) return void location.reload();
+      if (id !== syncId || currentExample !== syncId) return;
+      const changes = textChange(editor.text(), text);
+      if (!changes.length) return;
+      applyingFile = true;
+      try {
+        // One undoable edit, so it takes over at the next bar like a typed edit.
+        editor.apply(changes, { reveal: false, userEvent: "input.file" });
+      } finally {
+        applyingFile = false;
+      }
+    },
+  );
 function setDirty(dirty: boolean) {
   $("dirty").hidden = !dirty;
   $("revert").hidden = !dirty;

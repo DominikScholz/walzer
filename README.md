@@ -102,6 +102,8 @@ npm run dev
 
 Open http://127.0.0.1:4173, pick an example and press **Play** (or Ctrl/Cmd+Enter). Edits take over at the next bar without stopping the music. Press Play again to pause, and click the timeline to jump to any position.
 
+To write a song with an agent or another editor while it plays, open http://127.0.0.1:4173/?song=melange-fable (any example id): that song stays in step with its file in `examples/` — a change on disk lands in the editor without a reload, and an edit in the editor is written back to the file. Only that song syncs, and only on the dev server.
+
 ## Features
 
 - **Notes:** notation strings for the steps of a bar, builders (`seq()`, `cat()`, `euclid()`) for computed notation, methods for time, rhythm and layering, signals (`sine`, `saw`, `tri`, `square`, `rand`, `perlin`, `curve()`) for values that move, and seeded randomness that repeats with the loop.

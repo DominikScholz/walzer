@@ -7,6 +7,7 @@ import {
   editWindow,
   setTrackGain,
   setTrackWindows,
+  textChange,
   trackEditable,
   trackRanges,
   trackWindows,
@@ -274,4 +275,26 @@ test("comments in the code do not get in the way of an edit", () => {
   assert.deepEqual(trackWindows(during, "kick"), [[0, 4]]);
   const moved = apply(during, setTrackWindows(during, "kick", [[2, 6]]));
   assert.deepEqual(bars(moved, "kick"), [2, 3, 4, 5]);
+});
+
+test("textChange is the one minimal edit between two versions of a song", () => {
+  // The dev server's song sync applies a file change through this, so the range
+  // must stay inside what actually changed.
+  assert.deepEqual(textChange("same", "same"), []);
+  assert.deepEqual(textChange("gain(0.7)", "gain(0.9)"), [
+    { from: 7, to: 8, insert: "9" },
+  ]);
+  assert.deepEqual(textChange("abc", "aXbc"), [
+    { from: 1, to: 1, insert: "X" },
+  ]);
+  assert.deepEqual(textChange("aXbc", "abc"), [{ from: 1, to: 2, insert: "" }]);
+  assert.deepEqual(textChange("", "new song"), [
+    { from: 0, to: 0, insert: "new song" },
+  ]);
+  for (const [before, after] of [
+    ["const kick = sound('bd*4');", "const kick = sound('bd*8').gain(0.5);"],
+    ["aaaa", "aa"],
+    ["aa", "aaaa"],
+  ])
+    assert.equal(apply(before, textChange(before, after)), after);
 });
