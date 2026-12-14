@@ -21,6 +21,27 @@ export interface SourceChange {
 /** Bars [from, to) of the loop, counted from 0. */
 export type BarWindow = [number, number];
 
+/**
+ * The one change that turns `before` into `after`, keeping the common prefix and
+ * suffix in place, so applying it (the dev server's song sync) leaves the cursor,
+ * the selection and the undo history around the edited range untouched.
+ */
+export function textChange(before: string, after: string): SourceChange[] {
+  if (before === after) return [];
+  let from = 0;
+  const shortest = Math.min(before.length, after.length);
+  while (from < shortest && before[from] === after[from]) from++;
+  let beforeEnd = before.length,
+    afterEnd = after.length;
+  while (
+    beforeEnd > from &&
+    afterEnd > from &&
+    before[beforeEnd - 1] === after[afterEnd - 1]
+  )
+    (beforeEnd--, afterEnd--);
+  return [{ from, to: beforeEnd, insert: after.slice(from, afterEnd) }];
+}
+
 interface Call {
   name: string;
   prop: SyntaxNode;

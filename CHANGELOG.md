@@ -12,6 +12,11 @@ renamed parameter in `.set()`.
 
 ### Added
 
+- **The dev editor can keep a song in step with its file.** Open
+  `http://127.0.0.1:4173/?song=<example-id>` under `npm run dev`: that example
+  opens, a change to `examples/<example-id>.music.js` on disk lands in the
+  editor as one undoable edit without a reload, and an edit in the editor is
+  written back to the file. Only that song syncs, and only on the dev server.
 - **AIFF samples.** `samples()` can load AIFF and AIFF-C files (integer PCM, `sowt` and
   float), decoded by Walzer itself, so they play in every browser and in `npm run render`.
 - **The engine is on crates.io as [`walzer`](https://crates.io/crates/walzer).** The Rust
