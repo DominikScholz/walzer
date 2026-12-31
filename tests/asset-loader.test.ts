@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   AssetLoader,
   MAX_ASSET_FRAMES,
+  clampRange,
   decodeAiff,
   decodeWav,
   manifestFile,
@@ -283,6 +284,12 @@ test("oversized samples are cut to the engine's limit; WAV and AIFF variants dec
     failed: {},
   });
   assert.equal(prepared.score.assets![id]!.frames, MAX_ASSET_FRAMES);
+  // A lossy decoder's overshoot (Web Audio's MP3 decoding) is clamped into the
+  // engine's ±1 range instead of failing the whole score.
+  assert.deepEqual(
+    [...clampRange(new Float32Array([1.0039, -1.0148, 0.5, Number.NaN]))],
+    [1, -1, 0.5, 0],
+  );
 
   // 24-bit and 32-bit float WAV.
   const header = (format: number, bits: number, frames: number) => {
