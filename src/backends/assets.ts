@@ -69,14 +69,26 @@ export interface AssetLoaderOptions {
 }
 
 let decodeContext: OfflineAudioContext | undefined;
+/** Clamps decoded PCM into the engine's ±1 range: lossy decoders can overshoot. */
+export const clampRange = (data: Float32Array): Float32Array => {
+  for (let i = 0; i < data.length; i++) {
+    const value = data[i]!;
+    if (!Number.isFinite(value)) data[i] = 0;
+    else if (value > 1) data[i] = 1;
+    else if (value < -1) data[i] = -1;
+  }
+  return data;
+};
 /** A Decoder for browsers: compressed formats through Web Audio's decodeAudioData. */
 export const decodeWithWebAudio: Decoder = async (bytes) => {
   decodeContext ??= new OfflineAudioContext(2, 1, 48000);
   const buffer = await decodeContext.decodeAudioData(bytes);
   return {
     sampleRate: buffer.sampleRate,
-    data: buffer.getChannelData(0),
-    ...(buffer.numberOfChannels > 1 ? { right: buffer.getChannelData(1) } : {}),
+    data: clampRange(buffer.getChannelData(0)),
+    ...(buffer.numberOfChannels > 1
+      ? { right: clampRange(buffer.getChannelData(1)) }
+      : {}),
   };
 };
 
